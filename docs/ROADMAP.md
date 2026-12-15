@@ -28,7 +28,7 @@ are tracked separately below.
 
 - [x] BLACKSITE-013: Validate one shared 60 Hz simulation clock
 - [x] BLACKSITE-014: Implement Energy and Shift sprinting
-- [ ] BLACKSITE-015: Display Energy and sprint status in the combat HUD
+- [x] BLACKSITE-015: Display Energy and sprint status in the combat HUD
 - [ ] BLACKSITE-017: Preserve Energy across three connected rooms
 - [ ] BLACKSITE-018: Keep wave delays on the shared simulation clock
 - [ ] BLACKSITE-019: Use Energy pickups alongside health and ammunition

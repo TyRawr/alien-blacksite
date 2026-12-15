@@ -9,10 +9,9 @@ Clear Combat and Final, then press E on Final’s eastern pad to extract.
 Victory and defeat allow restart. Lighting is still graybox. Collision
 uses XZ geometry. Rapier, vertical traversal and generated floors are planned.
 
-No active ticket. Most recently completed were
-[DESIGN-002](tickets/completed/BLACKSITE-DESIGN-002.md) (documentation
-reconciliation) and the human-validated 013 and 014 revisions (shared
-clock and Energy sprint).
+No active ticket. Most recently completed was
+[015 — Combat HUD](tickets/completed/BLACKSITE-015.md).
+The shared clock, Energy sprint and revised HUD have human approval.
 
 ## Outstanding human review
 
@@ -23,8 +22,8 @@ clock and Energy sprint).
 
 ## Next steps
 
-Next recommended ticket is [015](tickets/backlog/BLACKSITE-015.md) for HUD feedback. Check existing
-behavior, close gaps and validate each revision through 017 (room continuity),
+Next recommended ticket is [017](tickets/backlog/BLACKSITE-017.md) for
+Energy continuity across room transitions. Then review and validate
 018 (wave timing, requires 010A), 019 (pickups) and 020 (sprint statistics,
 extraction and restart). Play three wins and at least one defeat for 020.
 

@@ -2,11 +2,10 @@
 
 ## Status
 
-Backlog
+Complete
 
-Phase 1A revision pending. Compare existing behavior with the revised requirements, implement gaps, run automated checks and obtain human validation.
-
-Original build approved. The completion report covers only that build.
+The user accepted the revised HUD after visual review. The original
+approval and completion report remain historical records.
 
 ## Objective
 
@@ -90,18 +89,21 @@ Center:
 
 ## Acceptance Criteria
 
-- [ ] Health and energy are clearly visible.
-- [ ] Magazine and reserve ammunition are visible.
-- [ ] Reload progress is understandable.
-- [ ] Sprint and required Shift release are clearly indicated.
-- [ ] HUD does not obstruct normal aiming or firing.
-- [ ] Browser resizing does not break the interface.
-- [ ] Restart overlay remains functional.
-- [ ] Existing tests and build pass.
+- [x] Health and energy are clearly visible.
+- [x] Magazine and reserve ammunition are visible.
+- [x] Reload progress is understandable.
+- [x] Sprint and required Shift release are clearly indicated.
+- [x] HUD does not obstruct normal aiming or firing.
+- [x] Browser resizing does not break the interface.
+- [x] Restart overlay remains functional.
+- [x] Existing tests and build pass.
 
 ## Human Validation
 
-Pending for the revised design.
+The user confirmed the health and Energy panel, Assault rifle ammunition
+and reserve, and controls legend looked good and authorized closure
+after review. The checklist below is retained for regression testing.
+Individual browser scenarios were not reported separately.
 
 1. Run `npm run dev` and open the printed URL. Verify the initial
    100/100 health and energy bars, Assault rifle, 30 magazine rounds,
@@ -117,6 +119,22 @@ Pending for the revised design.
    separation and an unobstructed view of the player.
 6. Let enemies deplete health. Verify Game over and Restart work.
    Confirm initial values return and the restart click does not fire.
+
+## Phase 1A revision review
+
+The existing implementation satisfies the revised requirements. No source
+changes were needed. The HUD reads simulation values and displays Ready,
+Sprinting, Release Shift or Charging. It shows reload progress, remaining
+time and empty ammunition feedback. CSS passes pointer input to the canvas
+and stacks panels on narrow screens. Restart uses a separate modal.
+
+All 147 Vitest tests in 24 files passed, including HUD state, focus loss
+and restart coverage. Strict TypeScript and the in-memory Vite production
+build passed. Responsive layout and pointer pass-through were checked in
+source only. No live browser runner was available for independent checks.
+
+Updated this ticket, project status, roadmap and combat documentation.
+Next recommended ticket is BLACKSITE-017 for room continuity.
 
 ## Completion Report
 
