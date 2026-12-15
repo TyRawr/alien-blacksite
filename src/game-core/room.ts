@@ -99,6 +99,12 @@ export function perimeter(room: Room): (Block & { gate?: boolean })[] {
   return walls;
 }
 
+// Lockdown seals only connected sockets. Preview gates are already solid.
+export function lockdownBlocks(room: Room): Block[] {
+  const sockets = room.sockets.filter(s => s.open).map(s => ({ ...s, open: false }));
+  return perimeter({ ...room, sockets }).filter(block => block.gate);
+}
+
 export const combatTemplate: RoomTemplate = {
   id: "combat",
   width: 20,

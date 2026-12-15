@@ -31,9 +31,34 @@ the live game. Revisit these experimental values on slopes, with slow
 movement and at shallow angles before moving the player to Rapier.
 
 The Crawler sensor receives ray queries but does not obstruct movement.
-The gate test refreshes scene queries with a world step after removal.
-Before live integration, verify gate changes are visible to same-tick
-shots without an extra physics step. Keep one shared gameplay clock.
+The original fixture steps once after gate removal. The facility check
+below handles gate changes immediately without stepping.
+
+## Static room colliders
+
+[PHYS-002](../tickets/completed/BLACKSITE-PHYS-002.md) adds a
+renderer-independent builder in `src/physics/room-colliders.ts`.
+The caller initializes Rapier, creates the world and calls
+`addRoomColliders(world, room)` once per instantiated room before
+the initial world step. Each 0.2-unit floor ends at Y = 0. Static
+cuboids use the already translated centers and half dimensions from
+`roomSolids`. Closed preview sockets remain solid. Lights, decorative
+meshes, pickups and the extraction marker create no static colliders.
+
+Connected Combat owns two temporary gates and Final owns one.
+`lockdownBlocks` supplies the same geometry to waves and Rapier.
+The encounter owns safe closure timing. Mirror its barriers with
+`setLocked(true)` and release with `setLocked(false)` on clear or reset.
+Each gate stays registered. Its collision groups change between zero
+and all groups. Pass **roomQueryGroups** to ray, shape and controller
+queries. Unfiltered queries include open gates. In Rapier 0.21.0,
+toggling enabled state instead left scene queries stale until a step.
+
+The caller can reuse the colliders on restart. Call the room's
+`dispose()` once to remove its colliders when unloading a room, or
+free the entire world when discarding it. The builder never advances
+time. The browser check drives the locks explicitly. The live game
+does not yet synchronize with Rapier.
 
 ## Preferred Technology
 

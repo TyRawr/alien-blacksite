@@ -76,6 +76,10 @@ openings so the perimeter stays solid. For a connected layout, set
 both instance sockets' `open` fields before constructing scene and
 collision data. The perimeter then omits both gate blocks.
 
+The isolated [Rapier check](PHYSICS.md#static-room-colliders) reads
+these same room instances. It shares `lockdownBlocks(room)` with the
+wave system, so only sockets that are normally open can lock temporarily.
+
 ### Fixed facility
 
 `createFacility()` connects the east socket of each preceding room to

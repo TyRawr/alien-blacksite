@@ -22,15 +22,21 @@
   </style>
 </head>
 <body>
-  <header>BLACKSITE / PHYS-001</header>
-  <h1>Rapier 3D · Flat-ground replay</h1>
-  <p>Each column replays three seconds of movement and one second of pause in a fresh world. Frame rates are simulated. The expedition runs separately.</p>
+  <header>BLACKSITE / PHYS-001 + PHYS-002</header>
+  <h1>Rapier 3D · Facility checks</h1>
+  <p>Entry, Combat and Final share a floor level. Lockdown checks run immediately, without advancing the simulation.</p>
   <output>Loading WebAssembly…</output>
   <table>
-    <thead><tr><th>Check</th><th>30 fps</th><th>60 fps</th><th>120 fps</th></tr></thead>
-    <tbody></tbody>
+    <thead><tr><th>Connected rooms</th><th>Result</th></tr></thead>
+    <tbody id="facility"></tbody>
   </table>
   <button disabled>Run again</button>
+  <h2>Flat-ground replay</h2>
+  <p>Each column replays three seconds of movement and one second of pause in a fresh world. Frame rates are simulated. The expedition runs separately.</p>
+  <table>
+    <thead><tr><th>Check</th><th>30 fps</th><th>60 fps</th><th>120 fps</th></tr></thead>
+    <tbody id="replay"></tbody>
+  </table>
   <details><summary>Measured positions, Energy and world counts</summary><pre></pre></details>
   <script type="module" src="../src/physics-probe/browser.ts"></script>
 </body>

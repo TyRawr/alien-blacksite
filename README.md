@@ -11,8 +11,8 @@ npm run dev
 ```
 
 Open the local URL printed by Vite for the expedition. Append `/physics/`
-to the server origin for the isolated Rapier 3D check. Use **Run again**
-to repeat the trials. The game does not load this experiment.
+to the server origin for the isolated Rapier 3D checks. Use **Run again**
+to repeat the connected facility checks and flat-ground trials. The game does not load this experiment.
 Stop the server with Ctrl+C.
 
 ## Validation

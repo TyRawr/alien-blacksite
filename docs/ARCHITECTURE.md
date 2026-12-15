@@ -28,8 +28,10 @@ Retain Babylon.js for rendering. Prefer its lighting, materials, shadows
 and effects. Phase 1A.5 needs no custom shaders or physics dependency.
 
 - **Physics authority.** Rapier 3D runs in the separate [PHYS-001 probe](systems/PHYSICS.md).
-  Its Vite entry in `physics/` imports `src/physics-probe/`. Neither
-  the game entry nor the shared core imports Rapier. Until migration, keep
+  The Vite entry in `physics/` uses `src/physics-probe/` to exercise the
+  static room colliders in `src/physics/`. The collider builder consumes
+  core geometry without a renderer. Neither the game entry nor the
+  shared core imports Rapier. Until migration, keep
   custom collision authoritative. On the shared 60 Hz tick, TypeScript
   requests motion, the [physics controller](systems/PHYSICS.md) resolves
   it and simulation stores one authoritative XYZ pose. Interpolate it

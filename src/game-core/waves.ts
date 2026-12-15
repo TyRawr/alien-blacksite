@@ -2,7 +2,7 @@ import { canOccupy } from "./collision";
 import type { createEnemies, Enemy, EnemyDefinition } from "./enemies";
 import { distance, type createNavigation } from "./navigation";
 import type { createPlayer } from "./player";
-import { perimeter, type Block, type Point, type Room } from "./room";
+import { lockdownBlocks, type Block, type Point, type Room } from "./room";
 
 export interface EncounterDefinition {
   id: string;
@@ -15,8 +15,7 @@ export function createWaves(
   enemies: ReturnType<typeof createEnemies>, group: Set<Enemy>, solids: Block[],
   onClear: (room: Room) => void,
 ) {
-  const gates = perimeter({ ...room, sockets: room.sockets.filter(s => s.open).map(s => ({ ...s, open: false })) })
-    .filter(block => block.gate);
+  const gates = lockdownBlocks(room);
   const slots = room.enemySpawns.filter(p =>
     Math.abs(p.x - room.origin.x) < room.width / 2 && Math.abs(p.z - room.origin.z) < room.depth / 2 &&
     definition.waves.every(w => canOccupy(p, w.archetype.radius, navigation.solids)) &&
