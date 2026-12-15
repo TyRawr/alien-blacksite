@@ -1,0 +1,251 @@
+# Physics and Collision System
+
+## Status
+
+Planned.
+
+Existing custom collision remains authoritative until
+the physics migration has been implemented and validated.
+
+## Preferred Technology
+
+Rapier 3D.
+
+Official documentation:
+https://rapier.rs/docs/
+
+Use the official supported JavaScript/WebAssembly
+distribution after validating package compatibility,
+licensing, and deployment requirements.
+
+## Design Principles
+
+- Build the game, not a physics engine.
+- Delegate geometric collision queries to an established
+  physics library.
+- Preserve custom gameplay rules.
+- Keep gameplay simulation independent of rendering.
+- Use simplified gameplay colliders rather than detailed
+  animated rendering meshes.
+- Avoid maintaining duplicate collision implementations
+  after migration.
+
+## Coordinate System
+
+X and Z represent horizontal movement.
+
+Y represents vertical elevation.
+
+All gameplay positions should eventually support
+three-dimensional coordinates.
+
+Use a consistent world-unit convention throughout
+rendering, physics, room definitions, and gameplay.
+
+Approximately one world unit per meter is a provisional
+design convention.
+
+## Simulation Timing
+
+Use the existing shared 60 Hz fixed timestep.
+
+The physics world must advance in coordination with
+the gameplay simulation.
+
+Do not create an independent physics render-loop clock.
+
+Do not reintroduce bullet-time time domains.
+
+## Physics Authority
+
+Establish one authoritative position for each physical
+entity.
+
+For kinematic characters:
+
+1. Gameplay calculates the requested movement.
+2. The physics controller resolves collisions.
+3. The resolved position becomes authoritative state.
+4. Babylon.js renders the resulting position.
+
+Avoid bidirectional synchronization that allows rendering
+meshes to overwrite gameplay state.
+
+## Initial Collider Types
+
+Player:
+- Vertical capsule.
+
+Small ground enemy:
+- Capsule or sphere.
+
+Large enemy:
+- Simplified compound collider when required.
+
+Walls and obstacles:
+- Static cuboids or other simple shapes.
+
+Floors and platforms:
+- Static cuboids.
+
+Ramps:
+- Suitable static convex geometry.
+
+Doors:
+- Configurable blocking colliders.
+
+Loot:
+- Sensor volumes.
+
+Projectiles:
+- Raycasts or swept shape queries.
+
+Explosions:
+- Overlap queries.
+
+## Character Movement
+
+Use Rapier's character controller or an equivalent
+validated library-provided solution.
+
+Support:
+
+- Walking.
+- Sprinting.
+- Wall sliding.
+- Ground detection.
+- Jumping.
+- Landing.
+- Falling.
+- Small steps.
+- Basic slope handling.
+
+Gameplay code determines desired velocity, jump behavior,
+Energy costs, and movement state.
+
+Do not implement a general-purpose character collision
+solver ourselves.
+
+## Collision Filtering
+
+Define explicit collision categories as needed:
+
+- Static world.
+- Player.
+- Enemy.
+- Player projectile.
+- Enemy projectile.
+- Pickup.
+- Trigger.
+- Optional dynamic prop.
+
+Use library collision and query filtering capabilities.
+
+Physical movement collision and damage detection are
+separate concerns.
+
+Do not assume that every damageable entity must physically
+block every other entity.
+
+## Hit Detection
+
+Use physics-library queries to determine geometric hits.
+
+Custom combat code determines:
+
+- Damage.
+- Armor mitigation.
+- Critical hits.
+- Weak-point modifiers.
+- Damage attribution.
+- Enemy aggression.
+- Status effects.
+- Death.
+- Loot rewards.
+
+For projectile weapons, resolve collisions across the
+entire movement segment for each simulation step.
+
+Resolve the nearest valid impact.
+
+Walls must protect entities behind them.
+
+Avoid projectile tunneling through thin geometry.
+
+Account for moving targets where necessary and document
+any limitations of the initial query approach.
+
+Do not use detailed rendered mesh triangles as the
+default authoritative damage geometry.
+
+## Future Hurtboxes
+
+Support separate concepts when justified:
+
+- Movement collider.
+- Damage hurtbox.
+- Weak-point collider.
+- Attack hitbox.
+- Detection sensor.
+
+Do not build an elaborate hitbox hierarchy until the
+enemy or weapon design requires it.
+
+## Advanced Physics
+
+Defer until required:
+
+- Dynamic rigid-body props.
+- Physics-driven debris.
+- Ragdolls.
+- Complex joints.
+- Destructible geometry.
+- Moving platforms.
+- Physical grenade bouncing.
+
+Cosmetic effects should use Babylon.js effects and
+particles when sufficient.
+
+## Migration Strategy
+
+1. Audit existing collision and movement code.
+2. Validate Rapier integration separately.
+3. Establish static room geometry.
+4. Migrate existing player movement.
+5. Migrate enemy movement.
+6. Migrate combat collision queries.
+7. Validate flat-ground gameplay.
+8. Add vertical movement.
+9. Remove superseded custom collision code.
+
+Avoid maintaining two competing authoritative physics
+systems.
+
+Temporary migration adapters must be documented and
+removed when no longer needed.
+
+## Required Regression Coverage
+
+- Player movement and sprinting.
+- Wall and obstacle collision.
+- Enemy pursuit.
+- Enemy attacks.
+- Projectile collision.
+- Damage-triggered aggression.
+- Room transitions.
+- Door barriers.
+- Enemy waves.
+- Pickups.
+- Energy.
+- Death and restart.
+- Expedition victory.
+
+## Multiplayer Considerations
+
+The physics world should be capable of operating without
+a Babylon.js renderer.
+
+Do not assume that deterministic physics alone guarantees
+deterministic multiplayer gameplay.
+
+Networking and multiplayer authority are future concerns.

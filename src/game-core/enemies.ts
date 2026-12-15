@@ -1,0 +1,77 @@
+import type { Point } from "./room";
+
+export interface EnemyDefinition {
+  maxHealth: number;
+  radius: number;
+  speed: number;
+  attackDamage: number;
+  attackRange: number;
+  windupSeconds: number;
+  recoverySeconds: number;
+  detectionRadius: number;
+  stopDistance: number;
+  repathSeconds: number;
+}
+
+export const crawler: Readonly<EnemyDefinition> = {
+  maxHealth: 100,
+  radius: 0.4,
+  speed: 3.5,
+  attackDamage: 10,
+  attackRange: 1.2,
+  windupSeconds: 0.4,
+  recoverySeconds: 0.8,
+  detectionRadius: 12,
+  stopDistance: 1.1,
+  repathSeconds: 0.4,
+};
+
+export interface Enemy {
+  readonly id: number;
+  readonly definition: Readonly<EnemyDefinition>;
+  position: Point;
+  health: number;
+  state: "Idle" | "Pursue" | "AttackWindup" | "AttackRecovery" | "Dead";
+  attackRemaining: number;
+  previous: Point;
+  path: Point[];
+  repathIn: number;
+}
+
+export function createEnemies(
+  spawns: readonly Point[],
+  definition = crawler,
+  onDeath?: (enemy: Enemy) => void,
+) {
+  const active = new Set<Enemy>();
+  let nextId = 0;
+  function spawnGroup(points: readonly Point[], archetype = definition) {
+    const group = new Set<Enemy>();
+    for (const spawn of points) {
+      const enemy: Enemy = {
+        id: nextId++, definition: archetype, position: { ...spawn }, previous: { ...spawn },
+        health: archetype.maxHealth, state: "Idle", attackRemaining: 0, path: [], repathIn: 0,
+      };
+      active.add(enemy);
+      group.add(enemy);
+    }
+    return group;
+  }
+  spawnGroup(spawns);
+
+  function damage(enemy: Enemy, amount: number, source?: "player" | "environment") {
+    if (!active.has(enemy) || !(amount > 0)) return;
+    enemy.health = Math.max(0, enemy.health - amount);
+    if (enemy.health === 0) {
+      enemy.state = "Dead";
+      enemy.attackRemaining = 0;
+      enemy.path.length = 0;
+      active.delete(enemy);
+      onDeath?.(enemy);
+    } else if (source === "player" && enemy.state === "Idle") {
+      enemy.state = "Pursue";
+    }
+  }
+
+  return { active, damage, spawnGroup };
+}

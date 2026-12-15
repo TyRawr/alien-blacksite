@@ -4,7 +4,7 @@
 
 BLACKSITE is a single-player, isometric, science-fiction
 roguelite RPG shooter featuring procedural environments,
-bullet-time combat, equipment customization, and persistent
+Energy-based sprinting, equipment customization, and persistent
 character progression.
 
 ## Required Reading
@@ -44,6 +44,10 @@ Do not load unrelated documentation or source files unnecessarily.
 - Prefer small, independently testable systems.
 - Do not introduce dependencies without justification.
 - Keep real-time gameplay client-side.
+- Preserve one shared 60 Hz fixed simulation step for all gameplay.
+- Apply sprint to player movement speed only. Follow docs/systems/ENERGY.md.
+- Multiplayer is a future possibility. Do not add networking infrastructure
+  or dependencies for it without a separate approved task.
 - Do not introduce backend calls into the game loop.
 - Preserve deterministic procedural generation.
 - Treat game state and rendering state separately.
@@ -79,6 +83,8 @@ Do not mark incomplete functionality as complete.
 Record significant architectural decisions under docs/decisions/.
 
 Keep PROJECT_STATUS.md concise and current.
+Distinguish approved design from implemented behavior. Preserve previous
+completion reports as historical records when revising ticket requirements.
 
 ## Completion Report
 

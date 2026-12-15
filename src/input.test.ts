@@ -1,0 +1,101 @@
+import { expect, test } from "vitest";
+import { bindMovement, bindPointer } from "./input";
+
+test("WASD handles opposing keys, release and focus loss", () => {
+  const target = new EventTarget();
+  const { input } = bindMovement(target as Window);
+  function key(code: string, type = "keydown", repeat = false) {
+    target.dispatchEvent(Object.assign(new Event(type), { code, repeat }));
+  }
+  key("KeyW");
+  key("KeyA");
+  expect(input).toEqual({ right: -1, up: 1 });
+  key("KeyS");
+  key("KeyD");
+  expect(input).toEqual({ right: 0, up: 0 });
+  key("KeyW", "keyup");
+  key("KeyA", "keyup");
+  expect(input).toEqual({ right: 1, up: -1 });
+  target.dispatchEvent(new Event("blur"));
+  key("KeyD", "keydown", true);
+  expect(input).toEqual({ right: 0, up: 0 });
+  key("KeyD");
+  expect(input.right).toBe(1);
+});
+
+test("pointer tracking clears on exit, cancellation and blur", () => {
+  const window = new EventTarget();
+  const canvas = Object.assign(new EventTarget(), { ownerDocument: { defaultView: window } });
+  const { read } = bindPointer(canvas as HTMLCanvasElement);
+  for (const event of ["pointerleave", "pointercancel", "blur"]) {
+    canvas.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: 10, clientY: 20 }));
+    expect(read()).toEqual({ clientX: 10, clientY: 20 });
+    (event === "blur" ? window : canvas).dispatchEvent(new Event(event));
+    expect(read()).toBeUndefined();
+  }
+});
+
+test("primary clicks survive between ticks, release stops repeats and blur cancels fire", () => {
+  const window = new EventTarget();
+  const canvas = Object.assign(new EventTarget(), { ownerDocument: { defaultView: window } });
+  const { consumeFire } = bindPointer(canvas as HTMLCanvasElement);
+  function send(type: string, button = 0) {
+    canvas.dispatchEvent(Object.assign(new Event(type), { button, clientX: 8, clientY: 5 }));
+  }
+  send("pointerdown", 2);
+  expect(consumeFire()).toBe(false);
+  send("pointerdown");
+  send("pointerup");
+  expect(consumeFire()).toBe(true);
+  expect(consumeFire()).toBe(false);
+  send("pointerdown");
+  expect(consumeFire()).toBe(true);
+  expect(consumeFire()).toBe(true);
+  send("pointerup");
+  expect(consumeFire()).toBe(false);
+  send("pointerdown");
+  expect(consumeFire()).toBe(true);
+  canvas.dispatchEvent(Object.assign(new Event("pointermove"), { buttons: 2 }));
+  expect(consumeFire()).toBe(false);
+  send("pointerdown");
+  window.dispatchEvent(new Event("blur"));
+  expect(consumeFire()).toBe(false);
+  send("pointerdown");
+  send("pointerleave");
+  expect(consumeFire()).toBe(false);
+});
+
+test("R queues one reload until consumed and clears on blur or reset", () => {
+  const target = new EventTarget();
+  const { consumeReload, clear } = bindMovement(target as Window);
+  const press = (repeat = false) =>
+    target.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyR", repeat }));
+  press();
+  expect(consumeReload()).toBe(true);
+  press(true);
+  expect(consumeReload()).toBe(false);
+  press();
+  target.dispatchEvent(new Event("blur"));
+  expect(consumeReload()).toBe(false);
+  press();
+  clear();
+  expect(consumeReload()).toBe(false);
+});
+
+test("both Shift keys share one hold and quick new presses survive between frames", () => {
+  const target = new EventTarget();
+  const transitions: boolean[] = [];
+  bindMovement(target as Window, held => transitions.push(held));
+  function key(type: string, code: string, repeat = false) {
+    target.dispatchEvent(Object.assign(new Event(type), { code, repeat }));
+  }
+  key("keydown", "ShiftRight");
+  key("keydown", "ShiftRight", true);
+  key("keydown", "ShiftLeft");
+  key("keyup", "ShiftRight");
+  expect(transitions).toEqual([true]);
+  key("keyup", "ShiftLeft");
+  key("keydown", "ShiftLeft");
+  target.dispatchEvent(new Event("blur"));
+  expect(transitions).toEqual([true, false, true, false]);
+});

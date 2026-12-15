@@ -1,0 +1,153 @@
+import { createLoot } from "./loot";
+import { stepAttacks } from "./attacks";
+import { roomSolids } from "./collision";
+import { roomAt } from "./facility";
+import { crawler, createEnemies, type Enemy } from "./enemies";
+import { createNavigation, distance } from "./navigation";
+import { createPlayer, createSimulation, damagePlayer, type Movement } from "./player";
+import { createProjectiles } from "./projectiles";
+import { pursue } from "./pursuit";
+import { createWaves } from "./waves";
+import type { Room } from "./room";
+
+export function createEncounter(room: Room, onPlayerDeath: () => void, others: readonly Room[] = [],
+  onRoomCleared: (room: Room) => void = () => {},
+  random: () => number = Math.random,
+) {
+  const rooms = [room, ...others];
+  // Every scripted room in the loaded layout is mandatory.
+  const destination = rooms.find(r => r.extraction);
+  const mandatory = rooms.filter(r => r.encounter);
+  const layout = rooms.flatMap(roomSolids);
+  // Only enemy navigation treats open thresholds as solid.
+  const navigation = new Map(rooms.map(r => {
+    const bounds = roomSolids({ ...r, sockets: r.sockets.map(s => ({ ...s, open: false })) });
+    return [r, createNavigation(r, bounds, crawler.radius)];
+  }));
+
+  function initialState() {
+    const stats = { elapsed: 0, sprintDuration: 0, enemiesDefeated: 0, damageTaken: 0, roomsCleared: 0 };
+    const solids = [...layout];
+    const player = createPlayer(room.playerSpawn);
+    const loot = createLoot(random);
+    const visited = new Map<string, Set<Enemy>>();
+    const enemies = createEnemies([], crawler, enemy => {
+      for (const owner of rooms) {
+        if (visited.get(owner.instanceId)?.delete(enemy)) {
+          stats.enemiesDefeated++;
+          loot.drop(enemy.position, owner, navigation.get(owner)!);
+          break;
+        }
+      }
+    });
+    const waves = new Map<Room, ReturnType<typeof createWaves>>();
+    function visit(r: Room) {
+      if (visited.has(r.instanceId)) return;
+      const group = r.encounter ? new Set<Enemy>() : enemies.spawnGroup(r.enemySpawns);
+      visited.set(r.instanceId, group);
+      if (r.encounter) {
+        waves.set(r, createWaves(r, r.encounter, navigation.get(r)!, enemies, group, solids, cleared => {
+          stats.roomsCleared++;
+          onRoomCleared(cleared);
+        }));
+      }
+    }
+    visit(room);
+    const shots = createProjectiles(undefined, undefined, solids, enemies);
+    const simulation = createSimulation(player, solids);
+    return { current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, simulation, sprint: simulation.sprint };
+  }
+
+  let world = initialState();
+  let state: "Playing" | "Paused" | "Defeated" | "Victorious" = "Playing";
+
+  function extraction() {
+    const pad = destination?.extraction;
+    if (!pad) return undefined;
+    const unlocked = mandatory.every(r => world.waves.get(r)?.status.phase === "Cleared");
+    const inRange = destination === world.current && distance(world.player.position, pad) <= pad.radius;
+    return { unlocked, inRange };
+  }
+
+  function advance(
+    seconds: number, movement: Movement, consumeFire: () => boolean,
+    consumeReload?: () => boolean,
+  ) {
+    if (state !== "Playing") return 1;
+    const { player, enemies, shots, simulation, sprint } = world;
+    const alpha = simulation.advance(seconds, movement, (dt, sprinted) => {
+      world.stats.elapsed += dt;
+      if (sprinted) world.stats.sprintDuration += dt;
+      const next = roomAt(rooms, player.position, world.current);
+      if (next !== world.current) {
+        for (const enemy of world.visited.get(world.current.instanceId)!) {
+          Object.assign(enemy.previous, enemy.position);
+          if (enemy.state === "AttackWindup") {
+            enemy.state = "AttackRecovery";
+            enemy.attackRemaining = enemy.definition.recoverySeconds;
+          }
+        }
+        world.waves.get(world.current)?.leave();
+        world.current = next;
+        world.visit(next);
+      }
+      const local = world.visited.get(next.instanceId)!;
+      const waves = world.waves.get(next);
+      waves?.step(player, simulation.previous, dt);
+      pursue(local, player.position, dt, navigation.get(next)!);
+      shots.step(player, consumeFire(), dt, consumeReload?.());
+      waves?.afterDamage();
+      const before = player.health;
+      stepAttacks(local, player, world.solids, dt, hit => damagePlayer(player, hit.damage));
+      world.stats.damageTaken += before - player.health;
+      world.loot.step(dt, player, shots, sprint.energy, world.solids);
+    });
+    if (player.health === 0) {
+      sprint.setHeld(false);
+      shots.cancelReload();
+      state = "Defeated";
+      onPlayerDeath();
+    }
+    return alpha;
+  }
+
+  return {
+    get state() { return state; },
+    get stats() { return { ...world.stats, ...world.shots.stats, pickups: world.loot.collected }; },
+    get extraction() { return extraction(); },
+    extract() {
+      if (state !== "Playing" || world.player.health <= 0) return false;
+      const pad = extraction();
+      if (!pad?.unlocked || !pad.inRange) return false;
+      state = "Victorious";
+      world.sprint.setHeld(false);
+      return true;
+    },
+    get energy() { return world.sprint.energy; },
+    setSprint(held: boolean) {
+      if (state === "Playing") world.sprint.setHeld(held);
+    },
+    setPaused(paused: boolean) {
+      if (state !== "Playing" && state !== "Paused") return;
+      if (paused) world.sprint.setHeld(false);
+      state = paused ? "Paused" : "Playing";
+    },
+    get pickups() { return world.loot.active; },
+    get pickupFeedback() { return world.loot.feedback; },
+    get waveStatus() { return world.waves.get(world.current)?.status; },
+    get barriers() { return world.waves.get(world.current)?.barriers; },
+    get currentRoom() { return world.current; },
+    get visitedRooms(): ReadonlyMap<string, ReadonlySet<Enemy>> { return world.visited; },
+    get player() { return world.player; },
+    get previous() { return world.simulation.previous; },
+    get enemies() { return world.enemies.active; },
+    get weapon() { return world.shots.weapon; },
+    get ammo() { return world.shots.ammo; },
+    get shots() { return world.shots.active; },
+    advance,
+    reset() {
+      world = initialState();
+      state = "Playing";
+    },
+  };
+}

@@ -1,0 +1,237 @@
+import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { expect, test, vi } from "vitest";
+
+test("the overlay and Restart handler reuse one scene, loop and input bindings", async () => {
+  const engine = new NullEngine();
+  const loop = vi.spyOn(engine, "runRenderLoop").mockImplementation(() => {});
+  const delta = vi.spyOn(engine, "getDeltaTime").mockReturnValue(1000 / 60);
+  vi.doMock("@babylonjs/core/Engines/engine", () => ({
+    Engine: class { constructor() { return engine; } },
+  }));
+  const window = Object.assign(new EventTarget(), { location: { search: "" } });
+  const canvas = Object.assign(new EventTarget(), {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
+    ownerDocument: { defaultView: window },
+  });
+  const dialog = Object.assign(new EventTarget(), { toggleAttribute: vi.fn(), showModal: vi.fn(), close: vi.fn() });
+  const restart = new EventTarget();
+  let active = false;
+  const hud = {
+    hasAttribute: () => active,
+    toggleAttribute: vi.fn((_name: string, value: boolean) => { active = value; }),
+  };
+  const energy = { value: "" };
+  const ability = { value: "" };
+  const magazine = { value: "" };
+  const reserve = { value: "" };
+  const bar = () => ({ value: 0, hasAttribute: () => true });
+  const room = { value: "" };
+  const waves = { value: "" };
+  const ammo = { value: "" };
+  const health = { value: "" };
+  const elements: Record<string, unknown> = {
+    "#pickup": { value: "" }, "#waves": waves, "#room": room, "#hud": hud, "#weapon": {}, "#magazine": magazine, "#reserve": reserve,
+    "#ability": ability, "#health-bar": bar(), "#energy-bar": bar(), "#reload-bar": bar(),
+    "#energy": energy, "#ammo-status": ammo, "#viewport": canvas, "#results": dialog, "#restart": restart, "#health": health,
+  };
+  const outcome = { textContent: "" };
+  elements["#outcome"] = outcome;
+  elements["#extraction"] = { value: "" };
+  for (const id of ["elapsed", "roomsCleared", "enemiesDefeated", "shotsFired", "hits", "damageTaken", "sprintDuration", "pickups"]) {
+    elements["#" + id] = {};
+  }
+  const keys = vi.spyOn(window, "addEventListener");
+  const clicks = vi.spyOn(canvas, "addEventListener");
+  vi.stubGlobal("window", window);
+  const page = Object.assign(new EventTarget(), {
+    hidden: false, hasFocus: () => true, querySelector: (selector: string) => elements[selector],
+  });
+  vi.stubGlobal("document", page);
+  const core = await import("./game-core/encounter");
+  const original = core.createEncounter;
+  const factory = vi.spyOn(core, "createEncounter").mockImplementation(
+    (room, death, rest, cleared) => original(room, death, rest, cleared, () => 0.7),
+  );
+  try {
+    await import("./main");
+    const game = factory.mock.results[0].value as ReturnType<typeof original>;
+    expect("blacksiteTime" in window).toBe(false);
+    const frame = loop.mock.calls[0][0];
+    const scene = engine.scenes[0];
+    const render = vi.spyOn(scene, "render").mockImplementation(() => {});
+    frame();
+    expect(energy.value).toContain("100 / 100");
+    window.dispatchEvent(Object.assign(new Event("keydown"), { code: "ShiftLeft" }));
+    frame();
+    expect(ability.value).toBe("Ready");
+    window.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyD" }));
+    frame();
+    expect(ability.value).toBe("Sprinting");
+    expect(hud.toggleAttribute).toHaveBeenLastCalledWith("data-active", true);
+    window.dispatchEvent(new Event("blur"));
+    expect(hud.toggleAttribute).toHaveBeenLastCalledWith("data-active", false);
+    window.dispatchEvent(new Event("focus"));
+    frame();
+    restart.dispatchEvent(new Event("click"));
+    dialog.close.mockClear();
+    frame();
+    const count = scene.meshes.length;
+    const player = scene.getMeshByName("player")!;
+    const spawn = player.position.clone();
+    const camera = scene.activeCamera as ArcRotateCamera;
+    const target = camera.getTarget().clone();
+    const aim = player.rotation.y;
+    const key = () => window.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyW" }));
+    for (let i = 1; i <= 5; i++) {
+      expect([magazine.value, reserve.value]).toEqual(["30", "120"]);
+      canvas.dispatchEvent(Object.assign(new Event("pointerdown"), { button: 0, clientX: 5, clientY: 5 }));
+      frame();
+      expect([magazine.value, reserve.value]).toEqual(["29", "120"]);
+      window.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyR" }));
+      frame();
+      expect(ammo.value).toContain("Reloading 1.8s");
+      window.dispatchEvent(new Event("blur"));
+      delta.mockReturnValue(60000);
+      const frozen = ammo.value;
+      frame();
+      expect(ammo.value).toBe(frozen);
+      window.dispatchEvent(new Event("focus"));
+      frame();
+      expect(ammo.value).toBe(frozen);
+      page.hidden = true;
+      page.dispatchEvent(new Event("visibilitychange"));
+      frame();
+      page.hidden = false;
+      page.dispatchEvent(new Event("visibilitychange"));
+      frame();
+      expect(ammo.value).toBe(frozen);
+      // A long frame without a visibility event is capped at six ticks.
+      frame();
+      expect(ammo.value).toContain("Reloading 1.7s");
+      delta.mockReturnValue(1000 / 60);
+      walk("SD", 11);
+      walk("WD", 4);
+      walk("SD", 5);
+      expect(waves.value).toBe("Wave 1/2 · 3 left");
+      window.dispatchEvent(new Event("blur"));
+      window.dispatchEvent(new Event("focus"));
+      expect(player.position.equals(spawn)).toBe(false);
+      for (let n = 0; n < 1200 && health.value !== "0 / 100"; n++) frame();
+      expect(outcome.textContent).toBe("Game over");
+      expect(elements["#damageTaken"]).toMatchObject({ textContent: "100" });
+      expect(dialog.showModal).toHaveBeenCalledTimes(i);
+      expect(health.value).toBe("0 / 100");
+      key();
+      canvas.dispatchEvent(Object.assign(new Event("pointerdown"), { button: 0, clientX: 5, clientY: 5 }));
+      const before = render.mock.calls.length;
+      frame();
+      expect(render).toHaveBeenCalledTimes(before + 1);
+      restart.dispatchEvent(new Event("click"));
+      expect(dialog.close).toHaveBeenCalledTimes(i);
+      canvas.dispatchEvent(Object.assign(new Event("pointerenter"), { clientX: 700, clientY: 200 }));
+      frame();
+      frame();
+      expect(health.value).toBe("100 / 100");
+      expect(room.value).toBe("01 · entry");
+      expect(player.position.equals(spawn)).toBe(true);
+      expect(camera.getTarget().equals(target)).toBe(true);
+      expect(player.rotation.y).toBe(aim);
+      expect(scene.meshes.length).toBe(count);
+      expect(scene.getMeshByName("projectile")).toBeNull();
+      expect(scene.getMeshByName("crawler-0")).toBeNull();
+      expect(waves.value).toBe("");
+    }
+    function walk(keys: string, units: number) {
+      for (const code of keys) window.dispatchEvent(Object.assign(new Event("keydown"), { code: "Key" + code }));
+      for (let i = 0; i < units * 12; i++) {
+        const before = camera.target.clone();
+        frame();
+        expect(camera.target.subtract(before).length()).toBeLessThan(0.1);
+      }
+      for (const code of keys) window.dispatchEvent(Object.assign(new Event("keyup"), { code: "Key" + code }));
+    }
+    const extract = (repeat = false) => window.dispatchEvent(
+      Object.assign(new Event("keydown"), { code: "KeyE", repeat }),
+    );
+    const idle = { right: 0, up: 0 };
+    const no = () => false;
+    function clearWaves(counts: number[]) {
+      for (const [index, amount] of counts.entries()) {
+        if (index) game.advance(2, idle, no);
+        expect(game.enemies.size).toBe(amount);
+        // Control target placement while exercising real firing, impact, reload and loot.
+        game.player.aim = { x: -1, z: 0 };
+        for (const enemy of game.enemies) {
+          enemy.state = "AttackRecovery";
+          enemy.attackRemaining = 10;
+          enemy.position = { x: game.player.position.x - 0.7, z: game.player.position.z };
+        }
+        for (let shot = 0; shot < 4 * amount; shot++) {
+          if (!game.ammo.magazine) game.advance(2, idle, no, () => true);
+          game.advance(0.1, idle, () => true);
+        }
+        expect(game.enemies.size).toBe(0);
+        frame();
+      }
+    }
+    for (let run = 1; run <= 3; run++) {
+      expect(game.extraction?.unlocked).toBe(false);
+      walk("SD", 11);
+      walk("WD", 4);
+      walk("SD", 13);
+      expect(room.value).toBe("02 · combat");
+      expect(scene.meshes.filter(m => m.name === "lockdown")).toHaveLength(2);
+      expect(scene.meshes.filter(mesh => mesh.name.startsWith("crawler-"))).toHaveLength(3);
+      clearWaves([3, 5]);
+      expect(game.extraction?.unlocked).toBe(false);
+      walk("SA", 4);
+      walk("SD", 12);
+      expect(room.value).toBe("03 · final");
+      clearWaves([4, 6, 8]);
+      expect(elements["#extraction"]).toMatchObject({ value: "Extraction ready · Final east" });
+      extract();
+      expect(game.state).toBe("Playing");
+      walk("WD", 3.5);
+      walk("SD", 7.5);
+      walk("SA", 3.5);
+      walk("SD", 11.5);
+      expect(elements["#extraction"]).toMatchObject({ value: "Press E to extract" });
+      extract(true);
+      expect(game.state).toBe("Playing");
+      extract();
+      extract();
+      window.dispatchEvent(new Event("blur"));
+      window.dispatchEvent(new Event("focus"));
+      expect(game.state).toBe("Victorious");
+      expect(dialog.showModal).toHaveBeenCalledTimes(5 + run);
+      expect(outcome.textContent).toBe("Victory");
+      expect(game.stats).toMatchObject({ enemiesDefeated: 26, shotsFired: 104, hits: 104,
+        roomsCleared: 2, pickups: 7, damageTaken: 0 });
+      const frozen = game.stats;
+      game.advance(5, idle, () => true);
+      expect(game.stats).toEqual(frozen);
+      expect(elements["#hits"]).toMatchObject({ textContent: "104" });
+      restart.dispatchEvent(new Event("click"));
+      frame();
+      expect(game.state).toBe("Playing");
+      expect(Object.values(game.stats).every(n => n === 0)).toBe(true);
+      expect(game.pickups.size).toBe(0);
+      expect(game.visitedRooms.size).toBe(1);
+      expect(game.energy.current).toBe(100);
+      expect(game.ammo.reserve).toBe(120);
+      expect(scene.meshes.length).toBe(count);
+      expect(room.value).toBe("01 · entry");
+    }
+    expect(scene.meshes.filter(mesh => mesh.name === "ground")).toHaveLength(3);
+    expect(engine.scenes).toHaveLength(1);
+    expect(loop).toHaveBeenCalledTimes(1);
+    expect(keys.mock.calls.filter(([name]) => name === "keydown")).toHaveLength(1);
+    expect(clicks.mock.calls.filter(([name]) => name === "pointerdown")).toHaveLength(1);
+  } finally {
+    factory.mockRestore();
+    vi.unstubAllGlobals();
+    vi.doUnmock("@babylonjs/core/Engines/engine");
+    engine.dispose();
+  }
+});

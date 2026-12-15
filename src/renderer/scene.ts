@@ -1,0 +1,86 @@
+import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
+import { Scene } from "@babylonjs/core/scene";
+import { perimeter, testRoom, type Room, type Block } from "../game-core/room";
+import { createIsometricCamera } from "./camera";
+
+export function createScene(engine: AbstractEngine, room: Room = testRoom, others: readonly Room[] = []) {
+  const scene = new Scene(engine);
+  scene.clearColor = new Color4(0.04, 0.07, 0.1, 1);
+
+  // Leave space for raised walls and keep the near corner beyond the near plane.
+  const rooms = [room, ...others];
+  const viewSize = Math.max(...rooms.map(r => Math.max(r.width, r.depth))) + 4;
+  const camera = createIsometricCamera(scene, new Vector3(room.origin.x, 0, room.origin.z), viewSize, viewSize);
+  new HemisphericLight("light", new Vector3(-1, 2, -1), scene);
+
+  const floor = new StandardMaterial("floor", scene);
+  floor.diffuseColor = new Color3(0.24, 0.31, 0.38);
+  for (const r of rooms) {
+    const ground = CreateGround("ground", { width: r.width, height: r.depth }, scene);
+    ground.position.set(r.origin.x, 0, r.origin.z);
+    ground.material = floor;
+  }
+
+  function addBlocks(name: string, blocks: readonly Block[], color: Color3) {
+    const material = new StandardMaterial(name, scene);
+    material.diffuseColor = color;
+    blocks.forEach(({ x, z, width, depth, height }, index) => {
+      const mesh = CreateBox(`${name}-${index}`, { width, depth, height }, scene);
+      mesh.position.set(x, height / 2, z);
+      mesh.material = material;
+    });
+  }
+
+  const walls = rooms.flatMap(perimeter);
+  addBlocks("gate", walls.filter(b => b.gate), new Color3(0.12, 0.72, 0.88));
+  addBlocks("wall", walls.filter(b => !b.gate), new Color3(0.62, 0.74, 0.82));
+  addBlocks("obstacle", rooms.flatMap(r => r.obstacles), new Color3(1, 0.41, 0.12));
+  const barrier = new StandardMaterial("lockdown", scene);
+  barrier.disableLighting = true;
+  barrier.emissiveColor = new Color3(1, 0.04, 0.12);
+  let shown: readonly Block[] | undefined;
+  let meshes: ReturnType<typeof CreateBox>[] = [];
+  function updateBarriers(blocks?: readonly Block[]) {
+    if (shown === blocks) return;
+    shown = blocks;
+    for (const mesh of meshes) mesh.dispose();
+    meshes = (blocks ?? []).map(({ x, z, width, depth, height }) => {
+      const mesh = CreateBox("lockdown", { width, depth, height }, scene);
+      mesh.position.set(x, height / 2, z);
+      mesh.material = barrier;
+      return mesh;
+    });
+  }
+  const pad = rooms.find(r => r.extraction)?.extraction;
+  const locked = new Color3(0.42, 0.5, 0.62);
+  const ready = new Color3(0.16, 1, 0.67);
+  const signal = new StandardMaterial("extraction", scene);
+  signal.disableLighting = true;
+  signal.emissiveColor = locked;
+  if (pad) {
+    const ring = CreateTorus("extraction-ring", {
+      diameter: pad.radius * 2, thickness: 0.12, tessellation: 64,
+    }, scene);
+    ring.position.set(pad.x, 0.07, pad.z);
+    ring.material = signal;
+    for (const offset of [-0.35, 0.35]) {
+      for (const side of [-1, 1]) {
+        const arm = CreateBox("extraction-chevron", { width: 0.85, height: 0.05, depth: 0.18 }, scene);
+        arm.position.set(pad.x + offset, 0.04, pad.z + side * 0.3);
+        arm.rotation.y = side * Math.PI / 4;
+        arm.material = signal;
+      }
+    }
+  }
+  function updateExtraction(unlocked = false) {
+    signal.emissiveColor = unlocked ? ready : locked;
+  }
+  return { scene, camera, updateBarriers, updateExtraction };
+}

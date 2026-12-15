@@ -1,6 +1,7 @@
 # Combat System
 
-Status: Not implemented
+Shared timing, Energy and sprint feedback are implemented. Human review is pending.
+See [project status](../PROJECT_STATUS.md) for current implementation.
 
 ## Responsibilities
 
@@ -19,12 +20,181 @@ Status: Not implemented
 - Aiming and movement must be independent.
 - Combat logic must be testable without rendering.
 - Weapon definitions should be data-driven.
-- Combat must support multiple simulation time domains.
+- All gameplay advances on one shared 60 Hz fixed step.
 
-## Implementation
+## Combat behavior
 
-To be documented during development.
+Movement is available independently of combat. The player starts at
+the room spawn and moves at 5 world units per second by default.
+`createPlayer` accepts a custom speed. Mouse aiming is independent of WASD.
+The initial direction is screen up. Aim targets the floor even over
+raised geometry. Targets closer than 0.01 world units, non-finite inputs
+and missing pointers preserve the last valid direction. Leaving the
+canvas or losing focus clears the pointer.
+
+### Projectile firing
+
+Left click fires once when ready. Holding repeats while the pointer stays
+on the canvas. Release ends repetition. Blur, exit and cancellation clear
+held and pending input. A short click survives until the next tick.
+
+The assault rifle definition in `src/game-core/projectiles.ts` defaults
+to 600 rounds per minute, 30 world units per second, a 0.8-unit forward
+offset and a 1.5-second lifetime. Each hit deals 25 damage to one enemy.
+The default active cap is 64. Shots keep their
+initial velocity until impact or expiry. Cooldowns, reloads, projectile
+movement and lifetime advance by the same interval each tick.
+Configured intervals round up to the next 60 Hz tick.
+
+### Ammunition and reloading
+
+The weapon panel labels magazine and reserve counts, initially 30 and 120. Each
+shot costs one round, including an immediate impact. Cooldown and cap
+rejections cost nothing. Press R for a partial reload or attempt to fire
+on empty to reload automatically. Repeated commands during reload,
+a full magazine and an empty reserve cannot start another reload.
+
+During the 1.8-second countdown movement, aim and existing projectile
+travel continue. No new shots can fire until completion. The simulation
+transfers only the missing rounds available in reserve. Held fire can
+resume on the completion tick. At 0 / 0 the display reads Out of ammo.
+Death cancels pending transfer. Restart restores the initial counts.
+
+### Sprint
+
+Hold Shift while moving to spend [Energy](ENERGY.md). The default
+multiplier raises speed from 5 to 8 units/s. Keep aiming independent
+and preserve collision, firing cadence, reloads, enemy behavior,
+projectiles and environmental timers. Crossing a doorway preserves
+Energy, recovery and the release requirement.
+
+### Static geometry
+
+Player movement and shots use the combined geometry of all three rooms.
+Open doorways allow continuous movement and projectile travel. A shot
+can hit a surviving enemy in another visited room or strike geometry
+in an unvisited room. Shots do not trigger enemy spawns. Closed door
+sockets use the same collision blocks as the rendered gates.
+The player has a configurable radius of 0.45 world units. Both walls and
+obstacles block movement and shots regardless of height. The simulation
+checks the segment from player to spawn and each subsequent step.
+The nearest hit removes the projectile immediately, including shots
+blocked before spawn. The cooldown still applies. Geometry takes no damage.
+
+### Enemy hits
+
+The spawn segment and subsequent steps compare the nearest enemy
+circle entry with the first solid contact. Geometry wins ties. A shot
+is consumed on contact and cannot damage another enemy. Four default
+hits remove a full-health Crawler.
+
+Both spawn and travel impacts attribute damage to the player. The
+enemy damage handler resolves death first, then alerts a surviving
+idle victim. Hitting an attacking Crawler without killing it preserves
+its windup or recovery deadline. Range and sight checks still apply.
+
+### Player damage
+
+Each successful melee attempt emits one damage event. The player starts
+at 100 of 100 HP. Damage cannot reduce health below zero. At zero HP,
+the encounter enters Defeated and emits one death notification. Movement,
+aim, projectile travel, attacks and timers stop. The upper-left readout
+shows zero HP. The game-over dialog remains interactive.
+
+Crossings preserve health, ammunition, active reloads, cooldowns and
+Energy. Restart resumes Playing at the starting room spawn with full HP, initial aim,
+cleared controls and no active shots. Held keys require a fresh press.
+The reset also clears fractional simulation time and firing cooldown.
+No browser reload is required.
+
+### Combat HUD
+
+The top-left panel identifies the current room and shows health and Energy as current and
+maximum values with bars. The weapon panel reads the equipped name
+and reload duration from the active weapon definition. Reload progress
+and remaining simulation seconds track the same timer. Sprint leaves the countdown unchanged.
+An empty magazine with reserve rounds prompts R. Exhausting both
+counts shows Out of ammo. The control legend includes Shift and a text sprint status.
+Narrow screens stack controls below ammunition. The game-over dialog
+remains interactive over the frozen encounter.
 
 ## Tests
 
-To be defined in relevant development tickets.
+`src/hud.test.ts` checks the HTML element IDs and displayed values
+against encounter updates using simulated elements.
+
+Clock tests cover shared tick timing, collision,
+pausing, defeat and reset. The main-loop test simulates loss of focus,
+tab suspension and a long frame.
+
+Projectile tests cover conservation, partial and automatic reloads,
+limited reserves and exhaustion. Encounter, input and main-loop tests
+cover cancellation, R input, HUD output and restart.
+
+`src/game-core/encounter.test.ts` checks one-time death, combat freeze
+and repeated resets. `src/main.test.ts` exercises the restart handler
+with simulated browser events and Babylon NullEngine.
+
+`src/game-core/aggression.test.ts` covers a distant projectile hit,
+pursuit around cover, source attribution, attack timers, death and reset.
+
+`src/game-core/attacks.test.ts` covers timing, misses, interruptions,
+independent attackers and zero-health restrictions.
+
+`src/game-core/collision.test.ts` covers spawn clearance, sliding, corners,
+nearest hits and thin obstacles. Renderer tests check disposal on impact.
+
+
+Movement and aim tests live in `src/game-core/player.test.ts`.
+Pointer lifecycle and projection tests are in `src/input.test.ts`
+and `src/renderer/aim.test.ts`. Projectile tests in the game core and
+renderer cover timing, velocity, cap enforcement and mesh cleanup.
+
+### Room encounters
+
+The room changes at the threshold. The encounter remains NotStarted
+until the current and previous player circles both clear the prospective
+gates to accommodate visual interpolation at sprint speed. Red barriers block movement and
+shots during Active and BetweenWaves. Static preview gates stay closed.
+
+The HUD counts living and queued enemies. Once both counts reach zero,
+the next wave starts after two active simulation seconds (120 ticks),
+including while sprinting. Pause and defeat stop simulation. The final kill immediately
+removes temporary gates, emits one room-cleared callback and shows
+“Room cleared” for two active simulation seconds or until departure. Returning
+keeps the room Cleared. Restart discards all wave and door state.
+
+### Enemy drops
+
+Each death makes one random roll in the simulation. The default
+`enemyLoot` table in `src/game-core/loot.ts` uses these percentages.
+
+| Result | Chance | Effect | Icon |
+| --- | --- | --- | --- |
+| None | 60% | — | — |
+| Reserve ammo | 20% | +30, up to 240 | Three amber rounds |
+| Health | 12% | +25, up to 100 | Green cross |
+| Energy | 8% | +25, up to 100 | Cyan bolt |
+
+A living player within 0.8 units with an unobstructed path collects
+automatically. A full resource leaves the pickup available. A partial
+gain consumes the pickup and the HUD shows the latest gain for 1.5
+active simulation seconds. Ammo goes directly to reserve, leaving
+the magazine and reload timer unchanged. The weapon defines `maxReserve`.
+
+### Expedition results
+
+Clear Combat and Final to turn the east pad in Final from gray to
+mint. The HUD shows locked, ready and in-range states. Press E within
+1.5 units of the center to extract. Holding E before entering does
+not trigger extraction. Defeat and victory both stop simulation.
+
+The report shows outcome, active seconds, enemies defeated, shots
+fired, projectile hits, damage taken, rooms cleared, sprint
+seconds and pickups collected. Entry has no encounter and does not
+count toward the two rooms cleared. Times use active simulation
+ticks and exclude pauses. Damage counts HP lost before healing.
+Each collected item counts once even for a partial gain.
+
+Restart Expedition resets the entire run in the existing scene.
+There are no persistent rewards.

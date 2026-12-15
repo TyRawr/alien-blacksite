@@ -1,0 +1,86 @@
+import { createPlayerView } from "./player";
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { expect, test } from "vitest";
+import { roomSolids } from "../game-core/collision";
+import { instantiateRoom, combatTemplate, perimeter, testRoom } from "../game-core/room";
+import { createScene } from "./scene";
+
+test("renders a lit rectangular floor, four low walls and distinct obstacles", () => {
+  const engine = new NullEngine();
+  try {
+    const room = { ...testRoom, width: 26, depth: 18, sockets: [] };
+    const { scene } = createScene(engine, room);
+    scene.render();
+    expect(scene.activeCamera).toBeTruthy();
+    expect(scene.lights).toHaveLength(1);
+    const floor = scene.getMeshByName("ground")!.getBoundingInfo().boundingBox;
+    expect(floor.minimumWorld.asArray()).toEqual([-13, 0, -9]);
+    expect(floor.maximumWorld.asArray()).toEqual([13, 0, 9]);
+    expect(perimeter(room)).toHaveLength(4);
+    expect(scene.getMeshByName("wall-0")!.material)
+      .not.toBe(scene.getMeshByName("obstacle-0")!.material);
+    for (const [name, blocks] of Object.entries({
+      wall: perimeter(room), obstacle: room.obstacles,
+    })) {
+      blocks.forEach((block, index) => {
+        const mesh = scene.getMeshByName(`${name}-${index}`)!;
+        const bounds = mesh.getBoundingInfo().boundingBox;
+        expect(bounds.minimumWorld.y).toBeCloseTo(floor.maximumWorld.y);
+        expect(bounds.maximumWorld.y).toBeCloseTo(block.height);
+        expect(bounds.centerWorld.x).toBeCloseTo(block.x);
+        expect(bounds.centerWorld.z).toBeCloseTo(block.z);
+        expect(bounds.extendSizeWorld.x * 2).toBeCloseTo(block.width);
+        expect(bounds.extendSizeWorld.z * 2).toBeCloseTo(block.depth);
+      });
+    }
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("the capsule interpolates and the camera follows without rotating", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene, camera } = createScene(engine);
+    const spawn = testRoom.playerSpawn;
+    const pose = [camera.alpha, camera.beta, camera.radius];
+    const { update } = createPlayerView(camera, spawn);
+    scene.render();
+    const mesh = scene.getMeshByName("player")!;
+    expect(mesh.position.asArray()).toEqual([spawn.x, 0.9, spawn.z]);
+    expect(mesh.getBoundingInfo().boundingBox.minimumWorld.y).toBeCloseTo(0);
+    update(spawn, { x: 3, z: -3 }, 0.5, 1 / 60);
+    scene.render();
+    expect(mesh.position.asArray()).toEqual([5, 0.9, -5]);
+    expect(camera.target.x).toBeGreaterThan(5);
+    expect(camera.target.x).toBeLessThan(7);
+    expect(camera.target.z).toBeCloseTo(-camera.target.x);
+    expect([camera.alpha, camera.beta, camera.radius]).toEqual(pose);
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("translated floor, camera and closed or open door geometry match collision", () => {
+  const engine = new NullEngine();
+  try {
+    const room = instantiateRoom(combatTemplate, { x: -31, z: 24 });
+    room.sockets[0].open = true;
+    const { scene, camera } = createScene(engine, room);
+    scene.render();
+    expect(camera.target.asArray()).toEqual([-31, 0, 24]);
+    expect(scene.getMeshByName("ground")!.position.asArray()).toEqual([-31, 0, 24]);
+    const meshes = scene.meshes.filter(m => m.name !== "ground");
+    expect(meshes.filter(m => m.name.startsWith("gate-"))).toHaveLength(1);
+    const solids = roomSolids(room);
+    expect(meshes).toHaveLength(solids.length);
+    for (const block of solids) {
+      const mesh = meshes.find(m => m.position.x === block.x && m.position.z === block.z)!;
+      const bounds = mesh.getBoundingInfo().boundingBox;
+      expect(bounds.extendSizeWorld.x * 2).toBeCloseTo(block.width);
+      expect(bounds.extendSizeWorld.z * 2).toBeCloseTo(block.depth);
+    }
+  } finally {
+    engine.dispose();
+  }
+});

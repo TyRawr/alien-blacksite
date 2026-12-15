@@ -1,7 +1,7 @@
 # BLACKSITE - Technical Architecture
 
 Version: 0.1
-Status: Proposed
+Status: Shared clock and sprint implemented. Human checks are tracked in [project status](PROJECT_STATUS.md).
 
 ## Proposed Technology Stack
 
@@ -24,6 +24,14 @@ or Stripe unless explicitly approved.
 
 ### Game Core
 
+`src/game-core/room.ts` defines local templates and translated room
+instances independently of Babylon.js. `src/game-core/facility.ts`
+validates and places Entry, Combat and Final in a fixed sequence.
+One scene and one encounter share the instances. Each floor and
+navigation grid uses its instance origin. Both collision and rendering derive
+wall segments and closed gates from `perimeter(room)`. See
+[room template format](systems/PROCEDURAL_GENERATION.md).
+
 Responsible for:
 
 - Simulation
@@ -32,13 +40,27 @@ Responsible for:
 - Movement
 - Collision
 - Enemy AI
-- Time manipulation
+- Energy and sprint state
 - Procedural generation
 - Inventory and progression
 
 Game Core should avoid dependencies on rendering frameworks.
 
 ### Renderer
+
+`src/renderer/scene.ts` creates the initial Babylon.js scene.
+`src/main.ts` owns the engine, render loop and resize handling.
+
+`src/renderer/camera.ts` creates a fixed orthographic ArcRotateCamera.
+X and Z span the gameplay plane, and positive Y points up. The camera
+looks down 45° from the +X, −Z diagonal with no input controls attached.
+The target defaults to the origin and distance to 10 world units. Move
+the focus with `camera.target.copyFrom(point)` to preserve the angles.
+Distance sets the camera position. The projection fits a centered
+square on XZ. The scene sets its side and the camera distance to the
+largest room dimension plus four units, keeping the scale fixed during traversal. This frames the raised walls
+and keeps the nearest corner beyond the near clipping plane. The renderer
+expands the spare axis to match the viewport without stretching the scene.
 
 Responsible for:
 
@@ -66,6 +88,12 @@ Data definitions for:
 
 ### Application Interface
 
+The combat HUD uses plain HTML and CSS. `src/hud.ts` caches the
+elements in `index.html` and updates changed values from player,
+energy, weapon and ammunition state. It does not enumerate enemies
+or projectiles. `src/hud.css` keeps the status panels transparent to
+pointer events. The separate native modal owns restart interaction.
+
 Future responsibility for:
 
 - Menus
@@ -83,20 +111,146 @@ Future responsibility for:
 - Subscription entitlements
 - Achievement persistence
 
+### Player movement
+
+`src/input.ts` converts physical WASD keys to screen axes and clears held
+keys on window blur. `src/game-core/player.ts` copies the room spawn,
+normalizes input and maps screen right to (+X,+Z) and up to (−X,+Z).
+The mapping assumes the fixed camera yaw.
+
+`src/main.ts` passes elapsed seconds to a 60 Hz accumulator. The renderer
+interpolates between the previous and current positions each frame.
+`src/renderer/player.ts` moves a capsule and exponentially smooths the
+camera target toward its feet without changing camera angles. The room
+can leave the viewport as the camera follows the player.
+
+### Mouse aiming
+
+`src/input.ts` retains client coordinates while the pointer is on the canvas.
+After camera follow each frame, `src/renderer/aim.ts` projects those coordinates
+through the current camera onto Y = 0. The game core normalizes the XZ
+direction from the interpolated player position so the arrow lines up
+with the displayed capsule. Only the direction is stored on the player.
+The renderer rotates the attached indicator without changing movement.
+
+### Projectile firing
+
+The input adapter retains short primary clicks until a simulation tick.
+`src/main.ts` samples aim before movement and firing, then refreshes
+the indicator after camera follow. The existing 60 Hz loop runs the
+projectile step after movement. `src/game-core/projectiles.ts` owns the
+cooldown, ammunition, reload timer and active entities. `src/renderer/projectiles.ts` interpolates
+positions, shares one material and disposes meshes when entities expire.
+
+### Static collision
+
+`src/game-core/collision.ts` combines perimeter blocks and obstacles once
+per room. Movement and projectile simulation share these XZ rectangles.
+`slideCircle` sweeps X then Z from a clear starting position, preserving
+motion along unblocked axes. `canOccupy` checks circular clearance and
+`firstHit` returns the nearest segment contact. These queries use only
+room data. The renderer uses the player radius and draws each projectile
+streak behind its simulated tip.
+
+### Enemies
+
+`src/game-core/enemies.ts` owns the active Crawlers and their health.
+Each spawn receives a unique numeric ID within the encounter.
+Projectile checks compare the first rectangle hit with segment entry
+into each live enemy circle. Death removes the entity before invoking
+the optional death callback. `src/renderer/enemies.ts` tracks changes
+in health for hit flashes and disposes meshes for removed entities.
+
+### Enemy pursuit
+
+The fixed step updates pursuit after player movement and before projectile
+checks. `src/game-core/navigation.ts` builds one static grid for the room
+and Crawler radius. `src/game-core/pursuit.ts` checks direct clearance
+and follows cached waypoints when blocked. Breadth-first search gives
+shortest paths on the equal-cost four-neighbor grid. Only simulation
+time advances the search cooldown. The renderer interpolates positions.
+
+### Enemy attacks and player health
+
+`src/game-core/attacks.ts` advances each Crawler's attack timer after
+projectile resolution. This ordering lets a lethal hit interrupt a
+windup on the same tick. A successful attack emits an enemy ID and
+damage amount. The fixed step applies the event to player health.
+The enemy renderer reads the windup state and remaining time.
+`src/main.ts` updates the combat HUD in `index.html`.
+
+### Encounter lifecycle
+
+`src/game-core/encounter.ts` runs the existing movement, pursuit,
+projectile and melee systems in that order. The fixed step stops at
+zero HP, including during catch-up frames. The encounter transitions
+from Playing to Defeated before emitting its single death callback.
+A fresh E press requests extraction immediately. The simulation checks
+Playing, positive health, every loaded scripted encounter Cleared and
+distance to the current room's pad. Only the first valid request enters
+Victorious. Neither terminal state can resume on focus changes. One
+native results dialog renders either outcome above the frozen scene.
+
+The revised report counts active ticks and the subset spent moving
+at sprint speed after collision. It records actual HP loss before loot, enemy removals
+and room-clear callbacks. The projectile system counts spent rounds and
+enemy impacts. Loot counts successful removals. The results snapshot
+reads those counters without polling rendered entities. Reset replaces
+all counters and derives availability from fresh wave state.
+
+`reset()` rebuilds mutable state with the same factories used at startup.
+The room collision data and navigation grid are static and reused.
+The browser clears controls and resets the camera without rebinding
+listeners or recreating the engine. Existing view synchronization
+disposes obsolete meshes and replaces per-enemy visual state.
+
+### Facility traversal
+
+The player's center determines room membership after each movement
+tick. Exactly on a threshold, the previous room retains ownership.
+The encounter maps visited instance IDs to surviving enemy sets. Each
+scripted room has separate wave progress in `waves.ts`. An empty group
+can mean a delay or a deferred spawn. Only the final kill with no
+pending spawns marks the room Cleared and emits the callback once. One global enemy registry supports
+rendering and projectile hits across doors. Only the current group
+runs pursuit and melee. Navigation treats doorways as closed for
+Crawlers, while player and projectile collision use the combined open
+layout plus temporary gates. Rendering reads the same gate blocks.
+Crossing does not recreate player state or reset the camera.
+Restart recreates visits, wave state and collision from the open layout.
+
 ## Simulation Requirements
 
-Use a fixed simulation timestep where appropriate.
+### Shared fixed step
 
-Support separate time domains:
+[ADR-001](decisions/ADR-001-shared-simulation-clock.md) retains the
+single 60 Hz accumulator in `src/game-core/player.ts`. The constants in
+`src/game-core/time.ts` supply one elapsed interval of
+1/60 second per tick to all active gameplay systems. Per-entity state
+and cooldowns remain local. All measure elapsed time with that interval.
+Keep one accumulator, preserve fractional remainder between frames and
+use the remainder for render interpolation. Do not use browser timers
+for gameplay or expose runtime controls to change individual clocks.
 
-- Real time
-- Player simulation time
-- Enemy simulation time
-- Projectile simulation time
-- World simulation time
+Movement, collision, AI, attacks, weapon cooldowns, reloads, projectile
+travel and expiry, wave delays, environmental timers, Energy, feedback
+and expedition statistics share this step. Preserve existing update
+order, including lethal hits interrupting attacks and loot after damage.
+Input sampling, camera follow and purely visual feedback can run per frame.
 
-Bullet-time energy consumption must not be slowed by its
-own temporal effect.
+Accept at most 100 ms per frame (six ticks). Blur or a hidden document
+pauses play. Clear controls and discard the first resumed delta. Paused,
+Defeated and Victorious consume no gameplay ticks. Restart clears the
+fractional remainder, timers and statistics. Focus cannot revive a run.
+
+### Sprint
+
+The simulation owns a sprint controller from `src/game-core/energy.ts`.
+It checks [Energy](systems/ENERGY.md) before player movement. Apply a configurable multiplier to normalized player speed,
+retain swept collision and use the resulting movement to account for
+Energy and sprint duration. Movement never changes the tick interval.
+Room visits share the same player and Energy state. HUD, results and
+rendering read simulation state without mutating it.
 
 ## Networking
 
@@ -116,3 +270,13 @@ Do not establish speculative infrastructure for future systems.
 Record significant architectural decisions under:
 
 docs/decisions/
+
+### Expedition pickups
+
+Each encounter reset creates a fresh loot set. The enemy death
+callback rolls once through an injectable random source and checks
+the death position against the owning room's navigation and solids.
+The fixed tick collects after attacks and energy updates so a lethal
+hit prevents collection. The HUD reads the latest gain and the Babylon
+view reconciles icon nodes by pickup identity. Rendering never rolls
+for loot.

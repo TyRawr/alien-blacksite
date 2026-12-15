@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BLACKSITE</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/hud.css" />
+  </head>
+  <body>
+    <canvas id="viewport" aria-label="BLACKSITE combat encounter"></canvas>
+    <aside id="hud" aria-label="Combat status">
+      <section class="panel vitals" aria-label="Player">
+        <output id="room" aria-label="Current room"></output>
+        <output id="waves" aria-label="Encounter status"></output>
+        <output id="extraction" aria-label="Extraction"></output>
+        <output id="pickup" aria-label="Resource collected"></output>
+        <div class="row">
+          <label for="health-bar">Health</label>
+          <output id="health"></output>
+        </div>
+        <progress id="health-bar" max="100"></progress>
+        <div class="row">
+          <label for="energy-bar">Energy</label>
+          <output id="energy" aria-live="off"></output>
+        </div>
+        <progress id="energy-bar" max="100"></progress>
+      </section>
+      <section class="panel weapon" aria-label="Equipped weapon">
+        <strong id="weapon"></strong>
+        <div class="counts">
+          <div><output id="magazine" aria-label="Magazine" aria-live="off"></output> Mag</div>
+          <div><output id="reserve" aria-label="Reserve" aria-live="off"></output> Reserve</div>
+        </div>
+        <output id="ammo-status" aria-live="off"></output>
+        <progress id="reload-bar" aria-label="Reload progress" max="100" hidden></progress>
+      </section>
+      <section class="panel controls" aria-label="Controls">
+        <div class="ability"><kbd>Shift</kbd> Sprint <output id="ability"></output></div>
+        <div class="legend"><span><kbd>WASD</kbd> Move</span>
+          <span><kbd>Mouse</kbd> Aim</span>
+          <span><kbd>LMB</kbd> Fire</span>
+          <span><kbd>R</kbd> Reload</span></div>
+      </section>
+    </aside>
+    <dialog id="results" aria-labelledby="outcome">
+      <small>BLACKSITE / EXPEDITION REPORT</small>
+      <h1 id="outcome"></h1>
+      <dl>
+        <dt>Active time</dt><dd id="elapsed"></dd>
+        <dt>Rooms cleared</dt><dd id="roomsCleared"></dd>
+        <dt>Enemies defeated</dt><dd id="enemiesDefeated"></dd>
+        <dt>Shots fired</dt><dd id="shotsFired"></dd>
+        <dt>Projectile hits</dt><dd id="hits"></dd>
+        <dt>Damage taken</dt><dd id="damageTaken"></dd>
+        <dt>Sprint time</dt><dd id="sprintDuration"></dd>
+        <dt>Pickups collected</dt><dd id="pickups"></dd>
+      </dl>
+      <button id="restart" type="button" autofocus>Restart Expedition</button>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

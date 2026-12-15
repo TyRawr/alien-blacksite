@@ -1,6 +1,6 @@
 # Procedural Generation
 
-Status: Not implemented
+Status: Fixed three-room facility implemented. Procedural generation deferred.
 
 ## Responsibilities
 
@@ -28,6 +28,79 @@ Begin with three manually connected room templates.
 Introduce procedural layout generation after room
 transitions, collision, and navigation are validated.
 
-## Implementation
+## Room template format
 
-To be documented during development.
+`src/game-core/templates.ts` lists three hand-authored templates.
+The connected facility is the default. To preview a room with
+`npm run dev`, append the query to the printed URL and load the page.
+
+| Template ID | Floor width × depth | Obstacles | Enemies per wave | Preview |
+| --- | --- | --- | --- | --- |
+| entry | 16 × 14 | 2 | 0 | `?room=entry` |
+| combat | 20 × 20 | 4 | 3, 5 | `?room=combat` |
+| final | 24 × 22 | 5 | 4, 6, 8 | `?room=final` |
+
+The selector is development-only. Unknown IDs fall back to the connected facility.
+
+### Coordinates and fields
+
+`RoomTemplate` in `src/game-core/room.ts` uses local XZ coordinates.
+The rectangular floor sits at Y = 0 and is centered at (0, 0). Width
+runs along X, depth along Z. North is +Z, east is +X, south is −Z
+and west is −X. Directions refer to world axes, not screen edges.
+
+- `id` is the stable template identifier.
+- `width`, `depth`, `wallThickness` and `wallHeight` define the floor
+  and inward perimeter.
+- `obstacles` are centered blocks with x, z, width, depth and height.
+- `playerSpawn` is the default start. `enemySpawns` and optional
+  `lootSpawns` are point arrays. Loot points are data only.
+- Each socket specifies its outer boundary midpoint (x, z), outward
+  `facing`, opening `width` and interior player `entry` point.
+
+### Placement and collision
+
+Call `validateTemplate(template)` before using a new layout.
+`instantiateRoom(template, origin)` copies nested coordinates into
+world space. Two instances can reuse the same ID without sharing
+mutable positions or gate state. Restart uses the selected instance.
+
+`alignedOrigin(worldSocket, localSocket)` returns the translation
+that aligns an opposing socket of equal width. Rotation is deferred.
+All sockets start closed. In standalone rooms cyan blocks fill the
+openings so the perimeter stays solid. For a connected layout, set
+both instance sockets' `open` fields before constructing scene and
+collision data. The perimeter then omits both gate blocks.
+
+### Fixed facility
+
+`createFacility()` connects the east socket of each preceding room to
+the west socket of the next. The instances are 01 · entry at (0, 0),
+02 · combat at (18, −2) and 03 · final at (40, −4). Openings are
+three units wide and centered at (8, 0) and (28, −4). The rooms
+share edges without overlapping floors. All geometry remains loaded.
+The HUD reports the current instance. Active encounters temporarily block backtracking.
+The optional encounter definition uses the room's translated `enemySpawns`
+as ordered candidate slots. Combat has six slots and Final has nine,
+leaving a spare even for the largest wave.
+The template previews remain isolated with closed gates.
+
+### Validation
+
+Dimensions must be finite and positive. Walls must leave interior
+space. Blocks must fit and cannot overlap. Door spans must lie on
+the specified boundary, avoid corners and other doors, and fit the
+larger collider diameter (currently 0.9 units). Door approaches are
+checked with gates open. Closed-room checks use player-radius clearance
+and the existing 0.5-unit navigation grid for starts, entries and loot.
+Player and enemy spawn circles must not overlap. Registry tests also
+check unique IDs and Crawler routes in translated rooms. Very narrow
+passages can be missed at this grid resolution.
+
+### Extraction
+
+Final defines an optional extraction point at local (9, 0) with a
+1.5-unit radius. Instantiation translates it to (49, −4) in the full
+facility. Validation checks reachability, positive radius and clearance.
+The ring and chevrons are floor markings with no collision. In the
+isolated Final preview only its own scripted encounter is required.

@@ -1,19 +1,19 @@
 # BLACKSITE - Game Design Document
 
 Version: 0.1
-Status: Pre-production
+Status: Mobility implemented, human validation pending. See [project status](PROJECT_STATUS.md).
 
 ## Vision
 
 A single-player isometric science-fiction RPG shooter
 inspired by Alien Swarm (2010), combining tactical combat,
-bullet time, procedural dungeon crawling, and roguelite
+Energy-based sprinting, procedural dungeon crawling, and roguelite
 character progression.
 
 ## Core Design Pillars
 
 1. Responsive, skill-based combat.
-2. Player-controlled bullet time.
+2. Tactical movement and Energy management.
 3. Procedurally generated interconnected rooms.
 4. Meaningful equipment and character progression.
 5. Low operational infrastructure costs.
@@ -37,8 +37,13 @@ character progression.
 - Projectile-based weapon combat
 - Ammunition and reloading
 - Enemy pursuit and attacks
-- Player-controlled bullet time
-- Regenerating Chronal Energy
+- Hold Shift while moving to sprint using regenerating Energy
+- One shared 60 Hz simulation clock for combat and movement
+
+Sprint increases player movement speed only. Standing still costs nothing.
+Depletion requires releasing and pressing Shift again. See [Energy](systems/ENERGY.md)
+for balance, collision and recovery. The game remains single-player.
+Possible future multiplayer support is outside the current scope.
 
 ## Procedural Generation
 
@@ -58,7 +63,7 @@ Generation must support:
 ## RPG Systems
 
 - Character experience and progression
-- Skill trees
+- Skill trees with Energy and mobility progression
 - Inventory management
 - Equipment rarity
 - Weapon attachments
@@ -92,7 +97,7 @@ has been validated.
 - One weapon
 - One enemy archetype
 - Three connected rooms
-- One bullet-time ability
+- Shift sprint and a configurable Energy resource
 - Basic health and ammunition
 - Victory, death, and restart conditions
 
