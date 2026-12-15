@@ -3,7 +3,8 @@
 ## Status
 
 Planned for Phase 1A.6 under [ADR-002](../decisions/ADR-002-CONSTRAINED-3D.md).
-Rapier 3D is not installed. PHYS-001 must succeed before adoption.
+[PHYS-001](../tickets/completed/BLACKSITE-PHYS-001.md) runs Rapier 3D
+in isolation and has human approval. Gameplay migration is planned.
 
 Existing custom collision remains authoritative until
 the physics migration has been implemented and validated.
@@ -11,8 +12,28 @@ the physics migration has been implemented and validated.
 The [collision audit](../tickets/completed/BLACKSITE-AUDIT-001.md)
 records the original height mismatch and the subsequent model adjustment.
 Crawlers and walls now reach Y = 1.20, above the shot center at Y = 0.90.
-Verify grounded hits with a stable hurtbox in PHYS-001. These visual
+The probe verifies a grounded hit against a fixed capsule. These visual
 heights do not establish future jump containment or collider dimensions.
+
+## Isolated experiment
+
+`src/physics-probe/probe.ts` initializes `@dimforge/rapier3d-compat`
+0.21.0 once per module. Each trial builds a fresh world, steps it
+using `game-core/time.ts` and frees the world in a finally block.
+The browser page and Vitest use the same renderer-independent replay.
+The normal Vite game build excludes this development dependency.
+
+The controller uses 0.01 clearance. For this flat fixture, horizontal
+requests avoid the travel loss seen with a constant downward push.
+Sprint counts progress along requested motion above 0.001 units per
+tick to exclude tiny contact corrections. Neither adjustment changes
+the live game. Revisit these experimental values on slopes, with slow
+movement and at shallow angles before moving the player to Rapier.
+
+The Crawler sensor receives ray queries but does not obstruct movement.
+The gate test refreshes scene queries with a world step after removal.
+Before live integration, verify gate changes are visible to same-tick
+shots without an extra physics step. Keep one shared gameplay clock.
 
 ## Preferred Technology
 

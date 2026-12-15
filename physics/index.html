@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BLACKSITE · Rapier 3D probe</title>
+  <style>
+    body { margin: 5vh auto; padding: 0 4vw; max-width: 48rem; background: #07121c; color: #e1edf6; font: 16px/1.5 system-ui, sans-serif }
+    header, th, output { color: #8bdeff; font: bold 0.85rem monospace }
+    header { letter-spacing: .12em }
+    h1 { margin: 12px 0; font-size: clamp(1.6rem,5vw,2.3rem) }
+    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0 }
+    td, th { padding: .5rem .25rem; border-bottom: 1px solid #304451; text-align: center }
+    :first-child:is(td,th) { text-align: left }
+    td { font-size: .9rem }
+    .pass { color: #63fbd3 }
+    .fail { color: #ff8899 }
+    button { background: #63fbd3; color: #07121c; border: none; padding: .8rem 1rem; font-weight: bold; cursor: pointer }
+    button:disabled { opacity: .5 }
+    pre { overflow: auto; background: #0d202e; padding: 1rem }
+    details { margin-top: 1rem }
+  </style>
+</head>
+<body>
+  <header>BLACKSITE / PHYS-001</header>
+  <h1>Rapier 3D · Flat-ground replay</h1>
+  <p>Each column replays three seconds of movement and one second of pause in a fresh world. Frame rates are simulated. The expedition runs separately.</p>
+  <output>Loading WebAssembly…</output>
+  <table>
+    <thead><tr><th>Check</th><th>30 fps</th><th>60 fps</th><th>120 fps</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <button disabled>Run again</button>
+  <details><summary>Measured positions, Energy and world counts</summary><pre></pre></details>
+  <script type="module" src="../src/physics-probe/browser.ts"></script>
+</body>
+</html>

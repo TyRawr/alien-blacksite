@@ -7,7 +7,7 @@ One 60 Hz simulation drives combat, waves and Shift sprint (5 to 8 units/s).
 The HUD shows Energy, drops can restore it and results track sprint time.
 Clear Combat and Final, then press E on Final’s eastern pad to extract.
 Victory and defeat allow restart. Collision uses XZ geometry.
-Rapier, vertical traversal and generated floors are planned.
+Rapier runs only in the isolated probe. Traversal and generated floors are planned.
 
 The [collision audit and height revision](tickets/completed/BLACKSITE-AUDIT-001.md)
 are approved. Crawlers, walls and gates reach 1.20 units above the floor.
@@ -15,16 +15,17 @@ The projectile center is at 0.90. Jump containment remains deferred.
 
 ## Outstanding human review
 
+No active ticket. The user approved the [PHYS-001 experiment](tickets/completed/BLACKSITE-PHYS-001.md).
+
 Original prototype tickets 001 (browser startup) and 010 (enemy attacks
 and player health) still need separate human validation.
 
 ## Next steps
 
-No active ticket. Next recommended ticket is PHYS-001, an isolated Rapier 3D proof of
-concept. Rapier is not installed. The [roadmap](ROADMAP.md) places
-full regression and balancing after constrained traversal, then
-grid-based floor generation after human approval.
+Next is PHYS-002 for static room colliders, including
+seams and removable gates. Keep movement and hits on the current
+solver until their own migrations. See the [roadmap](ROADMAP.md).
 
-No technical blocker recorded. Vite warns about a minified chunk over
-500 kB. The [3D migration](ARCHITECTURE.md#planned-constrained-3d-migration)
-requires replacing planar collision and validating Rapier 3D first.
+No technical blocker recorded. The game retains its Vite chunk warning.
+The separate probe adds a 1.67 MB gzipped physics chunk. Recheck startup
+on target devices, floor contact drift and blocked sprint before adoption.
