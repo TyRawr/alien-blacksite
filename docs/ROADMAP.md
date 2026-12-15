@@ -67,18 +67,13 @@ and grounded height revision are approved. PHYS-001 through PHYS-010 are approve
 9. [PHYS-009](tickets/completed/BLACKSITE-PHYS-009.md) — Jumpable enemy projectile prototype. Approved.
 10. [PHYS-010](tickets/completed/BLACKSITE-PHYS-010.md) — Regression tests and collision cleanup. Approved.
 
-## Phase 1B — Complete gameplay regression testing and balancing
+## Phase 1B — Standalone regression and balancing pass skipped
 
 - [x] [BLACKSITE-COMBAT-001 — Player Melee Attack](tickets/completed/BLACKSITE-COMBAT-001.md)
 
-The player can explore three connected rooms, fight enemies,
-sprint using Energy, collect basic loot, extract after clearing both
-encounters, review results and restart after victory or defeat.
-
-Repeat this loop after all migrations. Check combat timing, collision,
-vertical movement, aiming, lighting, HUD readability, Energy balance and
-restart performance. Play at least three successful expeditions and one
-defeat. Review enjoyment and balance with a human before approving Phase 2.
+The standalone pass was skipped by decision. Continue regression checks,
+playtesting and balance adjustments within gameplay tickets throughout
+development. The previously proposed expedition count is no longer a gate.
 
 ## Phase 2 — Grid-based procedural floor generation
 
@@ -89,12 +84,16 @@ Keep authored vertical features within bounded room envelopes. Validate
 connectivity, spawn clearance and traversal to every required objective,
 transition and extraction point. See [floor generation](systems/FLOOR_GENERATION.md).
 
-- Seeded generation
-- Room graph generation
-- Modular room templates
-- Navigation validation
-- Encounter generation
-- Extraction rooms
+- [ ] [BLACKSITE-GEN-001 — Seeded generation and versioning](tickets/backlog/BLACKSITE-GEN-001.md)
+- [ ] [BLACKSITE-GEN-002 — Room footprints, sockets and rotation](tickets/backlog/BLACKSITE-GEN-002.md)
+- [ ] [BLACKSITE-GEN-003 — Seeded room graphs and progression routes](tickets/backlog/BLACKSITE-GEN-003.md)
+- [ ] [BLACKSITE-GEN-004 — Grid placement and door connections](tickets/backlog/BLACKSITE-GEN-004.md)
+- [ ] [BLACKSITE-GEN-005 — Floor connectivity and traversal validation](tickets/backlog/BLACKSITE-GEN-005.md)
+- [ ] [BLACKSITE-GEN-006 — Encounter, loot and lighting placement](tickets/backlog/BLACKSITE-GEN-006.md)
+- [ ] [BLACKSITE-GEN-007 — Playable generated floor and extraction](tickets/backlog/BLACKSITE-GEN-007.md)
+- [ ] [BLACKSITE-GEN-008 — Explicit floor transitions and expedition state](tickets/backlog/BLACKSITE-GEN-008.md)
+- [ ] [BLACKSITE-GEN-009 — Seed regression and failure handling](tickets/backlog/BLACKSITE-GEN-009.md)
+- [ ] [BLACKSITE-GEN-010 — Generated expeditions as the default game](tickets/backlog/BLACKSITE-GEN-010.md)
 
 ## Phase 3 — Inventory and weapon customization
 

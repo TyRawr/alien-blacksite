@@ -1,6 +1,6 @@
 # BLACKSITE - Project Status
 
-## Phase 1B — Gameplay regression and balancing
+## Phase 2 — Grid-based procedural floor generation (planned)
 
 The original combat prototype is playable on a fixed three-room map.
 One 60 Hz simulation drives combat, waves and Shift sprint (5 to 8 units/s).
@@ -24,9 +24,11 @@ Latest approved ticket is [BLACKSITE-COMBAT-001 — Player Melee Attack](tickets
 Press F to strike toward the mouse without spending ammo or Energy.
 No active tickets or pending ticket reviews.
 
-Next recommended ticket is Phase 1B expedition regression and balance.
-Play three successful expeditions and one defeat, then review combat
-balance before Phase 2 procedural generation. See the [roadmap](ROADMAP.md).
+The standalone Phase 1B pass was skipped. Continue regression testing
+and balance review within gameplay tickets. The fixed facility remains
+the default. All ten [Phase 2 tickets](ROADMAP.md) are in the backlog.
+
+Next recommended ticket is [BLACKSITE-GEN-001 — Seeded generation and versioning](tickets/backlog/BLACKSITE-GEN-001.md).
 
 No technical blocker recorded. Player shots sample enemies once per tick.
 Vite flags the main game chunk at 1.91 MB gzipped. Check startup on target devices.

@@ -25,7 +25,7 @@ Status: Fixed three-room facility implemented. Procedural generation deferred.
 
 Begin with three manually connected room templates.
 
-After Phase 1B approval, follow [floor generation](FLOOR_GENERATION.md).
+For Phase 2, follow [floor generation](FLOOR_GENERATION.md).
 Use discrete floors with explicit transitions, per-floor XZ occupancy
 grids, standardized rectangular footprints and compatible door sockets.
 Validate connectivity and traversal through bounded, authored vertical
