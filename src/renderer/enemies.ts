@@ -29,13 +29,12 @@ export function createEnemyView(scene: Scene, beam?: SpotLight) {
     for (const enemy of active) {
       let view = views.get(enemy);
       if (!view) {
-        const { radius, maxHealth } = enemy.definition;
+        const { radius, height, maxHealth } = enemy.definition;
         const mesh = CreateIcoSphere(`crawler-${enemy.id}`, {
-          radius, radiusY: radius * 0.75, subdivisions: 2, flat: true,
+          radius, radiusY: height / 2, subdivisions: 2, flat: true,
         }, scene);
         // Babylon removes disposed meshes from the light’s inclusion list.
         beam?.includedOnlyMeshes.push(mesh);
-        mesh.position.set(enemy.position.x, radius * 0.75, enemy.position.z);
         view = { mesh, health: maxHealth, remaining: 0 };
         views.set(enemy, view);
       }
@@ -49,7 +48,7 @@ export function createEnemyView(scene: Scene, beam?: SpotLight) {
         ? 1 - enemy.attackRemaining / Math.max(enemy.definition.windupSeconds, 1e-6)
         : 0;
       view.mesh.scaling.setAll(windingUp ? 1.2 + 0.4 * progress : 1);
-      view.mesh.position.y = enemy.definition.radius * 0.75 * view.mesh.scaling.y;
+      view.mesh.position.y = enemy.definition.height * view.mesh.scaling.y / 2;
       view.mesh.material = view.remaining > 0 ? flash : windingUp ? windup : red;
     }
   };

@@ -104,7 +104,7 @@ export const combatTemplate: RoomTemplate = {
   width: 20,
   depth: 20,
   wallThickness: 0.4,
-  wallHeight: 0.6,
+  wallHeight: 1.2,
   obstacles: [
     { x: -5, z: -3, width: 2, depth: 5, height: 1.5 },
     { x: -2, z: 4, width: 5, depth: 2, height: 1.5 },

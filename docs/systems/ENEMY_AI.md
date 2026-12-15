@@ -35,6 +35,8 @@ attack and sets Dead before removal.
 `src/game-core/enemies.ts` registers each wave through `spawnGroup`
 using the configured archetype. The navigation grid follows the translated floor.
 The default definition gives each 100 health and a 0.4-unit radius.
+The 1.2-unit model height keeps the grounded body in the visible shot
+path. Only the radius is used for current planar collision.
 Speed is 3.5 units per second. Damage reduces health to a minimum of zero.
 Removal precedes the optional death callback, so repeated hits cannot
 emit another death for that entity.

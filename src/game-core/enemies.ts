@@ -3,6 +3,7 @@ import type { Point } from "./room";
 export interface EnemyDefinition {
   maxHealth: number;
   radius: number;
+  height: number;
   speed: number;
   attackDamage: number;
   attackRange: number;
@@ -16,6 +17,7 @@ export interface EnemyDefinition {
 export const crawler: Readonly<EnemyDefinition> = {
   maxHealth: 100,
   radius: 0.4,
+  height: 1.2,
   speed: 3.5,
   attackDamage: 10,
   attackRange: 1.2,

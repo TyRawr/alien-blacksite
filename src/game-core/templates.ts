@@ -3,7 +3,7 @@ import { combatTemplate, type RoomTemplate } from "./room";
 
 export const templates: readonly RoomTemplate[] = [
   {
-    id: "entry", width: 16, depth: 14, wallThickness: 0.4, wallHeight: 0.6,
+    id: "entry", width: 16, depth: 14, wallThickness: 0.4, wallHeight: 1.2,
     playerSpawn: { x: -6, z: -4 },
     enemySpawns: [],
     obstacles: [
@@ -19,7 +19,7 @@ export const templates: readonly RoomTemplate[] = [
     encounter: { id: "standard", delay: 2, waves: [3, 5].map(quantity => ({ archetype: crawler, quantity })) },
   },
   {
-    id: "final", width: 24, depth: 22, wallThickness: 0.4, wallHeight: 0.6,
+    id: "final", width: 24, depth: 22, wallThickness: 0.4, wallHeight: 1.2,
     extraction: { x: 9, z: 0, radius: 1.5 },
     playerSpawn: { x: -10, z: 0 },
     enemySpawns: [{ x: -3, z: 8 }, { x: -3, z: -8 }, { x: 9, z: 7 }, { x: 9, z: -7 },

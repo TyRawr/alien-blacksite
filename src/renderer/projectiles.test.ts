@@ -1,3 +1,9 @@
+import { Ray } from "@babylonjs/core/Culling/ray";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { createEncounter } from "../game-core/encounter";
+import { createFacility } from "../game-core/facility";
+import { createEnemyView } from "./enemies";
+import { createScene } from "./scene";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { expect, test } from "vitest";
@@ -47,6 +53,48 @@ test("the streak ends at the simulated tip and is disposed on impact", () => {
     sync(shots.active, 1);
     expect(mesh.isDisposed()).toBe(true);
     expect(scene.meshes).toHaveLength(0);
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("a level shot intersects a grounded Crawler and closed boundaries at its displayed height", () => {
+  const engine = new NullEngine();
+  try {
+    const [entry, combat, final] = createFacility();
+    const game = createEncounter(entry, () => {}, [combat, final]);
+    const { scene, updateBarriers } = createScene(engine, entry, [combat, final]);
+    const idle = { right: 0, up: 0 };
+    game.player.position = { x: 10, z: 2 };
+    game.player.aim = { x: 1, z: 0 };
+    game.advance(1 / 60, idle, () => false);
+    const [enemy] = game.enemies;
+    enemy.position = { x: 12, z: 2 };
+    enemy.state = "AttackRecovery";
+    enemy.attackRemaining = 0.5;
+    game.advance(1 / 60, idle, () => true);
+    updateBarriers(game.barriers);
+    createEnemyView(scene)(game.enemies, 0);
+    createProjectileView(scene)(game.shots, 1);
+    scene.render();
+
+    const shot = scene.getMeshByName("projectile")!;
+    const target = scene.getMeshByName(`crawler-${enemy.id}`)!;
+    const ray = new Ray(shot.position, new Vector3(1, 0, 0));
+    expect(ray.intersectsMesh(target).hit).toBe(true);
+    const bounds = target.getBoundingInfo().boundingBox;
+    expect(bounds.minimumWorld.y).toBeCloseTo(0);
+    expect(bounds.maximumWorld.y).toBeGreaterThan(shot.getBoundingInfo().boundingBox.maximumWorld.y);
+    const gates = scene.meshes.filter(mesh => mesh.name === "lockdown");
+    expect(gates).toHaveLength(2);
+    for (const mesh of scene.meshes) {
+      if (mesh.name.startsWith("wall-") || mesh.name === "lockdown") {
+        expect(mesh.getBoundingInfo().boundingBox.maximumWorld.y)
+          .toBeGreaterThan(shot.getBoundingInfo().boundingBox.maximumWorld.y);
+      }
+    }
+    game.advance(0.05, idle, () => false);
+    expect(enemy.health).toBe(enemy.definition.maxHealth - game.weapon.damage);
   } finally {
     engine.dispose();
   }

@@ -63,6 +63,8 @@ test("windup grows and turns gold, then resets on recovery", () => {
     enemy.attackRemaining = 0.1;
     sync(enemies.active, 0.3);
     expect(mesh.scaling.x).toBeGreaterThan(size);
+    mesh.computeWorldMatrix(true);
+    expect(mesh.getBoundingInfo().boundingBox.minimumWorld.y).toBeCloseTo(0);
     enemy.state = "AttackRecovery";
     sync(enemies.active, 0.1);
     expect(mesh.material?.name).toBe("crawler");

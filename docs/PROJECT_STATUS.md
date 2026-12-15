@@ -9,10 +9,9 @@ Clear Combat and Final, then press E on Final’s eastern pad to extract.
 Victory and defeat allow restart. Collision uses XZ geometry.
 Rapier, vertical traversal and generated floors are planned.
 
-Phase 1A.5 is complete. The latest approval was
-[014D — Visual Readability Pass](tickets/completed/BLACKSITE-014D.md).
-The darker facility has room-specific lighting and an aim-following
-beam that lights floors, walls, cover and Crawlers.
+The [collision audit and height revision](tickets/completed/BLACKSITE-AUDIT-001.md)
+are approved. Crawlers, walls and gates reach 1.20 units above the floor.
+The projectile center is at 0.90. Jump containment remains deferred.
 
 ## Outstanding human review
 
@@ -21,12 +20,10 @@ and player health) still need separate human validation.
 
 ## Next steps
 
-No active ticket. Audit current collision and movement before finalizing
-PHYS-001, the proposed Rapier 3D proof of concept. Rapier is not installed.
-
-The [roadmap](ROADMAP.md) then schedules
-1A.6 physics proof of concept and constrained traversal, 1B full regression
-and balancing, then Phase 2 grid-based floors after human approval.
+No active ticket. Next recommended ticket is PHYS-001, an isolated Rapier 3D proof of
+concept. Rapier is not installed. The [roadmap](ROADMAP.md) places
+full regression and balancing after constrained traversal, then
+grid-based floor generation after human approval.
 
 No technical blocker recorded. Vite warns about a minified chunk over
 500 kB. The [3D migration](ARCHITECTURE.md#planned-constrained-3d-migration)

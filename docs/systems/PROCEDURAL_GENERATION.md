@@ -83,6 +83,8 @@ the west socket of the next. The instances are 01 · entry at (0, 0),
 02 · combat at (18, −2) and 03 · final at (40, −4). Openings are
 three units wide and centered at (8, 0) and (28, −4). The rooms
 share edges without overlapping floors. All geometry remains loaded.
+Perimeter walls, closed gates and lockdown barriers share a height of
+1.2 units across all three templates. Cover remains 1.5 units high.
 The HUD reports the current instance. Active encounters temporarily block backtracking.
 The optional encounter definition uses the room's translated `enemySpawns`
 as ordered candidate slots. Combat has six slots and Final has nine,

@@ -8,6 +8,12 @@ Rapier 3D is not installed. PHYS-001 must succeed before adoption.
 Existing custom collision remains authoritative until
 the physics migration has been implemented and validated.
 
+The [collision audit](../tickets/completed/BLACKSITE-AUDIT-001.md)
+records the original height mismatch and the subsequent model adjustment.
+Crawlers and walls now reach Y = 1.20, above the shot center at Y = 0.90.
+Verify grounded hits with a stable hurtbox in PHYS-001. These visual
+heights do not establish future jump containment or collider dimensions.
+
 ## Preferred Technology
 
 Rapier 3D.

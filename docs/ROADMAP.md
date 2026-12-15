@@ -54,8 +54,8 @@ This pass requires neither custom shaders nor Rapier.
 
 ## Phase 1A.6 — Rapier 3D proof of concept, physics migration and constrained vertical traversal
 
-Follow [ADR-002](decisions/ADR-002-CONSTRAINED-3D.md). Audit collision
-after lighting. The following items are provisional. Validate Rapier 3D
+Follow [ADR-002](decisions/ADR-002-CONSTRAINED-3D.md). The [collision audit](tickets/completed/BLACKSITE-AUDIT-001.md)
+and grounded height revision are approved. The following items are provisional. Validate Rapier 3D
 in PHYS-001 before finalizing the remaining migration.
 
 1. PHYS-001 — Test Rapier 3D integration, packaging and headless fixed stepping.
