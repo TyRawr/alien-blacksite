@@ -136,8 +136,10 @@ and reload duration from the active weapon definition. Reload progress
 and remaining simulation seconds track the same timer. Sprint leaves the countdown unchanged.
 An empty magazine with reserve rounds prompts R. Exhausting both
 counts shows Out of ammo. The control legend includes Shift and a text sprint status.
-Narrow screens stack controls below ammunition. The game-over dialog
-remains interactive over the frozen encounter.
+Narrow screens stack controls below ammunition. Victory and defeat
+dialogs remain interactive over the frozen encounter. At viewport heights
+up to 520 CSS pixels, both use tighter spacing and a smaller heading to
+keep the statistics and Restart Expedition visible at 600×400.
 
 ## Tests
 

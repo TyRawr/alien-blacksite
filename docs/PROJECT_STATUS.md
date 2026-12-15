@@ -1,6 +1,6 @@
 # BLACKSITE - Project Status
 
-## Phase 1A.5 — Atmosphere and lighting
+## Phase 1A.6 — Physics and constrained traversal
 
 The original combat prototype is playable on a fixed three-room map.
 One 60 Hz simulation drives combat, waves and Shift sprint (5 to 8 units/s).
@@ -9,8 +9,8 @@ Clear Combat and Final, then press E on Final’s eastern pad to extract.
 Victory and defeat allow restart. Collision uses XZ geometry.
 Rapier, vertical traversal and generated floors are planned.
 
-No active ticket. Most recently approved was
-[014C — Player Flashlight](tickets/completed/BLACKSITE-014C.md).
+Phase 1A.5 is complete. The latest approval was
+[014D — Visual Readability Pass](tickets/completed/BLACKSITE-014D.md).
 The darker facility has room-specific lighting and an aim-following
 beam that lights floors, walls, cover and Crawlers.
 
@@ -21,7 +21,8 @@ and player health) still need separate human validation.
 
 ## Next steps
 
-Next is [014D — Visual Readability Pass](tickets/backlog/BLACKSITE-014D.md).
+No active ticket. Audit current collision and movement before finalizing
+PHYS-001, the proposed Rapier 3D proof of concept. Rapier is not installed.
 
 The [roadmap](ROADMAP.md) then schedules
 1A.6 physics proof of concept and constrained traversal, 1B full regression

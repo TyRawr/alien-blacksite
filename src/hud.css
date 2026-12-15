@@ -130,3 +130,11 @@ kbd {
 #results dl { display: grid; grid-template-columns: 1fr auto; text-align: left; margin: 0 0 22px; }
 #results dt, #results dd { padding: 7px 0; border-bottom: 1px solid var(--line); }
 #results dd { margin: 0; text-align: right; color: var(--accent); }
+
+@media (max-height: 520px) {
+  #results { padding: 12px 16px; }
+  #results h1 { margin: 4px 0 8px; font-size: 24px; }
+  #results dl { margin-bottom: 12px; }
+  #results dt, #results dd { padding: 4px 0; }
+  #restart { padding: 9px; }
+}
