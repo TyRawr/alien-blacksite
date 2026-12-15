@@ -84,14 +84,14 @@ Keep authored vertical features within bounded room envelopes. Validate
 connectivity, spawn clearance and traversal to every required objective,
 transition and extraction point. See [floor generation](systems/FLOOR_GENERATION.md).
 
-- [ ] [BLACKSITE-GEN-001 — Seeded generation and versioning](tickets/backlog/BLACKSITE-GEN-001.md)
-- [ ] [BLACKSITE-GEN-002 — Room footprints, sockets and rotation](tickets/backlog/BLACKSITE-GEN-002.md)
-- [ ] [BLACKSITE-GEN-003 — Seeded room graphs and progression routes](tickets/backlog/BLACKSITE-GEN-003.md)
-- [ ] [BLACKSITE-GEN-004 — Grid placement and door connections](tickets/backlog/BLACKSITE-GEN-004.md)
-- [ ] [BLACKSITE-GEN-005 — Floor connectivity and traversal validation](tickets/backlog/BLACKSITE-GEN-005.md)
-- [ ] [BLACKSITE-GEN-006 — Encounter, loot and lighting placement](tickets/backlog/BLACKSITE-GEN-006.md)
-- [ ] [BLACKSITE-GEN-007 — Playable generated floor and extraction](tickets/backlog/BLACKSITE-GEN-007.md)
-- [ ] [BLACKSITE-GEN-008 — Explicit floor transitions and expedition state](tickets/backlog/BLACKSITE-GEN-008.md)
+- [x] [BLACKSITE-GEN-001 — Seeded generation and versioning](tickets/completed/BLACKSITE-GEN-001.md)
+- [x] [BLACKSITE-GEN-002 — Room footprints, sockets and rotation](tickets/completed/BLACKSITE-GEN-002.md)
+- [x] [BLACKSITE-GEN-003 — Seeded room graphs and progression routes](tickets/completed/BLACKSITE-GEN-003.md)
+- [x] [BLACKSITE-GEN-004 — Grid placement and door connections](tickets/completed/BLACKSITE-GEN-004.md)
+- [x] [BLACKSITE-GEN-005 — Floor connectivity and traversal validation](tickets/completed/BLACKSITE-GEN-005.md)
+- [x] [BLACKSITE-GEN-006 — Encounter, loot and lighting placement](tickets/completed/BLACKSITE-GEN-006.md)
+- [x] [BLACKSITE-GEN-007 — Playable generated floor and extraction](tickets/completed/BLACKSITE-GEN-007.md)
+- [ ] [BLACKSITE-GEN-008 — Explicit floor transitions and expedition state](tickets/in-progress/BLACKSITE-GEN-008.md)
 - [ ] [BLACKSITE-GEN-009 — Seed regression and failure handling](tickets/backlog/BLACKSITE-GEN-009.md)
 - [ ] [BLACKSITE-GEN-010 — Generated expeditions as the default game](tickets/backlog/BLACKSITE-GEN-010.md)
 

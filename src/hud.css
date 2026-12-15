@@ -35,6 +35,7 @@ canvas { display: block; width: 100vw; height: 100dvh; }
   max-width: 100%;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
 }
+#seed:not(:empty) { display: block; font-size: 11px; color: #c7d6e2; margin-bottom: 4px; }
 #room { display: block; color: var(--mint); letter-spacing: .12em; margin-bottom: 5px; }
 #extraction:not(:empty) { display: block; color: var(--ice); margin-bottom: 5px; }
 #waves:not(:empty) { display: block; color: var(--amber); margin-bottom: 5px; }

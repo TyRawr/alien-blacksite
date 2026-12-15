@@ -1,3 +1,4 @@
+import { rotate, rotations } from "../game-core/room";
 import { expect, test } from "vitest";
 import { createEncounter } from "../game-core/encounter";
 import { createFacility } from "../game-core/facility";
@@ -108,4 +109,21 @@ test("a jump beside the high face cannot land in midair", ({ onTestFinished }) =
     if (player.grounded) expect(player.position.y).toBe(0);
   }
   expect(player.position.y).toBe(0);
+});
+
+test.for(rotations)("Entry ramp rises to the deck and descends via stairs at %i°", (rotation, { onTestFinished }) => {
+  const game = createEncounter(createFacility("entry", rotation)[0], no);
+  onTestFinished(game.dispose);
+  game.player.position = rotate({ x: -0.45, z: 4 }, rotation);
+  const { x, z } = rotate({ x: 1, z: 0 }, rotation);
+  const forward = { right: x + z, up: z - x };
+  game.advance(18 * tickSeconds, forward, no);
+  const along = game.player.position.x * x + game.player.position.z * z;
+  expect(along).toBeGreaterThan(0.8);
+  expect(game.player.position.y).toBeCloseTo(along * 0.375 + 0.031, 2);
+  game.advance(26 * tickSeconds, forward, no);
+  expect(game.player.position.y).toBeCloseTo(0.75);
+  game.advance(40 * tickSeconds, forward, no);
+  expect(game.player.position.y).toBe(0);
+  expect(game.player.grounded).toBe(true);
 });

@@ -1,8 +1,9 @@
 import type { createEncounter } from "./game-core/encounter";
 
-type HudState = Pick<ReturnType<typeof createEncounter>, "extraction" | "currentRoom" | "waveStatus" | "pickupFeedback" | "player" | "energy" | "ammo" | "weapon">;
+type HudState = Pick<ReturnType<typeof createEncounter>, "transition" | "extraction" | "currentRoom" | "waveStatus" | "pickupFeedback" | "player" | "energy" | "ammo" | "weapon">;
 
-export function createHud(root: Document) {
+export function createHud(root: Document, finalRotation = 0) {
+  const padSide = ["east", "north", "west", "south"][finalRotation / 90];
   const panel = root.querySelector<HTMLElement>("#hud")!;
   const output = (id: string) => root.querySelector<HTMLOutputElement>(id)!;
   const waves = output("#waves");
@@ -32,10 +33,14 @@ export function createHud(root: Document) {
     const { player, ammo, weapon } = state;
     const { active, current, exhausted, maximum, minimum } = state.energy;
     const units = Math.floor(current + 1e-10);
-    show(room, state.currentRoom.instanceId);
+    const { instanceId, id, mandatoryEncounter } = state.currentRoom;
+    const name = state.currentRoom.transition ? "Lift" : id;
+    show(room, mandatoryEncounter === undefined ? instanceId : `${instanceId} · ${name}`);
     const pad = state.extraction;
-    show(extraction, !pad ? "" : !pad.unlocked ? "Extraction locked"
-      : pad.inRange ? "Press E to extract" : "Extraction ready · Final east");
+    const lift = state.transition;
+    show(extraction, lift ? (!lift.unlocked ? "Lift locked" : lift.inRange ? "Press E for next floor" : "Lift ready · Blue ring")
+      : !pad ? "" : !pad.unlocked ? "Extraction locked"
+      : pad.inRange ? "Press E to extract" : `Extraction ready · Final ${padSide}`);
     const wave = state.waveStatus;
     const gain = state.pickupFeedback;
     show(pickup, gain ? `+${Number(gain.amount.toFixed(1)) || "<0.1"} ${gain.type}` : "");

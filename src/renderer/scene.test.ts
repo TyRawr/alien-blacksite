@@ -1,12 +1,14 @@
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { createPlayer } from "../game-core/player";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
+import { junction } from "../game-core/templates";
 import { createFacility } from "../game-core/facility";
 import { createPlayerView } from "./player";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { expect, test } from "vitest";
 import { roomSolids } from "../game-core/collision";
-import { instantiateRoom, combatTemplate, perimeter, testRoom } from "../game-core/room";
+import { instantiateRoom, combatTemplate, perimeter, rotations, testRoom } from "../game-core/room";
 import { createScene } from "./scene";
 
 test("renders a lit rectangular floor, four low walls and distinct obstacles", () => {
@@ -221,4 +223,51 @@ test("Entry marks the vaultable obstacle with two bands", () => {
   } finally {
     engine.dispose();
   }
+});
+
+test.for(rotations)("camera frames all room previews at %i°", (rotation, { onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  for (const id of ["entry", "combat", "final"]) {
+    const [room] = createFacility(id, rotation);
+    const { scene } = createScene(engine, room);
+    scene.render();
+    for (const mesh of scene.meshes) {
+      for (const corner of mesh.getBoundingInfo().boundingBox.vectorsWorld) {
+        const clip = Vector3.TransformCoordinates(corner, scene.getTransformMatrix());
+        expect(Math.max(Math.abs(clip.x), Math.abs(clip.y), Math.abs(clip.z))).toBeLessThan(1);
+      }
+    }
+    scene.dispose();
+  }
+});
+
+test("quarter turn keeps the lamp on its authored wall and rotates extraction arrows", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const { scene } = createScene(engine, createFacility("entry", 90)[0]);
+  scene.render();
+  const lamp = scene.getMeshByName("strip-housing")!;
+  expect(lamp.position.x).toBeCloseTo(-6.8);
+  expect(lamp.position.z).toBeCloseTo(-3.2);
+  expect(lamp.getBoundingInfo().boundingBox.extendSizeWorld.z).toBeCloseTo(2.5);
+  const final = createScene(engine, createFacility("final", 90)[0]).scene;
+  const arrow = final.getMeshByName("extraction-chevron")!;
+  expect(arrow.position.x).toBeCloseTo(0.3);
+  expect(arrow.position.z).toBeCloseTo(8.65);
+  expect(arrow.rotation.y).toBeCloseTo(-3 * Math.PI / 4);
+});
+
+test("generated junctions use the Combat lighting preset without covering the third opening", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const room = instantiateRoom(junction, undefined, 90);
+  room.lightingPreset = "combat";
+  const door = room.sockets.find(s => s.id === "north")!;
+  door.open = true;
+  const { scene } = createScene(engine, room);
+  scene.render();
+  expect(scene.getLightByName("pool-junction")?.diffuse.asArray()).toEqual([1, 0.81, 0.56]);
+  const fixture = scene.getMeshByName("strip-housing")!.getBoundingInfo().boundingBox;
+  expect(fixture.maximumWorld.z).toBeLessThan(door.z - door.width / 2);
 });

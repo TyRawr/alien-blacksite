@@ -10,7 +10,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { Scene } from "@babylonjs/core/scene";
-import { rampVertices, perimeter, testRoom, type Room, type Block } from "../game-core/room";
+import { rotate, rampVertices, perimeter, testRoom, type Room, type Block } from "../game-core/room";
 import { addAtmosphere } from "./atmosphere";
 import { createIsometricCamera } from "./camera";
 
@@ -115,23 +115,26 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
       return mesh;
     });
   }
-  const pad = rooms.find(r => r.extraction)?.extraction;
+  const destination = rooms.find(r => r.extraction || r.transition);
+  const pad = destination?.extraction ?? destination?.transition;
+  const marker = destination?.transition ? "lift" : "extraction";
   const locked = new Color3(0.42, 0.5, 0.62);
-  const ready = new Color3(0.16, 1, 0.67);
-  const signal = new StandardMaterial("extraction", scene);
+  const ready = destination?.transition ? new Color3(0.15, 0.75, 1) : new Color3(0.16, 1, 0.67);
+  const signal = new StandardMaterial(marker, scene);
   signal.disableLighting = true;
   signal.emissiveColor = locked;
-  if (pad) {
-    const ring = CreateTorus("extraction-ring", {
+  if (destination && pad) {
+    const ring = CreateTorus(`${marker}-ring`, {
       diameter: pad.radius * 2, thickness: 0.12, tessellation: 64,
     }, scene);
     ring.position.set(pad.x, 0.07, pad.z);
     ring.material = signal;
     for (const offset of [-0.35, 0.35]) {
       for (const side of [-1, 1]) {
-        const arm = CreateBox("extraction-chevron", { width: 0.85, height: 0.05, depth: 0.18 }, scene);
-        arm.position.set(pad.x + offset, 0.04, pad.z + side * 0.3);
-        arm.rotation.y = side * Math.PI / 4;
+        const arm = CreateBox(`${marker}-chevron`, { width: 0.85, height: 0.05, depth: 0.18 }, scene);
+        const delta = rotate({ x: offset, z: side * 0.3 }, destination.rotation);
+        arm.position.set(pad.x + delta.x, 0.04, pad.z + delta.z);
+        arm.rotation.y = side * Math.PI / 4 - destination.rotation * Math.PI / 180;
         arm.material = signal;
       }
     }

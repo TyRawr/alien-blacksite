@@ -2,19 +2,29 @@ import { canOccupy, roomSolids } from "./collision";
 import { crawler } from "./enemies";
 import { createClearanceCheck, createNavigation, distance } from "./navigation";
 import { createPlayer, jumpConfig, playerHeight } from "./player";
-import { instantiateRoom, opposite, type Point, type RoomTemplate } from "./room";
+import { instantiateRoom, opposite, roomGrid, rotatedSize, rotations, type Rotation, type Point, type RoomTemplate } from "./room";
 
-export function validateTemplate(template: RoomTemplate) {
-  const { id, width, depth, wallThickness: t, wallHeight, sockets, obstacles } = template;
+export function validateTemplate(source: RoomTemplate, rotation: Rotation = 0) {
+  const fail = (reason: string): never => { throw new Error(`Room ${source.id}: ${reason}`); };
+  if (source.sockets.some(s => !Object.hasOwn(opposite, s.facing)))
+    fail("invalid door orientation");
+  if (source.surfaces?.some(s => !rotations.includes(s.rotation ?? 0)))
+    fail("invalid surface rotation");
+  const room = instantiateRoom(source, undefined, rotation);
+  const { id, width, depth, wallThickness: t, wallHeight, sockets, obstacles } = room;
   const positive = (n: number) => Number.isFinite(n) && n > 0;
-  const fail = (reason: string): never => { throw new Error(`Room ${id}: ${reason}`); };
   if (!id.trim() || ![width, depth, t, wallHeight].every(positive) ||
       2 * t >= Math.min(width, depth)) fail("invalid dimensions or ID");
 
-  const surfaces = template.surfaces ?? [];
-  // Reserve headroom for a full jump inside the provisional four-unit storey.
+  const surfaces = room.surfaces ?? [];
+  // Centered rooms must put both edges on cell boundaries.
+  if (![width, depth].every(n => Number.isSafeInteger(n / (2 * roomGrid.cellSize))))
+    fail("footprint must span an even number of cells");
+  if (wallHeight > roomGrid.verticalEnvelope || obstacles.some(b => b.height > roomGrid.verticalEnvelope))
+    fail("geometry exceeds vertical envelope");
   const maxRise = jumpConfig.launchSpeed ** 2 / (2 * jumpConfig.gravity);
-  if (surfaces.some(s => s.height + playerHeight + maxRise > 4 || (s.kind === "ramp" && s.height >= s.width)))
+  if (surfaces.some(s => s.height + playerHeight + maxRise > roomGrid.verticalEnvelope ||
+      (s.kind === "ramp" && s.height >= rotatedSize(s, s.rotation ?? 0).width)))
     fail("invalid traversal height or slope");
   const blocks = [...obstacles, ...surfaces];
   for (const [i, a] of blocks.entries()) {
@@ -27,18 +37,21 @@ export function validateTemplate(template: RoomTemplate) {
     }
   }
 
-  const radius = createPlayer(template.playerSpawn).radius;
-  const room = instantiateRoom(template);
+  const radius = createPlayer(room.playerSpawn).radius;
+
   if (!sockets.length) fail("missing door socket");
+  const ids = new Set<string>();
   for (const [i, s] of sockets.entries()) {
-    if (!Object.hasOwn(opposite, s.facing)) fail("invalid door orientation");
+    if (!s.id?.trim() || ids.has(s.id)) fail("invalid socket ID");
+    ids.add(s.id);
     const horizontal = s.facing === "north" || s.facing === "south";
     const axis = horizontal ? "x" : "z";
     const sign = s.facing === "north" || s.facing === "east" ? 1 : -1;
     if ((horizontal ? s.z : s.x) !== sign * (horizontal ? depth : width) / 2 ||
         !(Math.abs(s[axis]) + s.width / 2 <= (horizontal ? width : depth) / 2 - t))
       fail("door must fit its boundary");
-    if (s.width < 2 * Math.max(radius, crawler.radius)) fail("door too narrow");
+    if (!Number.isInteger(s[axis] / roomGrid.cellSize)) fail("off-grid socket");
+    if (s.width <= 2 * Math.max(radius, crawler.radius)) fail("door too narrow");
     for (const other of sockets.slice(i + 1)) {
       if (other.facing === s.facing && Math.abs(s[axis] - other[axis]) < (s.width + other.width) / 2)
         fail("overlapping doors");
@@ -67,10 +80,11 @@ export function validateTemplate(template: RoomTemplate) {
     }
   }
   for (const socket of sockets) check(socket.entry);
-  if (room.extraction) {
-    check(room.extraction);
-    if (!positive(room.extraction.radius) || !canOccupy(room.extraction, room.extraction.radius, closed))
-      fail("invalid extraction pad");
+  for (const pad of [room.extraction, room.transition]) {
+    if (!pad) continue;
+    check(pad);
+    if (!positive(pad.radius) || !canOccupy(pad, pad.radius, closed))
+      fail(pad === room.extraction ? "invalid extraction pad" : "invalid transition pad");
   }
   for (const point of room.lootSpawns ?? []) check(point);
 }

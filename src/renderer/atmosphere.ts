@@ -4,7 +4,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
-import type { Room } from "../game-core/room";
+import { rotate, rotatedSize, type Room } from "../game-core/room";
 
 // One strip per solid north/south wall. Gaps in Combat stay dark.
 const fixtures: Record<string, { color: Color3; length: number; segments: boolean[] }> = {
@@ -14,7 +14,7 @@ const fixtures: Record<string, { color: Color3; length: number; segments: boolea
 };
 
 export function addAtmosphere(room: Room, floor: Mesh) {
-  const fixture = fixtures[room.id];
+  const fixture = fixtures[room.lightingPreset ?? room.id];
   if (!fixture) return;
   const scene = floor.getScene();
   const { length, segments, color } = fixture;
@@ -25,13 +25,18 @@ export function addAtmosphere(room: Room, floor: Mesh) {
   lamp.emissiveColor = color;
 
   const pitch = length / segments.length;
+  const local = rotatedSize(room, room.rotation);
   for (const side of [1, -1]) {
-    const x = room.origin.x - side * room.width * 0.2;
-    const z = room.origin.z + side * (room.depth - room.wallThickness) / 2;
+    const offset = rotate({
+      x: -side * local.width * 0.2, z: side * (local.depth - room.wallThickness) / 2,
+    }, room.rotation);
+    const x = room.origin.x + offset.x;
+    const z = room.origin.z + offset.z;
     const base = CreateBox("strip-housing", {
       width: length + 0.2, depth: room.wallThickness, height: 0.08,
     }, scene);
     base.position.set(x, room.wallHeight + 0.04, z);
+    base.rotation.y = -room.rotation * Math.PI / 180;
     base.material = housing;
     base.isPickable = false;
     segments.forEach((lit, i) => {

@@ -55,7 +55,11 @@ and effects. Phase 1A.5 needs no custom shaders or physics dependency.
 `src/game-core/room.ts` defines local templates and translated room
 instances independently of Babylon.js. `src/game-core/facility.ts`
 validates and places Entry, Combat and Final in a fixed sequence.
-One scene and one encounter share the instances. Each floor and
+In development, `src/expedition.ts` can instead construct a complete
+validated and populated layout from a seed before startup.
+One scene and one encounter share the instances. A lift prepares the
+next pair before switching the active floor and disposing the former pair.
+The engine, render loop and input listeners persist across floors. Each floor and
 navigation grid uses its instance origin. Both collision and rendering derive
 wall segments and closed gates from `perimeter(room)`. See
 [room template format](systems/PROCEDURAL_GENERATION.md).

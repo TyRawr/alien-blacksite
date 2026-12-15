@@ -1,12 +1,12 @@
-import { alignedOrigin, instantiateRoom, type Point, type Room } from "./room";
+import { alignedOrigin, instantiateRoom, type Rotation, type Point, type Room } from "./room";
 import { templates } from "./templates";
 import { validateTemplate } from "./validate-room";
 
-export function createFacility(preview?: string | null): Room[] {
+export function createFacility(preview?: string | null, rotation: Rotation = 0): Room[] {
   const selected = templates.find(template => template.id === preview);
   if (selected) {
-    validateTemplate(selected);
-    return [instantiateRoom(selected)];
+    validateTemplate(selected, rotation);
+    return [instantiateRoom(selected, undefined, rotation)];
   }
 
   const rooms: Room[] = [];

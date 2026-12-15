@@ -61,9 +61,10 @@ platforms and contextual vaulting within authored rooms. Test Space
 priority and possible Energy costs. Keep mandatory routes accessible
 without precision jumps. Cooperative play remains a future possibility.
 
-## Planned procedural generation
+## Procedural generation
 
-Today’s three rooms have fixed connections. Phase 2 places standard
+Development seed URLs enable two floors connected by a lift. The default
+three-room map retains fixed connections. Phase 2 places standard
 rectangular rooms on a separate XZ occupancy grid for each discrete
 floor. Match door sockets, bound authored verticality within each room
 and use explicit transitions between floors. Validate required routes

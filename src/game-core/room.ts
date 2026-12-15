@@ -1,3 +1,4 @@
+import type { LootDefinition } from "./loot";
 import type { EncounterDefinition } from "./waves";
 export interface Point {
   x: number;
@@ -18,7 +19,28 @@ export const opposite = {
   north: "south", south: "north", east: "west", west: "east",
 } as const;
 
+export const roomGrid = { cellSize: 1, doorWidth: 3, verticalEnvelope: 4 } as const;
+export const rotations = [0, 90, 180, 270] as const;
+export type Rotation = typeof rotations[number];
+
+// Positive quarter turns take east (+X) toward north (+Z).
+export function rotate({ x, z }: Point, rotation: Rotation): Point {
+  switch (rotation) {
+    case 0: return { x, z };
+    case 90: return { x: -z, z: x };
+    case 180: return { x: -x, z: -z };
+    case 270: return { x: z, z: -x };
+    default: throw new RangeError("Expected a quarter turn in degrees");
+  }
+}
+
+export function rotatedSize({ width, depth }: Pick<Block, "width" | "depth">, rotation: Rotation) {
+  return rotation === 90 || rotation === 270 ? { width: depth, depth: width } : { width, depth };
+}
+
 export interface Socket extends Point {
+  type?: "door" | "transition";
+  id: string;
   facing: keyof typeof opposite;
   width: number;
   entry: Point;
@@ -26,21 +48,31 @@ export interface Socket extends Point {
 
 export const stepHeight = 0.3;
 export interface Surface extends Block {
+  rotation?: Rotation;
   kind: "platform" | "step" | "ramp";
 }
 
-// Local wedge rises along +X. Both physics and rendering translate by (x, 0, z).
-export function rampVertices({ width, height, depth }: Block) {
+// Recover the authored extents before rotating the shared Rapier/Babylon wedge.
+export function rampVertices(surface: Surface) {
+  const { height, rotation = 0 } = surface;
+  const { width, depth } = rotatedSize(surface, rotation);
   const x = width / 2, z = depth / 2;
-  return new Float32Array([
+  const vertices = new Float32Array([
     -x, 0, -z, x, 0, -z, x, height, -z,
     -x, 0, z, x, 0, z, x, height, z,
   ]);
+  for (let i = 0; i < vertices.length; i += 3) {
+    const point = rotate({ x: vertices[i], z: vertices[i + 2] }, rotation);
+    vertices[i] = point.x;
+    vertices[i + 2] = point.z;
+  }
+  return vertices;
 }
 
 export interface RoomTemplate {
   surfaces?: readonly Surface[];
   encounter?: EncounterDefinition;
+  transition?: Point & { radius: number };
   extraction?: Point & { radius: number };
   id: string;
   width: number;
@@ -55,30 +87,62 @@ export interface RoomTemplate {
 }
 
 export interface Room extends RoomTemplate {
+  lightingPreset?: "entry" | "combat" | "final";
+  mandatoryEncounter?: boolean;
+  initialLoot?: LootDefinition;
   instanceId: string;
+  rotation: Rotation;
   origin: Point;
   sockets: readonly (Socket & { open: boolean })[];
 }
 
-export function instantiateRoom(template: RoomTemplate, origin: Point = { x: 0, z: 0 }): Room {
-  const translate = <T extends Point>(p: T) => ({ ...p, x: origin.x + p.x, z: origin.z + p.z });
-  return {
-    ...template,
-    instanceId: template.id,
-    origin: { ...origin },
-    surfaces: template.surfaces?.map(translate),
-    obstacles: template.obstacles.map(translate),
-    sockets: template.sockets.map(s => ({ ...translate(s), entry: translate(s.entry), open: false })),
-    extraction: template.extraction && translate(template.extraction),
-    playerSpawn: translate(template.playerSpawn),
-    enemySpawns: template.enemySpawns.map(translate),
-    lootSpawns: template.lootSpawns?.map(translate),
+const directions = ["east", "north", "west", "south"] as const;
+
+export function instantiateRoom(template: RoomTemplate | Room, origin: Point = { x: 0, z: 0 },
+  rotation: Rotation = 0): Room {
+  if (![origin.x, origin.z].every(n => Number.isSafeInteger(n / roomGrid.cellSize))) {
+    throw new RangeError("Room origin must lie on the placement grid");
+  }
+  // A preview instance can itself be repositioned or turned again.
+  const from = "origin" in template ? template.origin : { x: 0, z: 0 };
+  const previous = "rotation" in template ? template.rotation : 0;
+  const orientation = (previous + rotation) % 360 as Rotation;
+  const transform = <T extends Point>(p: T) => {
+    const local = rotate({ x: p.x - from.x, z: p.z - from.z }, rotation);
+    return { ...p, x: origin.x + local.x, z: origin.z + local.z };
   };
+  const block = <T extends Block>(b: T) => ({ ...transform(b), ...rotatedSize(b, rotation) });
+  const size = rotatedSize(template, rotation);
+  return {
+    ...template, ...size, rotation: orientation,
+    instanceId: origin.x !== 0 || origin.z !== 0 || orientation !== 0
+      ? `${template.id}@${origin.x},${origin.z}/${orientation}` : template.id,
+    origin: { ...origin },
+    surfaces: template.surfaces?.map(s => ({
+      ...block(s), rotation: ((s.rotation ?? 0) + rotation) % 360 as Rotation,
+    })),
+    obstacles: template.obstacles.map(block),
+    sockets: template.sockets.map(s => ({
+      ...transform(s), entry: transform(s.entry), open: false,
+      facing: directions[(directions.indexOf(s.facing) + rotation / 90) % 4],
+    })),
+    transition: template.transition && transform(template.transition),
+    extraction: template.extraction && transform(template.extraction),
+    playerSpawn: transform(template.playerSpawn),
+    enemySpawns: template.enemySpawns.map(transform),
+    lootSpawns: template.lootSpawns?.map(transform),
+  };
+}
+
+// Existing sockets are ordinary ground-level doors. Floor transitions are separate.
+export function compatibleDoors(a: Socket, b: Socket) {
+  return (a.type ?? "door") === "door" && (b.type ?? "door") === "door" &&
+    opposite[a.facing] === b.facing && a.width === b.width;
 }
 
 // Given a world socket and a local socket, translate the second room without rotating it.
 export function alignedOrigin(world: Socket, local: Socket): Point {
-  if (opposite[world.facing] !== local.facing || world.width !== local.width) {
+  if (!compatibleDoors(world, local)) {
     throw new Error("Doors require opposite orientations and matching widths");
   }
   return { x: world.x - local.x, z: world.z - local.z };
@@ -137,8 +201,8 @@ export const combatTemplate: RoomTemplate = {
     { x: 3, z: -5, width: 4, depth: 1.5, height: 1.5 },
   ],
   sockets: [
-    { facing: "west", x: -10, z: 2, width: 3, entry: { x: -8, z: 2 } },
-    { facing: "east", x: 10, z: -2, width: 3, entry: { x: 8, z: -2 } },
+    { id: "west", facing: "west", x: -10, z: 2, width: roomGrid.doorWidth, entry: { x: -8, z: 2 } },
+    { id: "east", facing: "east", x: 10, z: -2, width: roomGrid.doorWidth, entry: { x: 8, z: -2 } },
   ],
   playerSpawn: { x: 7, z: -7 },
   enemySpawns: [{ x: -7, z: 7 }, { x: -7, z: -7 }, { x: 7, z: 7 }],

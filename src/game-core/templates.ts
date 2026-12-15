@@ -1,5 +1,5 @@
 import { crawler, rangedCrawler } from "./enemies";
-import { combatTemplate, type RoomTemplate } from "./room";
+import { combatTemplate, roomGrid, type RoomTemplate } from "./room";
 
 export const templates: readonly RoomTemplate[] = [
   {
@@ -17,7 +17,7 @@ export const templates: readonly RoomTemplate[] = [
       { x: 2, z: -2, width: 4, depth: 2, height: 1.5 },
       { x: -5.2, z: -1.9, width: 3, depth: 0.5, height: 1, vaultable: true },
     ],
-    sockets: [{ facing: "east", x: 8, z: 0, width: 3, entry: { x: 6, z: 0 } }],
+    sockets: [{ id: "east", facing: "east", x: 8, z: 0, width: roomGrid.doorWidth, entry: { x: 6, z: 0 } }],
     lootSpawns: [{ x: -5, z: 4 }],
   },
   {
@@ -42,6 +42,14 @@ export const templates: readonly RoomTemplate[] = [
       { x: 5, z: 3, width: 2, depth: 3, height: 1.5 },
       { x: 5, z: -3, width: 2, depth: 3, height: 1.5 },
     ],
-    sockets: [{ facing: "west", x: -12, z: 0, width: 3, entry: { x: -10, z: 0 } }],
+    sockets: [{ id: "west", facing: "west", x: -12, z: 0, width: roomGrid.doorWidth, entry: { x: -10, z: 0 } }],
   },
 ];
+
+// Generation only. The extra opening clears the north strip and the central cover.
+export const junction: RoomTemplate = {
+  ...templates[1], id: "junction",
+  sockets: [...templates[1].sockets, {
+    id: "north", facing: "north", x: 2, z: 10, width: roomGrid.doorWidth, entry: { x: 2, z: 8 },
+  }],
+};

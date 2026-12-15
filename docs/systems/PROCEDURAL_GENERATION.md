@@ -1,6 +1,6 @@
 # Procedural Generation
 
-Status: Fixed three-room facility implemented. Procedural generation deferred.
+The fixed facility remains the default. [Development seed URLs](FLOOR_GENERATION.md#development-playtest) load a two-floor expedition by default.
 
 ## Responsibilities
 
@@ -30,7 +30,7 @@ Use discrete floors with explicit transitions, per-floor XZ occupancy
 grids, standardized rectangular footprints and compatible door sockets.
 Validate connectivity and traversal through bounded, authored vertical
 geometry. Current dimensions and socket widths below describe the fixed
-facility. Proposed grid increments and door widths remain provisional.
+facility. See [room grid and clearance](FLOOR_GENERATION.md#room-grid-and-clearance).
 
 ## Room template format
 
@@ -40,11 +40,14 @@ The connected facility is the default. To preview a room with
 
 | Template ID | Floor width × depth | Obstacles | Enemies per wave | Preview |
 | --- | --- | --- | --- | --- |
-| entry | 16 × 14 | 2 | 0 | `?room=entry` |
+| entry | 16 × 14 | 3 | 0 | `?room=entry` |
 | combat | 20 × 20 | 4 | 3, 5 | `?room=combat` |
 | final | 24 × 22 | 5 | 4, 6, 8 | `?room=final` |
 
-The selector is development-only. Unknown IDs fall back to the connected facility.
+Append `&rotation=90`, `&rotation=180` or `&rotation=270` to a room
+preview. For example, `?room=entry&rotation=90` turns the ramp uphill
+toward +Z and places the sealed east socket on the north wall. Missing
+or unsupported turns use 0°. The selector is development-only. Unknown IDs fall back to the connected facility.
 
 ### Coordinates and fields
 
@@ -58,19 +61,22 @@ and west is −X. Directions refer to world axes, not screen edges.
   and inward perimeter.
 - `obstacles` are centered blocks with x, z, width, depth and height.
 - `playerSpawn` is the default start. `enemySpawns` and optional
-  `lootSpawns` are point arrays. Loot points are data only.
-- Each socket specifies its outer boundary midpoint (x, z), outward
+  `lootSpawns` are point arrays. Fixed previews have no initial pickups. Generated branches use [room population](FLOOR_GENERATION.md#room-population).
+- Each socket has a stable template-local ID and specifies its outer boundary midpoint (x, z), outward
   `facing`, opening `width` and interior player `entry` point.
 
 ### Placement and collision
 
-Call `validateTemplate(template)` before using a new layout.
-`instantiateRoom(template, origin)` copies nested coordinates into
-world space. Two instances can reuse the same ID without sharing
-mutable positions or gate state. Restart uses the selected instance.
+Call `validateTemplate(template, rotation)` before using a new orientation.
+`instantiateRoom(template, origin, rotation)` rotates local coordinates
+then translates them. Both angles default to zero. World facing changes
+independently of socket ID. Instances at different placements have
+distinct deterministic IDs and independent positions and gate state.
+The fixed facility retains its numbered IDs. Restart uses the selected
+instance.
 
 `alignedOrigin(worldSocket, localSocket)` returns the translation
-that aligns an opposing socket of equal width. Rotation is deferred.
+that aligns an opposing socket of equal width. Use the rotated socket at origin (0, 0) for the local input.
 All sockets start closed. In standalone rooms cyan blocks fill the
 openings so the perimeter stays solid. For a connected layout, set
 both instance sockets' `open` fields before constructing scene and
@@ -103,7 +109,7 @@ and restarts reuse the same lights. Templates contain no lighting state.
 The renderer adds fixed wall strips and one floor-only point light per
 room in `src/renderer/atmosphere.ts`. Entry uses cold service lights,
 Combat has gaps in its warm work lights and Final has short orange-red
-emergency strips. The current templates have solid north and south walls.
+emergency strips. Fixtures follow the authored north and south walls through rotation.
 Recheck fixture placement if sockets are added there. Fixtures use the
 room origin and dimensions and have no collision or interaction state.
 
