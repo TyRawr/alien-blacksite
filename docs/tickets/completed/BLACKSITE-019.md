@@ -2,9 +2,9 @@
 
 ## Status
 
-Backlog
+Complete
 
-Phase 1A revision pending. Compare existing behavior with the revised requirements, implement gaps, run automated checks and obtain human validation.
+The revised behavior is implemented. Automated checks passed.
 
 Original build approved. The completion report covers only that build.
 
@@ -107,18 +107,20 @@ tests so drop behavior can be validated deterministically.
 
 ## Acceptance Criteria
 
-- [ ] Defeated enemies sometimes produce loot.
-- [ ] Pickup types are visually distinguishable.
-- [ ] Walking over loot restores the relevant resource.
-- [ ] Resource limits are enforced. Energy pickups preserve sprint lockout.
-- [ ] Pickups cannot be collected repeatedly.
-- [ ] Uncollected pickups persist across room visits.
-- [ ] Restart clears existing loot.
-- [ ] Existing tests and build pass.
+Checks reflect implementation and automated verification only.
+
+- [x] Defeated enemies sometimes produce loot.
+- [x] Pickup types are visually distinguishable.
+- [x] Walking over loot restores the relevant resource.
+- [x] Resource limits are enforced. Energy pickups preserve sprint lockout.
+- [x] Pickups cannot be collected repeatedly.
+- [x] Uncollected pickups persist across room visits.
+- [x] Restart clears existing loot.
+- [x] Existing tests and build pass.
 
 ## Human Validation
 
-Pending for the revised design.
+The user validated and approved resource pickups and Energy integration.
 
 1. Run `npm run dev` and open the printed URL without a room query.
    Enter Combat and defeat Crawlers. Continue into Final or repeat
@@ -136,6 +138,19 @@ Pending for the revised design.
    check that it remains available.
 6. Leave loot behind, die and click Restart. Return to the same spot
    before killing another enemy and check that the old pickup is gone.
+
+## Phase 1A revision review
+
+Health, reserve ammunition and Energy use distinct icons and apply
+directly on proximity. Tests cover drop probabilities, resource limits,
+full resources, one-time collection, recovery delay, depletion lockout,
+room persistence, death, reset and removal of rendered icons.
+
+No gameplay changes were needed. Updated this ticket, project status,
+roadmap and combat documentation. All 147 tests in 24 files, strict
+TypeScript and an in-memory Vite production build passed. The review
+used source and headless tests. Human approval is recorded above.
+See the [handoff](../../PROJECT_STATUS.md) for the next ticket.
 
 ## Completion Report
 

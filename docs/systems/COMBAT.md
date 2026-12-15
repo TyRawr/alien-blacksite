@@ -1,6 +1,6 @@
 # Combat System
 
-The shared clock, Energy sprint and combat HUD have human approval. Expedition revisions remain open.
+The shared clock, Energy sprint, combat HUD and expedition revisions have human approval.
 See [project status](../PROJECT_STATUS.md) for current implementation.
 
 ## Responsibilities

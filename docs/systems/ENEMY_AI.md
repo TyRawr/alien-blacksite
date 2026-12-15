@@ -1,6 +1,6 @@
 # Enemy AI
 
-Status: Pursuit approved. Melee attacks and damage response await human validation.
+Status: Pursuit and damage response approved. Melee attacks await human validation under BLACKSITE-010.
 
 ## Initial Enemy
 

@@ -2,9 +2,9 @@
 
 ## Status
 
-Backlog
+Complete
 
-Phase 1A revision pending. Compare existing behavior with the revised requirements, implement gaps, run automated checks and obtain human validation.
+The revised behavior is implemented. Automated checks passed.
 
 Original build approved. The completion report covers only that build.
 
@@ -104,19 +104,21 @@ an explicit prototype limitation.
 
 ## Acceptance Criteria
 
-- [ ] Three connected rooms are playable.
-- [ ] Player can move continuously between rooms.
-- [ ] Walls and doorways have correct collision.
-- [ ] Camera follows the player between rooms.
-- [ ] Enemies activate when entering combat rooms.
-- [ ] Revisiting cleared rooms does not respawn enemies.
-- [ ] Health, ammunition, Energy, recovery and depletion state persist.
-- [ ] Restart resets the entire facility.
-- [ ] Existing tests and build pass.
+Checks reflect implementation and automated verification only.
+
+- [x] Three connected rooms are playable.
+- [x] Player can move continuously between rooms.
+- [x] Walls and doorways have correct collision.
+- [x] Camera follows the player between rooms.
+- [x] Enemies activate when entering combat rooms.
+- [x] Revisiting cleared rooms does not respawn enemies.
+- [x] Health, ammunition, Energy, recovery and depletion state persist.
+- [x] Restart resets the entire facility.
+- [x] Existing tests and build pass.
 
 ## Human Validation
 
-Pending for the revised design.
+The user validated and approved room transitions and resource continuity.
 
 1. Run `npm run dev` and open the printed URL without a room query.
    Verify empty Entry. Walk east with S+D and align with the first
@@ -131,6 +133,20 @@ Pending for the revised design.
    Check four initial enemies and exterior walls. Clear and backtrack.
 5. Die on another run and restart. Verify empty Entry, fresh camera,
    full resources, no sprint and a fresh encounter in Combat.
+
+## Phase 1A revision review
+
+The facility shares one player and sprint controller across all rooms.
+Tests cover traversal, camera follow, collisions, resources, revisits and
+reset. Additional checks compared identical movement inside Entry and
+across its doorway during sprint, recovery delay, regeneration and
+depletion lockout. Energy state matched in all four cases.
+
+No gameplay changes were needed. Updated this ticket, project status,
+roadmap and combat documentation. All 147 tests in 24 files, strict
+TypeScript and an in-memory Vite production build passed. The review
+used source and headless tests. Human approval is recorded above.
+See the [handoff](../../PROJECT_STATUS.md) for the next ticket.
 
 ## Completion Report
 

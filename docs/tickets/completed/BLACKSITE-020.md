@@ -2,11 +2,11 @@
 
 ## Status
 
-Backlog
+Complete
 
-Phase 1A revision pending. Compare existing behavior with the revised requirements, implement gaps, run automated checks and obtain human validation.
+The revised behavior is implemented. Automated checks passed.
 
-Original build awaiting human validation. The completion report covers only that build.
+The original report below predates approval of the revised expedition.
 
 ## Objective
 
@@ -129,21 +129,27 @@ Also verify the equivalent defeat and restart flow.
 
 ## Acceptance Criteria
 
-- [ ] All three rooms form a complete playable expedition.
-- [ ] Extraction unlocks after mandatory encounters.
-- [ ] Successful extraction produces a victory overlay.
-- [ ] Expedition statistics are accurate, including active sprint duration.
-- [ ] Defeat and victory remain distinct outcomes.
-- [ ] Restart works after either outcome.
-- [ ] Multiple complete expeditions can be played
+Checks reflect implementation and automated verification only.
+
+- [x] All three rooms form a complete playable expedition.
+- [x] Extraction unlocks after mandatory encounters.
+- [x] Successful extraction produces a victory overlay.
+- [x] Expedition statistics are accurate, including active sprint duration.
+- [x] Defeat and victory remain distinct outcomes.
+- [x] Restart works after either outcome.
+- [x] Multiple complete expeditions can be played
       without refreshing the browser.
-- [ ] All automated tests and production build pass.
-- [ ] Architecture documentation reflects implementation.
-- [ ] Phase 1 is awaiting final human validation.
+- [x] All automated tests and production build pass.
+- [x] Architecture documentation reflects implementation.
+- [x] Phase 1 is awaiting final human validation.
 
 ## Human Validation
 
-Pending. Headless runs do not count as human playthroughs.
+The user validated and approved expedition results, extraction and restart.
+The user confirmed at least three successful expeditions and one defeat,
+including sprint timing and repeated restarts.
+
+Headless runs do not count as human playthroughs.
 
 Complete at least three full successful expeditions.
 
@@ -164,6 +170,23 @@ justify expanding into procedural generation.
 
 Do not mark Phase 1 complete until human validation
 has occurred.
+
+## Phase 1A revision review
+
+The main-loop test exercised three controlled victories and five
+defeats with restarts. It checked extraction, distinct outcomes, frozen
+results and reset. Additional checks at 30, 60 and 120 fps confirmed
+equal sprint duration for the same movement and excluded idle Shift,
+blocked movement, pause and walking. Restart reset the counter.
+Controlled runs do not establish human playability or performance.
+Use the current sprint checklist above. Bullet time in the original
+completion report is historical.
+
+No gameplay changes were needed. Updated this ticket, project status,
+roadmap and combat documentation. All 147 tests in 24 files, strict
+TypeScript and an in-memory Vite production build passed. The review
+used source and headless tests. Human approval is recorded above.
+See the [handoff](../../PROJECT_STATUS.md) for the next ticket.
 
 ## Completion Report
 

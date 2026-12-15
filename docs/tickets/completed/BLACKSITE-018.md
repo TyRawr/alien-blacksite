@@ -2,9 +2,9 @@
 
 ## Status
 
-Backlog
+Complete
 
-Phase 1A revision pending. Compare existing behavior with the revised requirements, implement gaps, run automated checks and obtain human validation.
+The revised behavior is implemented. Automated checks passed.
 
 Original build approved. The completion report covers only that build.
 
@@ -107,19 +107,21 @@ archetypes do not require rewriting encounter logic.
 
 ## Acceptance Criteria
 
-- [ ] Combat rooms contain multiple enemy waves.
-- [ ] Wave transitions occur automatically on the same schedule while sprinting.
-- [ ] Enemies spawn at valid locations.
-- [ ] Active combat rooms temporarily prevent exit.
-- [ ] Defeating all waves reopens the doors.
-- [ ] HUD displays wave and enemy information.
-- [ ] Cleared encounters cannot restart by reentry.
-- [ ] Player death stops additional spawning.
-- [ ] Existing tests and build pass.
+Checks reflect implementation and automated verification only.
+
+- [x] Combat rooms contain multiple enemy waves.
+- [x] Wave transitions occur automatically on the same schedule while sprinting.
+- [x] Enemies spawn at valid locations.
+- [x] Active combat rooms temporarily prevent exit.
+- [x] Defeating all waves reopens the doors.
+- [x] HUD displays wave and enemy information.
+- [x] Cleared encounters cannot restart by reentry.
+- [x] Player death stops additional spawning.
+- [x] Existing tests and build pass.
 
 ## Human Validation
 
-Pending for the revised design.
+The user validated and approved enemy waves, gate behavior and wave timing.
 
 1. Run `npm run dev` and open the printed URL without a room query.
    Confirm Entry is empty. From spawn hold S+D to move east past the
@@ -140,6 +142,19 @@ Pending for the revised design.
 6. Refresh, enter Combat and let enemies kill the player. Confirm
    gameplay freezes. Click Restart. Check empty Entry, full resources,
    no barriers or wave text and a fresh first wave on entering Combat.
+
+## Phase 1A revision review
+
+Combat spawns 3 then 5 enemies. Final spawns 4, 6 then 8. The shared
+fixed tick drives the two-second delay. Tests cover pause, sprint,
+spawn clearance, gate collision, HUD counts, death, one-time clearance
+and reset. BLACKSITE-010A also passed human review.
+
+No gameplay changes were needed. Updated this ticket, project status,
+roadmap and combat documentation. All 147 tests in 24 files, strict
+TypeScript and an in-memory Vite production build passed. The review
+used source and headless tests. Human approval is recorded above.
+See the [handoff](../../PROJECT_STATUS.md) for the next ticket.
 
 ## Completion Report
 

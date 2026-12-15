@@ -2,7 +2,7 @@
 
 ## Status
 
-Awaiting Human Validation
+Complete
 
 ## Objective
 
@@ -98,7 +98,7 @@ the damage event or by the next simulation update.
 
 ## Acceptance Criteria
 
-Checks reflect automated tests and code review. Human validation is pending.
+Checks reflect automated tests and code review.
 
 - [x] Shooting an idle enemy causes it to pursue the player.
 - [x] Damage triggers aggression outside detection range.
@@ -113,7 +113,9 @@ Checks reflect automated tests and code review. Human validation is pending.
 
 ## Human Validation
 
-Pending. Run `npm run dev` and open the printed URL with `?room=combat`. From a fresh
+The user validated and approved enemy aggression and damage response, including pursuit beyond detection range.
+
+Run `npm run dev` and open the printed URL with `?room=combat`. From a fresh
 spawn, the left Crawler is 14 units away with a clear line across
 the floor. Aim at its base. Reload between attempts. Use single clicks
 for the timing checks since the fourth default hit kills a Crawler.

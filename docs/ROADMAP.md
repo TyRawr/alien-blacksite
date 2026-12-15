@@ -5,9 +5,8 @@ Checked items have human approval for the listed scope. See
 
 ## Phase 1 — Original combat prototype
 
-The fixed expedition is playable. Original 013–015 and 017–019 were
-approved. Original 020 still needs human validation. Their revisions
-are tracked separately below.
+The fixed expedition has human approval. Original prototype tickets
+001 and 010 still need separate review.
 
 - [ ] BLACKSITE-001: Initialize project
 - [x] BLACKSITE-002: Create isometric camera
@@ -19,7 +18,7 @@ are tracked separately below.
 - [x] BLACKSITE-008: Create basic enemy entity
 - [x] BLACKSITE-009: Implement enemy pursuit
 - [ ] BLACKSITE-010: Implement enemy attacks
-- [ ] BLACKSITE-010A: Enemy aggression and damage response (awaiting human validation)
+- [x] BLACKSITE-010A: Enemy aggression and damage response
 - [x] BLACKSITE-011: Player death and encounter restart
 - [x] BLACKSITE-012: Ammunition and reloading
 - [x] BLACKSITE-016: Modular room templates
@@ -29,13 +28,12 @@ are tracked separately below.
 - [x] BLACKSITE-013: Validate one shared 60 Hz simulation clock
 - [x] BLACKSITE-014: Implement Energy and Shift sprinting
 - [x] BLACKSITE-015: Display Energy and sprint status in the combat HUD
-- [ ] BLACKSITE-017: Preserve Energy across three connected rooms
-- [ ] BLACKSITE-018: Keep wave delays on the shared simulation clock
-- [ ] BLACKSITE-019: Use Energy pickups alongside health and ammunition
-- [ ] BLACKSITE-020: Report sprint duration and validate extraction and restart
+- [x] BLACKSITE-017: Preserve Energy across three connected rooms
+- [x] BLACKSITE-018: Keep wave delays on the shared simulation clock
+- [x] BLACKSITE-019: Use Energy pickups alongside health and ammunition
+- [x] BLACKSITE-020: Report sprint duration and validate extraction and restart
 
-Review existing integration against each revised ticket, close gaps and
-validate each revision before the atmosphere pass.
+Phase 1A is complete. All seven revisions have human approval.
 
 ## Phase 1A.5 — Atmosphere & Lighting Pass
 

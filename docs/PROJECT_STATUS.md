@@ -1,6 +1,6 @@
 # BLACKSITE - Project Status
 
-## Phase 1A — Energy and sprint migration
+## Phase 1A complete — Phase 1A.5 ready to start
 
 The original combat prototype is playable on a fixed three-room map.
 One 60 Hz simulation drives combat, waves and Shift sprint (5 to 8 units/s).
@@ -9,23 +9,18 @@ Clear Combat and Final, then press E on Final’s eastern pad to extract.
 Victory and defeat allow restart. Lighting is still graybox. Collision
 uses XZ geometry. Rapier, vertical traversal and generated floors are planned.
 
-No active ticket. Most recently completed was
-[015 — Combat HUD](tickets/completed/BLACKSITE-015.md).
-The shared clock, Energy sprint and revised HUD have human approval.
+No ticket is active. The user approved 010A and 017–020, including
+[expedition results and restart](tickets/completed/BLACKSITE-020.md).
 
 ## Outstanding human review
 
-- 001 needs browser validation, 010 needs attack and health checks and
-  010A needs aggression and damage response checks.
-- Original 020 still needs human expedition validation. Its pending
-  revision shares the same backlog file. Headless runs do not count.
+Original prototype tickets 001 (browser startup) and 010 (enemy attacks
+and player health) still need separate human validation.
 
 ## Next steps
 
-Next recommended ticket is [017](tickets/backlog/BLACKSITE-017.md) for
-Energy continuity across room transitions. Then review and validate
-018 (wave timing, requires 010A), 019 (pickups) and 020 (sprint statistics,
-extraction and restart). Play three wins and at least one defeat for 020.
+The next recommended ticket is [014A — Lighting Foundation Pass](tickets/backlog/BLACKSITE-014A.md).
+It has not started.
 
 The [roadmap](ROADMAP.md) then schedules 1A.5 lighting and flashlight,
 1A.6 physics proof of concept and constrained traversal, 1B full regression
