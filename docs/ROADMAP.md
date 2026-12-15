@@ -42,7 +42,7 @@ cold light, dark recesses and restrained emergency accents. Keep playable
 routes and threats readable. This is an initial visual pass on existing
 rooms. Final environment art and production effects remain in Phase 5.
 
-- [ ] [BLACKSITE-014A: Lighting Foundation Pass](tickets/backlog/BLACKSITE-014A.md)
+- [x] [BLACKSITE-014A: Lighting Foundation Pass](tickets/completed/BLACKSITE-014A.md)
 - [ ] [BLACKSITE-014B: Environmental Atmosphere Pass](tickets/backlog/BLACKSITE-014B.md)
 - [ ] [BLACKSITE-014C: Player Flashlight](tickets/backlog/BLACKSITE-014C.md)
 - [ ] [BLACKSITE-014D: Visual Readability Pass](tickets/backlog/BLACKSITE-014D.md)

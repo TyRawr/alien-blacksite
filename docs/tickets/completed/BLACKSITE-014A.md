@@ -2,7 +2,7 @@
 
 ## Status
 
-Backlog — Phase 1A.5
+Complete
 
 ## Objective
 
@@ -39,10 +39,10 @@ dependencies, simulation changes and networking.
 
 ## Acceptance Criteria
 
-- [ ] All three rooms share a coherent baseline with visible surface depth.
-- [ ] The player, cover and both connecting passages remain identifiable.
-- [ ] Crossing doors and restarting cause no lighting pop or duplicate lights.
-- [ ] Relevant tests, strict type checking and production build pass.
+- [x] All three rooms share a coherent baseline with visible surface depth.
+- [x] The player, cover and both connecting passages remain identifiable.
+- [x] Crossing doors and restarting cause no lighting pop or duplicate lights.
+- [x] Relevant tests, strict type checking and production build pass.
 
 ## Automated Validation
 
@@ -51,6 +51,9 @@ stable resource counts after reset and unchanged camera and room bounds.
 Run the full suite and build. Reserve mood judgments for browser review.
 
 ## Human Validation
+
+The user confirmed the colder lighting, visibility, consistent doorway
+exposure and stable restart behavior and approved this pass.
 
 1. Run `npm run dev`. Compare the same Entry camera position before
    and after the change at the same viewport size and display brightness.
@@ -61,4 +64,18 @@ Run the full suite and build. Reserve mood judgments for browser review.
 
 ## Completion Report
 
-Pending implementation and human validation.
+Added a low blue hemispheric fill and an angled cool directional light
+to the shared scene. Darkened floors and walls and retained warm cover
+for contrast. Camera, room transforms, simulation and input are unchanged.
+
+- Updated `src/renderer/scene.ts`, `src/renderer/scene.test.ts` and
+  `src/main.test.ts`, this ticket, project status, roadmap links and
+  the fixed facility notes in `docs/systems/PROCEDURAL_GENERATION.md`.
+- All 148 tests in 24 files passed. Tests check light configuration,
+  shared floor material, room bounds, camera framing, light identity
+  and material counts across both crossings and repeated restarts.
+- Strict TypeScript and Vite production build passed. The existing
+  chunk size warning remains. No lint script is configured.
+- Headless tests cannot verify visual contrast, exposure or stutter.
+  The user validated the visual criteria in the browser.
+- Next after approval is BLACKSITE-014B, Environmental Atmosphere Pass.

@@ -89,6 +89,11 @@ as ordered candidate slots. Combat has six slots and Final has nine,
 leaving a spare even for the largest wave.
 The template previews remain isolated with closed gates.
 
+In both previews and the connected layout, the renderer creates one
+hemispheric fill and one directional light per scene. Tune their colors
+and intensities in `lightFacility` in `src/renderer/scene.ts`. Room changes
+and restarts reuse the same lights. Templates contain no lighting state.
+
 ### Validation
 
 Dimensions must be finite and positive. Walls must leave interior

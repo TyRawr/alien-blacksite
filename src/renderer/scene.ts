@@ -1,5 +1,6 @@
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
@@ -10,18 +11,33 @@ import { Scene } from "@babylonjs/core/scene";
 import { perimeter, testRoom, type Room, type Block } from "../game-core/room";
 import { createIsometricCamera } from "./camera";
 
+// World-space lighting stays fixed as the camera crosses room boundaries.
+function lightFacility(scene: Scene) {
+  const fill = new HemisphericLight("facility-fill", Vector3.Up(), scene);
+  fill.diffuse = new Color3(0.58, 0.77, 1);
+  fill.groundColor = new Color3(0.32, 0.42, 0.56);
+  fill.intensity = 0.32;
+  fill.specular = Color3.Black();
+
+  // Light the two camera-facing sides (+X and -Z) at different angles.
+  const key = new DirectionalLight("facility-key", new Vector3(-0.78, -1, 0.18).normalize(), scene);
+  key.diffuse = new Color3(0.78, 0.91, 1);
+  key.intensity = 0.72;
+  key.specular = new Color3(0.18, 0.22, 0.26);
+}
+
 export function createScene(engine: AbstractEngine, room: Room = testRoom, others: readonly Room[] = []) {
   const scene = new Scene(engine);
-  scene.clearColor = new Color4(0.04, 0.07, 0.1, 1);
+  scene.clearColor = new Color4(0.014, 0.025, 0.042, 1);
 
   // Leave space for raised walls and keep the near corner beyond the near plane.
   const rooms = [room, ...others];
   const viewSize = Math.max(...rooms.map(r => Math.max(r.width, r.depth))) + 4;
   const camera = createIsometricCamera(scene, new Vector3(room.origin.x, 0, room.origin.z), viewSize, viewSize);
-  new HemisphericLight("light", new Vector3(-1, 2, -1), scene);
+  lightFacility(scene);
 
   const floor = new StandardMaterial("floor", scene);
-  floor.diffuseColor = new Color3(0.24, 0.31, 0.38);
+  floor.diffuseColor = new Color3(0.17, 0.23, 0.28);
   for (const r of rooms) {
     const ground = CreateGround("ground", { width: r.width, height: r.depth }, scene);
     ground.position.set(r.origin.x, 0, r.origin.z);
@@ -40,8 +56,8 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
 
   const walls = rooms.flatMap(perimeter);
   addBlocks("gate", walls.filter(b => b.gate), new Color3(0.12, 0.72, 0.88));
-  addBlocks("wall", walls.filter(b => !b.gate), new Color3(0.62, 0.74, 0.82));
-  addBlocks("obstacle", rooms.flatMap(r => r.obstacles), new Color3(1, 0.41, 0.12));
+  addBlocks("wall", walls.filter(b => !b.gate), new Color3(0.54, 0.66, 0.74));
+  addBlocks("obstacle", rooms.flatMap(r => r.obstacles), new Color3(0.94, 0.54, 0.24));
   const barrier = new StandardMaterial("lockdown", scene);
   barrier.disableLighting = true;
   barrier.emissiveColor = new Color3(1, 0.04, 0.12);

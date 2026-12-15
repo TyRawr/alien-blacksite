@@ -1,3 +1,6 @@
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
+import { createFacility } from "../game-core/facility";
 import { createPlayerView } from "./player";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { expect, test } from "vitest";
@@ -12,7 +15,6 @@ test("renders a lit rectangular floor, four low walls and distinct obstacles", (
     const { scene } = createScene(engine, room);
     scene.render();
     expect(scene.activeCamera).toBeTruthy();
-    expect(scene.lights).toHaveLength(1);
     const floor = scene.getMeshByName("ground")!.getBoundingInfo().boundingBox;
     expect(floor.minimumWorld.asArray()).toEqual([-13, 0, -9]);
     expect(floor.maximumWorld.asArray()).toEqual([13, 0, 9]);
@@ -80,6 +82,47 @@ test("translated floor, camera and closed or open door geometry match collision"
       expect(bounds.extendSizeWorld.x * 2).toBeCloseTo(block.width);
       expect(bounds.extendSizeWorld.z * 2).toBeCloseTo(block.depth);
     }
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("connected rooms share cool fill and directional light without changing framing", () => {
+  const engine = new NullEngine({
+    renderWidth: 1280, renderHeight: 720, textureSize: 512,
+    deterministicLockstep: false, lockstepMaxSteps: 4,
+  });
+  try {
+    const rooms = createFacility();
+    const { scene, camera } = createScene(engine, rooms[0], rooms.slice(1));
+    scene.render();
+    expect(scene.lights).toHaveLength(2);
+    const [fill, key] = scene.lights;
+    expect(fill).toBeInstanceOf(HemisphericLight);
+    expect(key).toBeInstanceOf(DirectionalLight);
+    expect(fill.intensity).toBeGreaterThan(0);
+    expect(fill.intensity).toBeLessThan(key.intensity);
+    expect((fill as HemisphericLight).groundColor.r).toBeGreaterThan(0);
+    const { x, y, z } = (key as DirectionalLight).direction;
+    expect(y).toBeLessThan(0);
+    expect(-x).toBeGreaterThan(z);
+    expect(z).toBeGreaterThan(0);
+    for (const light of scene.lights) {
+      expect(light.diffuse.b).toBeGreaterThan(light.diffuse.r);
+    }
+
+    expect(camera.radius).toBe(28);
+    expect(camera.orthoTop).toBe(14);
+    const floors = scene.meshes.filter(mesh => mesh.name === "ground");
+    expect(floors).toHaveLength(3);
+    floors.forEach((mesh, i) => {
+      const { origin, width, depth } = rooms[i];
+      const bounds = mesh.getBoundingInfo().boundingBox;
+      expect(bounds.centerWorld.asArray()).toEqual([origin.x, 0, origin.z]);
+      expect(bounds.extendSizeWorld.asArray()).toEqual([width / 2, 0, depth / 2]);
+      expect(mesh.material).toBe(floors[0].material);
+      expect(mesh.lightSources).toEqual(scene.lights);
+    });
   } finally {
     engine.dispose();
   }

@@ -59,6 +59,13 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
     expect("blacksiteTime" in window).toBe(false);
     const frame = loop.mock.calls[0][0];
     const scene = engine.scenes[0];
+    const lights = scene.lights.slice();
+    const materialCount = scene.materials.length;
+    function checkLighting() {
+      expect(scene.lights).toHaveLength(lights.length);
+      lights.forEach((light, i) => expect(scene.lights[i]).toBe(light));
+      expect(scene.materials).toHaveLength(materialCount);
+    }
     const render = vi.spyOn(scene, "render").mockImplementation(() => {});
     frame();
     expect(energy.value).toContain("100 / 100");
@@ -135,6 +142,7 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
       expect(health.value).toBe("100 / 100");
       expect(room.value).toBe("01 · entry");
       expect(player.position.equals(spawn)).toBe(true);
+      checkLighting();
       expect(camera.getTarget().equals(target)).toBe(true);
       expect(player.rotation.y).toBe(aim);
       expect(scene.meshes.length).toBe(count);
@@ -180,6 +188,7 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
       walk("SD", 11);
       walk("WD", 4);
       walk("SD", 13);
+      checkLighting();
       expect(room.value).toBe("02 · combat");
       expect(scene.meshes.filter(m => m.name === "lockdown")).toHaveLength(2);
       expect(scene.meshes.filter(mesh => mesh.name.startsWith("crawler-"))).toHaveLength(3);
@@ -187,6 +196,7 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
       expect(game.extraction?.unlocked).toBe(false);
       walk("SA", 4);
       walk("SD", 12);
+      checkLighting();
       expect(room.value).toBe("03 · final");
       clearWaves([4, 6, 8]);
       expect(elements["#extraction"]).toMatchObject({ value: "Extraction ready · Final east" });
@@ -217,6 +227,7 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
       expect(game.state).toBe("Playing");
       expect(Object.values(game.stats).every(n => n === 0)).toBe(true);
       expect(game.pickups.size).toBe(0);
+      checkLighting();
       expect(game.visitedRooms.size).toBe(1);
       expect(game.energy.current).toBe(100);
       expect(game.ammo.reserve).toBe(120);
