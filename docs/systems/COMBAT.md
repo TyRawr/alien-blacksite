@@ -39,6 +39,20 @@ raised geometry. Targets closer than 0.01 world units, non-finite inputs
 and missing pointers preserve the last valid direction. Leaving the
 canvas or losing focus clears the pointer.
 
+### Player flashlight
+
+The player view attaches one always-on Babylon.js spotlight to the
+interpolated capsule. It shares the aim indicator’s yaw and points
+slightly down. Tune range, cone angle, falloff exponent and intensity
+in `src/renderer/player.ts`. The light reaches floors, walls, cover and Crawler bodies. Reduced
+global lighting and a faint red material keep Crawlers dim outside
+the beam. Gold windups and white hit flashes remain self-lit.
+The flashlight casts no shadows and can illuminate surfaces behind cover.
+
+The beam freezes with the view on pause, defeat or victory. Restart
+restores the starting pose without recreating the light. Lighting has
+no effect on Energy, detection, projectile hits or damage.
+
 ### Projectile firing
 
 Left click fires once when ready. Holding repeats while the pointer stays

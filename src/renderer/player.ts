@@ -1,22 +1,40 @@
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
+import { SpotLight } from "@babylonjs/core/Lights/spotLight";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { Player } from "../game-core/player";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateCapsule } from "@babylonjs/core/Meshes/Builders/capsuleBuilder";
 import type { Point } from "../game-core/room";
 
-export function createPlayerView(camera: ArcRotateCamera, spawn: Point, radius = 0.45) {
+const flashlight = { range: 12, angle: Math.PI / 3, exponent: 16, intensity: 1.65 };
+
+export function createPlayerView(camera: ArcRotateCamera, player: Player, surfaces: readonly Mesh[]) {
   const scene = camera.getScene();
-  const mesh = CreateCapsule("player", { height: 1.8, radius }, scene);
+  const mesh = CreateCapsule("player", { height: 1.8, radius: player.radius }, scene);
   const material = new StandardMaterial("player", scene);
   material.diffuseColor = new Color3(0.1, 1, 0.83);
   material.emissiveColor = new Color3(0, 0.26, 0.2);
   mesh.material = material;
-  function reset() {
-    mesh.position.set(spawn.x, 0.9, spawn.z);
-    camera.target.set(spawn.x, 0, spawn.z);
+
+  // Local +Z is the arrow's forward axis. Pitch only the light toward the floor.
+  const beam = new SpotLight("flashlight", new Vector3(0, 0.45, 0),
+    new Vector3(0, -0.3, 1).normalize(), flashlight.angle, flashlight.exponent, scene);
+  beam.parent = mesh;
+  beam.range = flashlight.range;
+  beam.intensity = flashlight.intensity;
+  beam.diffuse = new Color3(0.92, 0.96, 1);
+  beam.specular = Color3.Black();
+  beam.includedOnlyMeshes.push(...surfaces);
+
+  function reset({ position, aim }: Player) {
+    mesh.position.set(position.x, 0.9, position.z);
+    camera.target.set(position.x, 0, position.z);
+    face(aim);
   }
-  reset();
+  reset(player);
 
   const arrow = CreateCylinder("aim", {
     diameterTop: 0, diameterBottom: 0.55, height: 1.1, tessellation: 12,
@@ -41,5 +59,5 @@ export function createPlayerView(camera: ArcRotateCamera, spawn: Point, radius =
     mesh.rotation.y = Math.atan2(aim.x, aim.z);
   }
 
-  return { reset, update, face, position: mesh.position };
+  return { reset, update, face, beam, position: mesh.position };
 }

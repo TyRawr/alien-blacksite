@@ -5,6 +5,7 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { Scene } from "@babylonjs/core/scene";
@@ -17,13 +18,13 @@ function lightFacility(scene: Scene) {
   const fill = new HemisphericLight("facility-fill", Vector3.Up(), scene);
   fill.diffuse = new Color3(0.58, 0.77, 1);
   fill.groundColor = new Color3(0.32, 0.42, 0.56);
-  fill.intensity = 0.32;
+  fill.intensity = 0.15;
   fill.specular = Color3.Black();
 
   // Light the two camera-facing sides (+X and -Z) at different angles.
   const key = new DirectionalLight("facility-key", new Vector3(-0.78, -1, 0.18).normalize(), scene);
   key.diffuse = new Color3(0.78, 0.91, 1);
-  key.intensity = 0.72;
+  key.intensity = 0.43;
   key.specular = new Color3(0.18, 0.22, 0.26);
 }
 
@@ -37,12 +38,14 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
   const camera = createIsometricCamera(scene, new Vector3(room.origin.x, 0, room.origin.z), viewSize, viewSize);
   lightFacility(scene);
 
+  const flashlightSurfaces: Mesh[] = [];
   const floor = new StandardMaterial("floor", scene);
   floor.diffuseColor = new Color3(0.17, 0.23, 0.28);
   for (const r of rooms) {
     const ground = CreateGround("ground", { width: r.width, height: r.depth }, scene);
     ground.position.set(r.origin.x, 0, r.origin.z);
     ground.material = floor;
+    flashlightSurfaces.push(ground);
     addAtmosphere(r, ground);
   }
 
@@ -53,6 +56,7 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
       const mesh = CreateBox(`${name}-${index}`, { width, depth, height }, scene);
       mesh.position.set(x, height / 2, z);
       mesh.material = material;
+      if (name !== "gate") flashlightSurfaces.push(mesh);
     });
   }
 
@@ -100,5 +104,5 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
   function updateExtraction(unlocked = false) {
     signal.emissiveColor = unlocked ? ready : locked;
   }
-  return { scene, camera, updateBarriers, updateExtraction };
+  return { scene, camera, flashlightSurfaces, updateBarriers, updateExtraction };
 }

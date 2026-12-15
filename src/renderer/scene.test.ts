@@ -1,3 +1,4 @@
+import { createPlayer } from "../game-core/player";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { createFacility } from "../game-core/facility";
@@ -43,10 +44,10 @@ test("renders a lit rectangular floor, four low walls and distinct obstacles", (
 test("the capsule interpolates and the camera follows without rotating", () => {
   const engine = new NullEngine();
   try {
-    const { scene, camera } = createScene(engine);
+    const { scene, camera, flashlightSurfaces } = createScene(engine);
     const spawn = testRoom.playerSpawn;
     const pose = [camera.alpha, camera.beta, camera.radius];
-    const { update } = createPlayerView(camera, spawn);
+    const { update } = createPlayerView(camera, createPlayer(spawn), flashlightSurfaces);
     scene.render();
     const mesh = scene.getMeshByName("player")!;
     expect(mesh.position.asArray()).toEqual([spawn.x, 0.9, spawn.z]);

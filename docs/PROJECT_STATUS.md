@@ -9,8 +9,10 @@ Clear Combat and Final, then press E on Final’s eastern pad to extract.
 Victory and defeat allow restart. Collision uses XZ geometry.
 Rapier, vertical traversal and generated floors are planned.
 
-No active ticket. The approved [014B atmosphere pass](tickets/completed/BLACKSITE-014B.md)
-adds room-specific wall strips and floor lighting.
+No active ticket. Most recently approved was
+[014C — Player Flashlight](tickets/completed/BLACKSITE-014C.md).
+The darker facility has room-specific lighting and an aim-following
+beam that lights floors, walls, cover and Crawlers.
 
 ## Outstanding human review
 
@@ -19,9 +21,9 @@ and player health) still need separate human validation.
 
 ## Next steps
 
-Next is [014C — Player Flashlight](tickets/backlog/BLACKSITE-014C.md).
+Next is [014D — Visual Readability Pass](tickets/backlog/BLACKSITE-014D.md).
 
-The [roadmap](ROADMAP.md) includes the remaining 1A.5 atmosphere and flashlight work,
+The [roadmap](ROADMAP.md) then schedules
 1A.6 physics proof of concept and constrained traversal, 1B full regression
 and balancing, then Phase 2 grid-based floors after human approval.
 

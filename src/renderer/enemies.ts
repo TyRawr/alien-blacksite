@@ -1,3 +1,4 @@
+import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateIcoSphere } from "@babylonjs/core/Meshes/Builders/icoSphereBuilder";
@@ -5,14 +6,16 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Enemy } from "../game-core/enemies";
 
-export function createEnemyView(scene: Scene) {
+export function createEnemyView(scene: Scene, beam?: SpotLight) {
   const red = new StandardMaterial("crawler", scene);
-  red.diffuseColor = new Color3(1, 0.04, 0.18);
-  red.emissiveColor = new Color3(0.28, 0, 0.04);
+  red.diffuseColor = new Color3(0.68, 0.07, 0.13);
+  red.emissiveColor = new Color3(0.025, 0, 0.005);
+  red.specularColor = new Color3(0.06, 0.04, 0.04);
   const windup = new StandardMaterial("crawler-windup", scene);
   windup.disableLighting = true;
   windup.emissiveColor = new Color3(1, 0.68, 0.02);
   const flash = new StandardMaterial("crawler-hit", scene);
+  flash.disableLighting = true;
   flash.emissiveColor = Color3.White();
   const views = new Map<Enemy, { mesh: Mesh; health: number; remaining: number }>();
 
@@ -30,6 +33,8 @@ export function createEnemyView(scene: Scene) {
         const mesh = CreateIcoSphere(`crawler-${enemy.id}`, {
           radius, radiusY: radius * 0.75, subdivisions: 2, flat: true,
         }, scene);
+        // Babylon removes disposed meshes from the light’s inclusion list.
+        beam?.includedOnlyMeshes.push(mesh);
         mesh.position.set(enemy.position.x, radius * 0.75, enemy.position.z);
         view = { mesh, health: maxHealth, remaining: 0 };
         views.set(enemy, view);

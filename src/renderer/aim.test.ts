@@ -1,3 +1,5 @@
+import { createFacility } from "../game-core/facility";
+import { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { expect, test, vi } from "vitest";
@@ -10,9 +12,10 @@ import { createScene } from "./scene";
 test("floor rays and the indicator track the cursor through camera motion and resize", () => {
   const engine = new NullEngine();
   try {
-    const { camera, scene } = createScene(engine);
+    const { camera, scene, flashlightSurfaces } = createScene(engine);
     const player = createPlayer(testRoom.playerSpawn);
-    const view = createPlayerView(camera, player.position);
+    const view = createPlayerView(camera, player, flashlightSurfaces);
+    const beam = scene.getLightByName("flashlight") as SpotLight;
     const arrow = scene.getMeshByName("aim")!;
     scene.render();
     for (const [width, height] of [[900, 500], [300, 600]]) {
@@ -35,10 +38,63 @@ test("floor rays and the indicator track the cursor through camera motion and re
         expect(projected.x).toBeCloseTo(2 * u - 1, 4);
         expect(projected.y).toBeCloseTo(1 - 2 * v, 4);
         const forward = Vector3.TransformNormal(Vector3.Up(), arrow.getWorldMatrix());
+        beam.computeTransformedInformation();
+        const direction = beam.transformedDirection.clone();
+        expect(direction.y).toBeLessThan(0);
+        direction.y = 0;
+        expect(Vector3.Dot(forward, direction.normalize())).toBeCloseTo(1, 5);
         const delta = new Vector3(target.x - view.position.x, 0, target.z - view.position.z);
         expect(Vector3.Dot(forward, delta.normalize())).toBeCloseTo(1, 5);
       }
     }
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("one flashlight follows the displayed pose across rooms and resets without changing gameplay", () => {
+  const engine = new NullEngine();
+  try {
+    const [entry, combat, final] = createFacility();
+    const { scene, camera, flashlightSurfaces } = createScene(engine, entry, [combat, final]);
+    const player = createPlayer(entry.playerSpawn);
+    const initial = structuredClone(player);
+    const view = createPlayerView(camera, player, flashlightSurfaces);
+    const beam = scene.getLightByName("flashlight") as SpotLight;
+    expect(beam).toBeInstanceOf(SpotLight);
+    expect(beam.isEnabled()).toBe(true);
+    expect(beam.intensity).toBeGreaterThan(0);
+    for (const mesh of scene.meshes) {
+      const surface = /^(ground$|wall-|obstacle-)/.test(mesh.name);
+      expect(mesh.lightSources.includes(beam), mesh.name).toBe(surface);
+    }
+
+    function checkPose(x: number, z: number, dx: number, dz: number) {
+      scene.render();
+      beam.computeTransformedInformation();
+      expect(beam.transformedPosition.x).toBeCloseTo(x);
+      expect(beam.transformedPosition.z).toBeCloseTo(z);
+      expect(beam.transformedPosition.y).toBeGreaterThan(0);
+      const forward = beam.transformedDirection.clone();
+      forward.y = 0;
+      expect(forward.normalize().equalsWithEpsilon(new Vector3(dx, 0, dz).normalize())).toBe(true);
+    }
+
+    const spawn = entry.playerSpawn;
+    for (const [x, z] of [[1, 0], [0, -1], [-1, 0], [0, 1], [1, 1]]) {
+      view.face({ x: x / Math.hypot(x, z), z: z / Math.hypot(x, z) });
+      checkPose(spawn.x, spawn.z, x, z);
+    }
+    for (const socket of [entry.sockets[0], combat.sockets[1]]) {
+      view.update({ x: socket.x - 1, z: socket.z }, { x: socket.x + 1, z: socket.z }, 0.75, 1 / 60);
+      checkPose(socket.x + 0.5, socket.z, 1, 1);
+    }
+    for (let i = 0; i < 3; i++) {
+      view.reset(player);
+      checkPose(spawn.x, spawn.z, initial.aim.x, initial.aim.z);
+      expect(scene.lights.filter(light => light instanceof SpotLight)).toHaveLength(1);
+    }
+    expect(player).toEqual(initial);
   } finally {
     engine.dispose();
   }

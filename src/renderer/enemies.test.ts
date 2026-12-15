@@ -1,3 +1,6 @@
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { createPlayer } from "../game-core/player";
+import { createPlayerView } from "./player";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { expect, test } from "vitest";
 import { createEnemies } from "../game-core/enemies";
@@ -8,10 +11,11 @@ import { createScene } from "./scene";
 test("three Crawlers render, flash individually and release their meshes on death", () => {
   const engine = new NullEngine();
   try {
-    const { scene } = createScene(engine);
+    const { scene, camera, flashlightSurfaces } = createScene(engine);
+    const { beam } = createPlayerView(camera, createPlayer(testRoom.playerSpawn), flashlightSurfaces);
     const baseline = scene.meshes.length;
     const enemies = createEnemies(testRoom.enemySpawns);
-    const sync = createEnemyView(scene);
+    const sync = createEnemyView(scene, beam);
     sync(enemies.active, 0);
     scene.render();
     expect(scene.meshes.length).toBe(baseline + 3);
@@ -22,7 +26,10 @@ test("three Crawlers render, flash individually and release their meshes on deat
     first.position.x += 2;
     sync(enemies.active, 1 / 60, 0.5);
     expect(mesh.position.x).toBeCloseTo(first.previous.x + 1);
-    const red = mesh.material;
+    const red = mesh.material as StandardMaterial;
+    expect(red.emissiveColor.r).toBeLessThan(0.05);
+    expect(mesh.lightSources).toContain(beam);
+    expect(beam.includedOnlyMeshes).toHaveLength(flashlightSurfaces.length + 3);
     enemies.damage(first, 25);
     sync(enemies.active, 1 / 60);
     expect(mesh.material?.name).toBe("crawler-hit");
@@ -32,6 +39,7 @@ test("three Crawlers render, flash individually and release their meshes on deat
     for (const enemy of enemies.active) enemies.damage(enemy, 100);
     sync(enemies.active, 0);
     expect(mesh.isDisposed()).toBe(true);
+    expect(beam.includedOnlyMeshes).toHaveLength(flashlightSurfaces.length);
     expect(scene.meshes.length).toBe(baseline);
   } finally {
     engine.dispose();
@@ -50,6 +58,7 @@ test("windup grows and turns gold, then resets on recovery", () => {
     sync(enemies.active, 0);
     const mesh = scene.getMeshByName("crawler-0")!;
     expect(mesh.material?.name).toBe("crawler-windup");
+    expect((mesh.material as StandardMaterial).disableLighting).toBe(true);
     const size = mesh.scaling.x;
     enemy.attackRemaining = 0.1;
     sync(enemies.active, 0.3);

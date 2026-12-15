@@ -1,3 +1,4 @@
+import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { expect, test, vi } from "vitest";
@@ -60,6 +61,16 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
     const frame = loop.mock.calls[0][0];
     const scene = engine.scenes[0];
     const lights = scene.lights.slice();
+    const beam = scene.getLightByName("flashlight") as SpotLight;
+    function beamPose() {
+      beam.computeTransformedInformation();
+      return [beam.transformedPosition.asArray(), beam.transformedDirection.asArray()];
+    }
+    function checkFrozenFrame() {
+      const pose = beamPose();
+      frame();
+      expect(beamPose()).toEqual(pose);
+    }
     const materialCount = scene.materials.length;
     function checkLighting() {
       expect(scene.lights).toHaveLength(lights.length);
@@ -101,7 +112,7 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
       window.dispatchEvent(new Event("blur"));
       delta.mockReturnValue(60000);
       const frozen = ammo.value;
-      frame();
+      checkFrozenFrame();
       expect(ammo.value).toBe(frozen);
       window.dispatchEvent(new Event("focus"));
       frame();
@@ -132,7 +143,7 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
       key();
       canvas.dispatchEvent(Object.assign(new Event("pointerdown"), { button: 0, clientX: 5, clientY: 5 }));
       const before = render.mock.calls.length;
-      frame();
+      checkFrozenFrame();
       expect(render).toHaveBeenCalledTimes(before + 1);
       restart.dispatchEvent(new Event("click"));
       expect(dialog.close).toHaveBeenCalledTimes(i);
@@ -218,6 +229,7 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
       expect(outcome.textContent).toBe("Victory");
       expect(game.stats).toMatchObject({ enemiesDefeated: 26, shotsFired: 104, hits: 104,
         roomsCleared: 2, pickups: 7, damageTaken: 0 });
+      checkFrozenFrame();
       const frozen = game.stats;
       game.advance(5, idle, () => true);
       expect(game.stats).toEqual(frozen);

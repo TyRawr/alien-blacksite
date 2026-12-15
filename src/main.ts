@@ -20,14 +20,14 @@ const updateHud = createHud(document);
 const results = document.querySelector<HTMLDialogElement>("#results")!;
 const restart = document.querySelector<HTMLButtonElement>("#restart")!;
 const engine = new Engine(canvas, true);
-const { scene, camera, updateBarriers, updateExtraction } = createScene(engine, room, others);
+const { scene, camera, flashlightSurfaces, updateBarriers, updateExtraction } = createScene(engine, room, others);
 const encounter = createEncounter(room, showResults, others);
 const movement = bindMovement(window, encounter.setSprint, () => {
   if (encounter.extract()) showResults();
 });
 const pointer = bindPointer(canvas);
-const view = createPlayerView(camera, room.playerSpawn, encounter.player.radius);
-const updateEnemies = createEnemyView(scene);
+const view = createPlayerView(camera, encounter.player, flashlightSurfaces);
+const updateEnemies = createEnemyView(scene, view.beam);
 const updatePickups = createPickupView(scene);
 const updateShots = createProjectileView(scene);
 
@@ -74,7 +74,7 @@ restart.addEventListener("click", () => {
   encounter.reset();
   movement.clear();
   pointer.reset();
-  view.reset();
+  view.reset(encounter.player);
   updateHud(encounter);
   results.close();
 });
