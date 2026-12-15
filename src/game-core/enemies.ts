@@ -1,4 +1,4 @@
-import type { Point } from "./room";
+import type { ActorPosition, Point } from "./room";
 
 export interface EnemyDefinition {
   maxHealth: number;
@@ -31,7 +31,7 @@ export const crawler: Readonly<EnemyDefinition> = {
 export interface Enemy {
   readonly id: number;
   readonly definition: Readonly<EnemyDefinition>;
-  position: Point;
+  position: ActorPosition;
   health: number;
   state: "Idle" | "Pursue" | "AttackWindup" | "AttackRecovery" | "Dead";
   attackRemaining: number;

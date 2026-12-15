@@ -41,12 +41,13 @@ test("the streak ends at the simulated tip and is disposed on impact", () => {
     const scene = new Scene(engine);
     const sync = createProjectileView(scene);
     const wall = { x: 0, z: 1.2, width: 3, depth: 0.4, height: 1 };
-    const shots = createProjectiles(undefined, undefined, [wall]);
+    const shots = createProjectiles({ ...assaultRifle, muzzleHeight: 0.75 }, undefined, [wall]);
     const player = createPlayer({ x: 0, z: 0 });
     player.aim = { x: 0, z: 1 };
     shots.step(player, true, 1 / 60);
     sync(shots.active, 1);
     const [mesh] = scene.meshes;
+    expect(mesh.position.y).toBeCloseTo(0.75);
     mesh.computeWorldMatrix(true);
     expect(mesh.getBoundingInfo().boundingBox.maximumWorld.z).toBeCloseTo(0.8);
     shots.step(player, false, 1 / 60);

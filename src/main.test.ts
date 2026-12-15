@@ -10,7 +10,7 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
   vi.doMock("@babylonjs/core/Engines/engine", () => ({
     Engine: class { constructor() { return engine; } },
   }));
-  const window = Object.assign(new EventTarget(), { location: { search: "" } });
+  const window = Object.assign(new EventTarget(), { performance, location: { search: "" } });
   const canvas = Object.assign(new EventTarget(), {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
     ownerDocument: { defaultView: window },

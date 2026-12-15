@@ -1,8 +1,6 @@
-import { firstHit } from "./collision";
+import { meleeReach, type Cover } from "../physics/hits";
 import type { Enemy } from "./enemies";
-import { distance } from "./navigation";
 import type { Player } from "./player";
-import type { Block } from "./room";
 
 interface DamageEvent {
   enemyId: number;
@@ -12,7 +10,7 @@ interface DamageEvent {
 export function stepAttacks(
   active: ReadonlySet<Enemy>,
   player: Player,
-  solids: readonly Block[],
+  cover: Cover,
   enemySeconds: number,
   onHit: (event: DamageEvent) => void,
 ) {
@@ -28,8 +26,7 @@ export function stepAttacks(
     enemy.attackRemaining = Math.max(0, enemy.attackRemaining - enemySeconds);
     if (enemy.attackRemaining > 1e-10) continue;
 
-    const inReach = distance(enemy.position, player.position) <= config.attackRange &&
-      !firstHit(enemy.position, player.position, solids);
+    const inReach = meleeReach(enemy, player.position, cover);
 
     if (enemy.state === "AttackWindup") {
       // Every attempt enters recovery, even when the player evades.

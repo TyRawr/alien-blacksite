@@ -27,26 +27,22 @@ implementation sections below describe the current flat prototype.
 Retain Babylon.js for rendering. Prefer its lighting, materials, shadows
 and effects. Phase 1A.5 needs no custom shaders or physics dependency.
 
-- **Physics authority.** Rapier 3D runs in the separate [PHYS-001 probe](systems/PHYSICS.md).
-  The Vite entry in `physics/` uses `src/physics-probe/` to exercise the
-  static room colliders in `src/physics/`. The collider builder consumes
-  core geometry without a renderer. Neither the game entry nor the
-  shared core imports Rapier. Until migration, keep
-  custom collision authoritative. On the shared 60 Hz tick, TypeScript
-  requests motion, the [physics controller](systems/PHYSICS.md) resolves
-  it and simulation stores one authoritative XYZ pose. Interpolate it
-  for display. Verify flat movement, sliding and sprint accounting first.
+- **Physics authority.** The [Rapier adapter](systems/PHYSICS.md) creates
+  one world per encounter. Each 60 Hz tick steps it once and resolves
+  player and Crawler movement with a kinematic character controller.
+  The simulation owns XZ positions at fixed elevation. Babylon.js
+  interpolates the results. Combat queries share the same world.
+  The independent probe under `physics/` shares initialization and
+  room geometry with the game.
 - **Traversal and navigation.** Replace XZ-only clearance with colliders
   for floors, walls, doors and authored surfaces. Check gate locks, loot,
   spawns and extraction for accidental interactions across heights.
   [Jumping and vaulting](systems/TRAVERSAL.md) need grounding and landing
   clearance. Keep ground navigation initially and test for unreachable
   players. Evaluate established navigation libraries if needed.
-- **Combat.** The fixed Y = 0 pointer plane and rendered projectile
-  height of 0.9 cannot represent changing elevation. Keep horizontal
-  [aim](systems/AIMING.md) in XZ and test the last grounded plane in air.
-  Sweep from the actual 3D muzzle to the nearest valid impact. Replace
-  planar melee reach and sight checks with 3D queries. Preserve tick order.
+- **Combat.** [Horizontal aim](systems/AIMING.md) uses the Y = 0 pointer
+  plane. Rapier checks muzzle clearance, shot travel and melee visibility.
+  Test last-grounded-plane aiming when airborne movement is added.
 - **Layout.** Replace fixed translations with deterministic per-floor
   grids in Phase 2. Validate sockets and bounded authored vertical
   geometry against [floor generation](systems/FLOOR_GENERATION.md).
@@ -178,9 +174,9 @@ positions, shares one material and disposes meshes when entities expire.
 ### Static collision
 
 `src/game-core/collision.ts` combines perimeter blocks and obstacles once
-per room. Movement and projectile simulation share these XZ rectangles.
-`slideCircle` sweeps X then Z from a clear starting position, preserving
-motion along unblocked axes. `canOccupy` checks circular clearance and
+per room. Rapier builds cuboids from these blocks. Movement and shots
+query the same cuboids. Standalone simulation helpers retain the
+planar `slideCircle` for comparison. `canOccupy` checks circular clearance and
 `firstHit` returns the nearest segment contact. These queries use only
 room data. The renderer uses the player radius and draws each projectile
 streak behind its simulated tip.
@@ -189,8 +185,8 @@ streak behind its simulated tip.
 
 `src/game-core/enemies.ts` owns the active Crawlers and their health.
 Each spawn receives a unique numeric ID within the encounter.
-Projectile checks compare the first rectangle hit with segment entry
-into each live enemy circle. Death removes the entity before invoking
+Projectile checks compare the first room hit with Rapier ray entry
+into each live enemy cylinder. Death removes the entity before invoking
 the optional death callback. `src/renderer/enemies.ts` tracks changes
 in health for hit flashes and disposes meshes for removed entities.
 
@@ -250,7 +246,7 @@ runs pursuit and melee. Navigation treats doorways as closed for
 Crawlers, while player and projectile collision use the combined open
 layout plus temporary gates. Rendering reads the same gate blocks.
 Crossing does not recreate player state or reset the camera.
-Restart recreates visits, wave state and collision from the open layout.
+Restart resets visits and waves and reopens the existing physics gates.
 
 ## Simulation Requirements
 

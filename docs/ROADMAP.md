@@ -5,10 +5,10 @@ Checked items have human approval for the listed scope. See
 
 ## Phase 1 — Original combat prototype
 
-The fixed expedition has human approval. Original prototype tickets
-001 and 010 still need separate review.
+The fixed expedition has human approval. Original prototype ticket
+010 still needs separate review.
 
-- [ ] BLACKSITE-001: Initialize project
+- [x] BLACKSITE-001: Initialize project
 - [x] BLACKSITE-002: Create isometric camera
 - [x] BLACKSITE-003: Create graybox environment
 - [x] BLACKSITE-004: Implement player movement
@@ -55,12 +55,12 @@ This pass requires neither custom shaders nor Rapier.
 ## Phase 1A.6 — Rapier 3D proof of concept, physics migration and constrained vertical traversal
 
 Follow [ADR-002](decisions/ADR-002-CONSTRAINED-3D.md). The [collision audit](tickets/completed/BLACKSITE-AUDIT-001.md)
-and grounded height revision are approved. PHYS-001 is approved. PHYS-003 onward remain provisional.
+and grounded height revision are approved. PHYS-001 through PHYS-003 are approved. PHYS-005 onward remain provisional.
 
 1. [PHYS-001](tickets/completed/BLACKSITE-PHYS-001.md) — Rapier 3D integration, packaging and headless fixed stepping. Approved.
 2. [PHYS-002](tickets/completed/BLACKSITE-PHYS-002.md) — Static 3D room colliders. Approved.
-3. PHYS-003 — Migrate player and enemy movement.
-4. PHYS-004 — Migrate projectile and melee hits to 3D and verify flat-ground parity.
+3. [PHYS-003](tickets/completed/BLACKSITE-PHYS-003.md) — Player and enemy movement. Approved.
+4. [PHYS-004](tickets/in-progress/BLACKSITE-PHYS-004.md) — 3D projectile and melee hits. Awaiting human validation.
 5. PHYS-005 — Add gravity, grounding and jumping.
 6. PHYS-006 — Support authored platforms, ramps and stairs.
 7. PHYS-007 — Add contextual vaulting.

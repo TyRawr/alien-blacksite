@@ -22,6 +22,7 @@ const restart = document.querySelector<HTMLButtonElement>("#restart")!;
 const engine = new Engine(canvas, true);
 const { scene, camera, flashlightSurfaces, updateBarriers, updateExtraction } = createScene(engine, room, others);
 const encounter = createEncounter(room, showResults, others);
+scene.onDisposeObservable.addOnce(encounter.dispose);
 const movement = bindMovement(window, encounter.setSprint, () => {
   if (encounter.extract()) showResults();
 });

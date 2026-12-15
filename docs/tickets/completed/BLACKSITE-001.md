@@ -2,7 +2,7 @@
 
 ## Status
 
-Awaiting Human Validation
+Complete
 
 ## Objective
 
@@ -85,3 +85,8 @@ Dependency installation, local startup, the Vitest scene test and strict
 production build passed. Headless Chromium displayed the orange cube and
 ground with no unexpected console errors. Vite reported a non-blocking
 chunk size warning. Manual browser validation remains pending.
+
+## Human validation
+
+The user reviewed and approved ticket 001. This resolves the pending
+review in the original completion report.

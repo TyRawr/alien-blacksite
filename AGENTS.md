@@ -6,19 +6,14 @@ BLACKSITE is a single-player, isometric, science-fiction
 roguelite RPG shooter with Energy-based sprinting. Procedural environments,
 equipment customization and persistent progression are planned.
 
-## Required Reading
+## Context Management
 
-Before implementing a ticket, read:
-
-- docs/PROJECT_STATUS.md
-- docs/ARCHITECTURE.md
-- docs/ROADMAP.md
-- The assigned development ticket
-- Relevant documentation under docs/systems/
-
-Consult docs/GAME_DESIGN.md when gameplay requirements are unclear.
-
-Do not load unrelated documentation or source files unnecessarily.
+Prioritize gameplay implementation. Start with the assigned ticket and
+docs/PROJECT_STATUS.md. Read only relevant code and sections of the
+architecture, roadmap, system specs and ADRs. Consult docs/GAME_DESIGN.md
+when gameplay requirements are unclear. Avoid repeated repository scans
+without a concrete reason. Keep routine updates brief and do not add
+project management infrastructure.
 
 ## Architectural Principles
 
@@ -62,80 +57,65 @@ and persistent progression are explicitly deferred.
 - Do not push to remote repositories without approval.
 - Treat existing sandbox permissions as authoritative.
 
-## Completion Report
-
-Every completed ticket must include:
-
-- Summary of implementation
-- Files created or modified
-- Tests executed
-- Test results
-- Acceptance criteria status
-- Known limitations
-- Required human validation
-- Recommended next ticket
-
 ## Version Control Policy
 
-Git is authoritative. Preserve all uncommitted work and never rewrite
-history. Create checkpoint tags before significant migrations when requested.
-Only after human validation and approval, stage and commit the scoped
-ticket changes with the ticket ID in the message. Exclude secrets, environment
-variables, dependencies and generated artifacts. Never push automatically.
+Git is the authoritative version history. A session typically spans one
+five-hour Codex usage window or ends at an earlier natural stopping point.
+Approved tickets may accumulate uncommitted. A dirty working tree is
+expected and does not block development. Preserve all user modifications.
+Never discard uncommitted work or rewrite history.
 
-## Documentation and Ticket Lifecycle Policy
+Never commit or push automatically. Ticket approval permits completion
+without a commit. Create intermediate checkpoints before significant
+architectural migrations or high-risk changes only when authorized.
+Exclude secrets, environment variables, dependencies and generated
+build artifacts from commits.
 
-### Before starting
+## Ticket Workflow and Validation
 
-Run git status, complete the required reading and review relevant code and
-ADRs. Confirm dependencies and resolve discrepancies within scope. Determine
-the approved design from evidence. Report unresolved conflicts and never
-assume unapproved behavior defines the design.
+1. Check Git status and dependencies. Resolve discrepancies within scope
+   using approved design evidence. Report unresolved conflicts.
+2. Move the assigned ticket to in-progress/, set In Progress and identify
+   it in docs/PROJECT_STATUS.md. Implement the smallest complete solution.
+   Record new issues without expanding scope or changing approved requirements.
+3. Add or update relevant tests. Run targeted automated tests and check
+   acceptance criteria. Broaden validation for shared systems, including
+   applicable lint, type checks and builds. Routine tickets require no
+   full repository audit or commit.
+4. Keep the ticket in in-progress/ as Awaiting Human Validation. Briefly
+   record changes, affected files, test results, acceptance status and
+   limitations. Give human validation steps where applicable and stop
+   for approval.
+5. If validation fails, record the issue, return to In Progress, fix within
+   scope and repeat relevant checks and human review.
+6. After human approval, record the outcome, mark Complete and move to
+   completed/. Update the handoff, recommend the next ticket and wait
+   for authorization to start it.
 
-Move the assigned ticket to in-progress/, set In Progress and identify it
-in docs/PROJECT_STATUS.md.
+## Documentation and Ticket History
 
-### Implementation and documentation
+Keep one file, one immutable unique ID and one current status per ticket.
+Keep unstarted tickets in backlog/. Preserve historical reports, decisions
+and approvals. Track authorized revisions separately from history using
+the outstanding work’s status. Prior approval does not cover revisions.
 
-Implement the smallest complete solution. Add or update relevant tests.
-Record new issues in the ticket or project status without expanding scope.
-Never silently change approved requirements.
+Keep docs/PROJECT_STATUS.md concise and current for session recovery.
+Include phase, approved milestone, active and latest completed tickets,
+capabilities, pending validation, blockers, significant debt and next ticket.
 
-Maintain documentation on every ticket. Make concise, targeted edits without
-duplicating authoritative information. Distinguish plans, implementation and
-validation. Update affected system contracts. Record significant architectural
-decisions in docs/decisions/ as ADRs and omit ordinary implementation details.
-Update ARCHITECTURE.md for architecture changes, GAME_DESIGN.md for design
-changes, ROADMAP.md for milestones or priorities and README.md for setup
-or usage changes only.
+Distinguish plans, implementation and validation. Update system docs only
+for meaningful behavior, requirement or architecture changes. Leave
+unchanged material alone. Record significant architectural decisions in
+docs/decisions/. Update architecture, design, roadmap and setup documents
+only when their subjects change. Keep future proposals on the roadmap
+until ready to specify.
 
-### Review and approval
+## Session End
 
-1. Check acceptance criteria. Run applicable tests, lint, type checks and
-   production builds. Update the completion report, system docs and handoff.
-2. Keep the ticket in in-progress/ as Awaiting Human Validation. Give explicit
-   validation instructions and stop for human approval.
-3. If validation fails, record the issue, return to In Progress in the same
-   directory, fix within scope and repeat automated checks and human review.
-4. After approval, record human results, mark Complete and move to completed/.
-   Update the handoff and applicable roadmap indicators. Verify documentation
-   against implementation and follow the version control policy. Recommend
-   the next ticket and wait for authorization to start it.
-
-### History and backlog
-
-Use one file, unique immutable ID and one current status per ticket.
-Keep unstarted work in backlog/, active or awaiting-validation work in
-in-progress/ and human-approved work in completed/. Preserve original
-reports, decisions and approvals. A new ticket or explicitly authorized
-revision can supersede completed work. Record revisions separately from
-history and track the outstanding work’s status without inheriting approval.
-Keep future proposals on the roadmap until ready to specify.
-
-### Project handoff
-
-Keep docs/PROJECT_STATUS.md concise. Include phase, approved milestone,
-active and most recently completed tickets, implemented capabilities,
-pending validation, blockers, significant debt and recommended next ticket.
-Use it as the primary handoff. Leave history in tickets, ADRs and Git.
-Avoid repeatedly loading completed tickets.
+1. Run the complete automated test suite, production build and any
+   available project structure validation.
+2. Reconcile ticket statuses and docs/PROJECT_STATUS.md. Review accumulated
+   changes and report validation results and unresolved issues.
+3. Request human approval for one session checkpoint. After explicit
+   approval, stage the reviewed changes and create a single commit.
+   Pushing requires separate approval.

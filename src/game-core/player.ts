@@ -1,12 +1,12 @@
 import { createSprint } from "./energy";
 import { tickSeconds, ticksPerSecond } from "./time";
 import { slideCircle } from "./collision";
-import type { Block, Point } from "./room";
+import type { Block, ActorPosition, Point } from "./room";
 
 export interface Player {
   maxHealth: number;
   health: number;
-  position: Point;
+  position: ActorPosition;
   aim: Point;
   speed: number;
   radius: number;
@@ -36,6 +36,7 @@ export function movePlayer(
   seconds: number,
   solids: readonly Block[] = [],
   multiplier = 1,
+  resolve = slideCircle,
 ) {
   const length = Math.hypot(right, up);
   if (!length || player.health <= 0) return;
@@ -43,10 +44,13 @@ export function movePlayer(
   // At the fixed camera yaw, screen right is (+X,+Z) and up is (-X,+Z).
   const scale = player.speed * multiplier * seconds / (length * Math.SQRT2);
   const delta = { x: (right - up) * scale, z: (right + up) * scale };
-  slideCircle(player.position, delta, player.radius, solids);
+  resolve(player.position, delta, player.radius, solids);
 }
 
-export function createSimulation(player: Player, solids: readonly Block[] = []) {
+export function createSimulation(player: Player, solids: readonly Block[] = [], motion?: {
+  step(): void;
+  movePlayer(position: Point, delta: Point, radius: number): void;
+}) {
   const previous = { ...player.position };
   let remainder = 0;
   const sprint = createSprint();
@@ -56,7 +60,8 @@ export function createSimulation(player: Player, solids: readonly Block[] = []) 
       remainder += seconds * ticksPerSecond;
       while (player.health > 0 && remainder + 1e-10 >= 1) {
         Object.assign(previous, player.position);
-        movePlayer(player, input, tickSeconds, solids, sprint.multiplier);
+        motion?.step();
+        movePlayer(player, input, tickSeconds, solids, sprint.multiplier, motion?.movePlayer);
         const moved = Math.hypot(player.position.x - previous.x, player.position.z - previous.z) > 1e-10;
         const sprinted = sprint.step(tickSeconds, moved);
         onStep?.(tickSeconds, sprinted);

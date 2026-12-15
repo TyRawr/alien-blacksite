@@ -1,4 +1,5 @@
 import RAPIER from "@dimforge/rapier3d-compat";
+import { ready } from "../physics/ready";
 import { crawler } from "../game-core/enemies";
 import { createSprint } from "../game-core/energy";
 import { createPlayer } from "../game-core/player";
@@ -8,7 +9,7 @@ import { tickSeconds, ticksPerSecond } from "../game-core/time";
 const offset = 0.01;
 // Ignore contact corrections smaller than a thousandth of a world unit.
 const minimumProgress = 0.001;
-export const ready = RAPIER.init();
+export { ready };
 
 // A disposable fixture, independent of the live encounter and Babylon.js.
 export async function runProbe(fps: 30 | 60 | 120) {

@@ -1,7 +1,7 @@
 import type { Player } from "./player";
-import type { createEnemies, Enemy } from "./enemies";
-import { circleEntry, firstHit } from "./collision";
-import type { Block, Point } from "./room";
+import type { createEnemies } from "./enemies";
+import { projectileHit, type Cover } from "../physics/hits";
+import type { Point } from "./room";
 
 export interface Weapon {
   name: string;
@@ -10,6 +10,7 @@ export interface Weapon {
   speed: number;
   lifetime: number;
   spawnOffset: number;
+  muzzleHeight: number;
   magazineCapacity: number;
   initialReserve: number;
   maxReserve: number;
@@ -23,6 +24,7 @@ export const assaultRifle: Readonly<Weapon> = {
   speed: 30,
   lifetime: 1.5,
   spawnOffset: 0.8,
+  muzzleHeight: 0.9,
   magazineCapacity: 30,
   initialReserve: 120,
   maxReserve: 240,
@@ -33,6 +35,7 @@ export interface Projectile {
   position: Point;
   previous: Point;
   velocity: Point;
+  height: number;
   remaining: number;
   damage: number;
 }
@@ -40,7 +43,7 @@ export interface Projectile {
 export function createProjectiles(
   weapon: Readonly<Weapon> = assaultRifle,
   cap = 64,
-  solids: readonly Block[] = [],
+  cover: Cover = [],
   enemies?: ReturnType<typeof createEnemies>,
 ) {
   const active = new Set<Projectile>();
@@ -56,25 +59,13 @@ export function createProjectiles(
     ammo.reloadRemaining = 0;
   }
 
-  function impactPoint(start: Point, end: Point, damage: number) {
-    const wall = firstHit(start, end, solids);
-    if (!enemies) return wall?.point;
-    let nearest = wall?.fraction ?? Infinity;
-    let victim: Enemy | undefined;
-    for (const enemy of enemies.active) {
-      const t = circleEntry(start, end, enemy.position, enemy.definition.radius);
-      if (t !== undefined && t < nearest) {
-        nearest = t;
-        victim = enemy;
-      }
+  function impactPoint(start: Point, end: Point, height: number, damage: number) {
+    const hit = projectileHit(start, end, height, cover, enemies?.active ?? []);
+    if (hit?.victim && enemies) {
+      stats.hits++;
+      enemies.damage(hit.victim, damage, "player");
     }
-    if (!victim) return wall?.point;
-    stats.hits++;
-    enemies.damage(victim, damage, "player");
-    return {
-      x: start.x + nearest * (end.x - start.x),
-      z: start.z + nearest * (end.z - start.z),
-    };
+    return hit?.point;
   }
 
   function step(player: Player, firing: boolean, seconds: number, reload = false) {
@@ -87,7 +78,7 @@ export function createProjectiles(
       Object.assign(shot.previous, shot.position);
       shot.position.x += shot.velocity.x * seconds;
       shot.position.z += shot.velocity.z * seconds;
-      const impact = impactPoint(shot.previous, shot.position, shot.damage);
+      const impact = impactPoint(shot.previous, shot.position, shot.height, shot.damage);
       if (impact) {
         shot.position = impact;
         active.delete(shot);
@@ -121,9 +112,11 @@ export function createProjectiles(
     ammo.magazine--;
     stats.shotsFired++;
     cooldown = 60 / weapon.roundsPerMinute;
-    if (impactPoint(position, start, weapon.damage)) return;
+    const height = (position.y ?? 0) + weapon.muzzleHeight;
+    if (impactPoint(position, start, height, weapon.damage)) return;
     active.add({
       position: start,
+      height,
       previous: { ...start },
       velocity: { x: aim.x * weapon.speed, z: aim.z * weapon.speed },
       remaining: weapon.lifetime,

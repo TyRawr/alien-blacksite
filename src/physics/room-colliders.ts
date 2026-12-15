@@ -3,7 +3,8 @@ import { roomSolids } from "../game-core/collision";
 import { lockdownBlocks, type Block, type Room } from "../game-core/room";
 
 // Pass this mask to every room query. Unfiltered Rapier queries include open gates.
-export const roomQueryGroups = 0xffff_ffff;
+export const roomQueryGroups = 0x0001_0001;
+export const enemyQueryGroups = 0x0002_0002;
 
 /** Install one translated room in an initialized world. The caller owns stepping and world disposal. */
 export function addRoomColliders(world: RAPIER.World, room: Room) {
@@ -17,16 +18,19 @@ export function addRoomColliders(world: RAPIER.World, room: Room) {
     ...room.origin, width: room.width, depth: room.depth, height: thickness,
   }, -thickness);
   const solids = roomSolids(room).map(block => box(block));
-  const gates = room.encounter ? lockdownBlocks(room).map(block => box(block)) : [];
+  // Enemies stay inside their home room even when a player can cross.
+  const thresholds = lockdownBlocks(room).map(block => box(block));
+  const gates = room.encounter ? thresholds : [];
 
   // Keep gates in the broad phase. Toggling enabled state would require another step.
   function setLocked(locked: boolean) {
-    for (const gate of gates) gate.setCollisionGroups(locked ? roomQueryGroups : 0);
+    const groups = enemyQueryGroups | (locked && room.encounter ? roomQueryGroups : 0);
+    for (const gate of thresholds) gate.setCollisionGroups(groups);
   }
   setLocked(false);
 
   function dispose() {
-    for (const collider of [floor, ...solids, ...gates]) world.removeCollider(collider, false);
+    for (const collider of [floor, ...solids, ...thresholds]) world.removeCollider(collider, false);
   }
 
   return { floor, solids, gates, setLocked, dispose };

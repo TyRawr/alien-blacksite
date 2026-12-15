@@ -2,7 +2,9 @@
 
 ## Status
 
-Planned refinement of the existing aiming system.
+Grounded horizontal aim and [3D combat queries](PHYSICS.md#live-combat-queries)
+are implemented. The pointer still uses Y = 0. Airborne aiming, elevated
+surfaces and enemy projectiles remain planned.
 
 ## Objective
 

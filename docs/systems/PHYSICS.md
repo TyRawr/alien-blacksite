@@ -2,33 +2,62 @@
 
 ## Status
 
-Planned for Phase 1A.6 under [ADR-002](../decisions/ADR-002-CONSTRAINED-3D.md).
-[PHYS-001](../tickets/completed/BLACKSITE-PHYS-001.md) runs Rapier 3D
-in isolation and has human approval. Gameplay migration is planned.
+Phase 1A.6 under [ADR-002](../decisions/ADR-002-CONSTRAINED-3D.md).
+[PHYS-001](../tickets/completed/BLACKSITE-PHYS-001.md), PHYS-002
+and [PHYS-003](../tickets/completed/BLACKSITE-PHYS-003.md) are approved.
+[PHYS-004](../tickets/in-progress/BLACKSITE-PHYS-004.md) awaits human validation.
 
-Existing custom collision remains authoritative until
-the physics migration has been implemented and validated.
+## Live movement
+
+`src/physics/ready.ts` initializes Rapier 0.21.0 once before world creation.
+`src/physics/movement.ts` steps one world per encounter at the start
+of each active simulation tick. Restart reuses the world and opens
+the gates. Scene disposal frees the world.
+
+The controller uses 0.002 clearance. Vertical query capsules use
+height 1.8 and radius 0.45 for the player and archetype dimensions
+for enemies. Their bases sit 0.01 above the flat floor to clear seams.
+The adapter repositions a nonblocking capsule per shape for each
+query. Only resolved XZ motion updates simulation poses. Progress
+along the request must exceed 0.001 units per tick to exclude contact
+corrections from sprint costs. AI still owns separation and navigation.
+Loot, spawns and gate safety checks remain planar. Revisit
+clearance and the progress threshold for slopes and slow movement.
 
 The [collision audit](../tickets/completed/BLACKSITE-AUDIT-001.md)
 records the original height mismatch and the subsequent model adjustment.
 Crawlers and walls now reach Y = 1.20, above the shot center at Y = 0.90.
-The probe verifies a grounded hit against a fixed capsule. These visual
-heights do not establish future jump containment or collider dimensions.
+Jump containment is still untested.
+
+## Live combat queries
+
+`src/physics/hits.ts` uses the movement world's room mask for cover.
+Lockdown updates before projectile processing and releases after final
+damage. No additional physics step is required. The player-to-muzzle
+segment and each travel segment use a Rapier ray at launch height.
+The nearest solid or live enemy stops the shot. Cover wins ties.
+
+Enemy hurtboxes are upright cylinders using the archetype radius and
+height. This preserves the full grounded hit radius at Y = 0.90.
+Rapier tests shapes directly at post-pursuit positions, including new
+spawns. Targets removed earlier in the tick cannot take another hit.
+This samples moving targets once per tick without sweeping their own paths.
+
+Melee checks 3D distance between actor bases and casts a cover ray
+between them offset by half the attacker's height. Both tests run
+at windup and impact. Actor bases default to Y = 0. Elevation differences
+are exercised in tests. Playable traversal remains planned.
 
 ## Isolated experiment
 
-`src/physics-probe/probe.ts` initializes `@dimforge/rapier3d-compat`
-0.21.0 once per module. Each trial builds a fresh world, steps it
+Each trial in `src/physics-probe/probe.ts` builds a fresh world, steps it
 using `game-core/time.ts` and frees the world in a finally block.
 The browser page and Vitest use the same renderer-independent replay.
-The normal Vite game build excludes this development dependency.
 
 The controller uses 0.01 clearance. For this flat fixture, horizontal
 requests avoid the travel loss seen with a constant downward push.
 Sprint counts progress along requested motion above 0.001 units per
-tick to exclude tiny contact corrections. Neither adjustment changes
-the live game. Revisit these experimental values on slopes, with slow
-movement and at shallow angles before moving the player to Rapier.
+tick to exclude tiny contact corrections.
 
 The Crawler sensor receives ray queries but does not obstruct movement.
 The original fixture steps once after gate removal. The facility check
@@ -49,16 +78,15 @@ Connected Combat owns two temporary gates and Final owns one.
 `lockdownBlocks` supplies the same geometry to waves and Rapier.
 The encounter owns safe closure timing. Mirror its barriers with
 `setLocked(true)` and release with `setLocked(false)` on clear or reset.
-Each gate stays registered. Its collision groups change between zero
-and all groups. Pass **roomQueryGroups** to ray, shape and controller
-queries. Unfiltered queries include open gates. In Rapier 0.21.0,
+Each threshold stays registered and always blocks **enemyQueryGroups**.
+Lockdown additionally blocks **roomQueryGroups**, the mask for player
+movement and room queries. Unfiltered queries include open gates. In Rapier 0.21.0,
 toggling enabled state instead left scene queries stale until a step.
 
 The caller can reuse the colliders on restart. Call the room's
 `dispose()` once to remove its colliders when unloading a room, or
 free the entire world when discarding it. The builder never advances
-time. The browser check drives the locks explicitly. The live game
-does not yet synchronize with Rapier.
+time. The browser check drives the locks explicitly. The game mirrors wave barriers on activation and clearance.
 
 ## Preferred Technology
 

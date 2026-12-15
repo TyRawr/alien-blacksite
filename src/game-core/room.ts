@@ -4,6 +4,9 @@ export interface Point {
   z: number;
 }
 
+// Combat queries default to the ground plane when elevation is absent.
+export type ActorPosition = Point & { y?: number };
+
 // Centered footprint on the floor at Y = 0.
 export interface Block extends Point {
   width: number;

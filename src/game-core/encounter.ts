@@ -1,3 +1,4 @@
+import { createMovement } from "../physics/movement";
 import { createLoot } from "./loot";
 import { stepAttacks } from "./attacks";
 import { roomSolids } from "./collision";
@@ -18,6 +19,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
   // Every scripted room in the loaded layout is mandatory.
   const destination = rooms.find(r => r.extraction);
   const mandatory = rooms.filter(r => r.encounter);
+  const motion = createMovement(rooms);
   const layout = rooms.flatMap(roomSolids);
   // Only enemy navigation treats open thresholds as solid.
   const navigation = new Map(rooms.map(r => {
@@ -53,8 +55,8 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       }
     }
     visit(room);
-    const shots = createProjectiles(undefined, undefined, solids, enemies);
-    const simulation = createSimulation(player, solids);
+    const shots = createProjectiles(undefined, undefined, motion.castCover, enemies);
+    const simulation = createSimulation(player, solids, motion);
     return { current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, simulation, sprint: simulation.sprint };
   }
 
@@ -94,11 +96,13 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       const local = world.visited.get(next.instanceId)!;
       const waves = world.waves.get(next);
       waves?.step(player, simulation.previous, dt);
-      pursue(local, player.position, dt, navigation.get(next)!);
+      if (waves) motion.setLocked(next, !!waves.barriers);
+      pursue(local, player.position, dt, navigation.get(next)!, motion.moveEnemy);
       shots.step(player, consumeFire(), dt, consumeReload?.());
       waves?.afterDamage();
+      if (waves) motion.setLocked(next, !!waves.barriers);
       const before = player.health;
-      stepAttacks(local, player, world.solids, dt, hit => damagePlayer(player, hit.damage));
+      stepAttacks(local, player, motion.castCover, dt, hit => damagePlayer(player, hit.damage));
       world.stats.damageTaken += before - player.health;
       world.loot.step(dt, player, shots, sprint.energy, world.solids);
     });
@@ -145,7 +149,9 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get ammo() { return world.shots.ammo; },
     get shots() { return world.shots.active; },
     advance,
+    dispose: motion.dispose,
     reset() {
+      for (const r of mandatory) motion.setLocked(r, false);
       world = initialState();
       state = "Playing";
     },

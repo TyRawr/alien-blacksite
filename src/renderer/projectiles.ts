@@ -33,7 +33,7 @@ export function createProjectileView(scene: Scene) {
       const yaw = mesh.rotation.y;
       mesh.position.set(
         previous.x + alpha * (position.x - previous.x) - Math.sin(yaw) * length / 2,
-        0.9,
+        shot.height,
         previous.z + alpha * (position.z - previous.z) - Math.cos(yaw) * length / 2,
       );
     }

@@ -22,12 +22,10 @@ See [project status](../PROJECT_STATUS.md) for current implementation.
 - Weapon definitions should be data-driven.
 - All gameplay advances on one shared 60 Hz fixed step.
 
-## Planned Phase 1A.6 changes
+## Phase 1A.6
 
-Follow [aiming](AIMING.md) and [physics](PHYSICS.md) for horizontal
-fire from muzzle elevation, swept 3D projectile hits and elevation-aware
-melee. Preserve damage and timing rules. [Traversal](TRAVERSAL.md)
-changes physical clearance without granting immunity.
+[Rapier combat queries](PHYSICS.md#live-combat-queries) resolve horizontal
+shots and melee reach. [Traversal](TRAVERSAL.md) remains planned.
 
 ## Current combat behavior
 
@@ -96,8 +94,9 @@ Open doorways allow continuous movement and projectile travel. A shot
 can hit a surviving enemy in another visited room or strike geometry
 in an unvisited room. Shots do not trigger enemy spawns. Closed door
 sockets use the same collision blocks as the rendered gates.
-The player has a configurable radius of 0.45 world units. Both walls and
-obstacles block movement and shots regardless of height. The simulation
+The player has a configurable radius of 0.45 world units. Walls and
+obstacles block shots intersecting their height. Shots retain the muzzle
+elevation at launch, 0.9 units above the player base by default. The simulation
 checks the segment from player to spawn and each subsequent step.
 The nearest hit removes the projectile immediately, including shots
 blocked before spawn. The cooldown still applies. Geometry takes no damage.
@@ -105,7 +104,7 @@ blocked before spawn. The cooldown still applies. Geometry takes no damage.
 ### Enemy hits
 
 The spawn segment and subsequent steps compare the nearest enemy
-circle entry with the first solid contact. Geometry wins ties. A shot
+cylinder entry with the first solid contact. Geometry wins ties. A shot
 is consumed on contact and cannot damage another enemy. Four default
 hits remove a full-health Crawler.
 

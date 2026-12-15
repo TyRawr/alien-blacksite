@@ -36,7 +36,10 @@ attack and sets Dead before removal.
 using the configured archetype. The navigation grid follows the translated floor.
 The default definition gives each 100 health and a 0.4-unit radius.
 The 1.2-unit model height keeps the grounded body in the visible shot
-path. Only the radius is used for current planar collision.
+path. Rapier uses both dimensions for movement. Its enemy query
+treats every doorway as closed, matching the navigation grid. Projectile
+hits use a cylinder of the same height and radius. Melee checks 3D
+range and cover at windup and impact.
 Speed is 3.5 units per second. Damage reduces health to a minimum of zero.
 Removal precedes the optional death callback, so repeated hits cannot
 emit another death for that entity.

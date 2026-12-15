@@ -1,7 +1,8 @@
 # BLACKSITE
 
 The browser prototype runs a three-room expedition using Babylon.js.
-Use Node.js 24 with npm and a WebGL-capable browser.
+Rapier 3D handles movement. Use Node.js 24 with npm and a browser
+with WebGL and WebAssembly support.
 
 ## Local development
 
