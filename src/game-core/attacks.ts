@@ -1,4 +1,4 @@
-import { meleeReach, type Cover } from "../physics/hits";
+import { meleeReach, shotReach, type Cover } from "../physics/hits";
 import type { Enemy } from "./enemies";
 import type { Player } from "./player";
 
@@ -13,6 +13,7 @@ export function stepAttacks(
   cover: Cover,
   enemySeconds: number,
   onHit: (event: DamageEvent) => void,
+  launch?: (enemy: Enemy, target: Player) => void,
 ) {
   if (enemySeconds <= 0) return;
   for (const enemy of active) {
@@ -26,13 +27,18 @@ export function stepAttacks(
     enemy.attackRemaining = Math.max(0, enemy.attackRemaining - enemySeconds);
     if (enemy.attackRemaining > 1e-10) continue;
 
-    const inReach = meleeReach(enemy, player.position, cover);
+    const inReach = config.projectile
+      ? shotReach(enemy, player.position, config.projectile.height, cover)
+      : meleeReach(enemy, player.position, cover);
 
     if (enemy.state === "AttackWindup") {
       // Every attempt enters recovery, even when the player evades.
       enemy.state = "AttackRecovery";
       enemy.attackRemaining = config.recoverySeconds;
-      if (inReach) onHit({ enemyId: enemy.id, damage: config.attackDamage });
+      if (inReach) {
+        if (config.projectile) launch?.(enemy, player);
+        else onHit({ enemyId: enemy.id, damage: config.attackDamage });
+      }
     } else if (inReach) {
       enemy.state = "AttackWindup";
       enemy.attackRemaining = config.windupSeconds;

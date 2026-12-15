@@ -1,36 +1,32 @@
 # BLACKSITE - Project Status
 
-## Phase 1A.6 — Physics and constrained traversal
+## Phase 1B — Gameplay regression and balancing
 
 The original combat prototype is playable on a fixed three-room map.
 One 60 Hz simulation drives combat, waves and Shift sprint (5 to 8 units/s).
 The HUD shows Energy, drops can restore it and results track sprint time.
 Clear Combat and Final, then press E on Final’s eastern pad to extract.
-Victory and defeat allow restart. Rapier resolves flat player and
+Victory and defeat allow restart. Rapier resolves player and
 Crawler movement, projectile hits and melee visibility. Navigation remains planar.
-Traversal and generated floors are planned.
+Space jumps cost 10 Energy. Entry has a ramp, deck, stairs and a
+yellow-banded obstacle for optional 15 Energy vaults.
 
 The [collision audit and height revision](tickets/completed/BLACKSITE-AUDIT-001.md)
 are approved. Crawlers, walls and gates reach 1.20 units above the floor.
-The projectile center is at 0.90. Jump containment remains deferred.
+Player shots launch 0.90 units above the player’s feet.
 
-## Outstanding human review
+## Handoff
 
-The latest approved milestone is [PHYS-003](tickets/completed/BLACKSITE-PHYS-003.md),
-player and Crawler movement.
-The active ticket, [PHYS-004](tickets/in-progress/BLACKSITE-PHYS-004.md),
-is implemented and awaits human validation. All 173 tests and both
-production builds passed. Check shots against cover and locked doors,
-four-hit Crawler kills, melee evasion and wall obstruction.
-[010](tickets/in-progress/BLACKSITE-010.md) still needs separate review
-of enemy attacks and player health.
+Phase 1A.6 is complete. [PHYS-010](tickets/completed/BLACKSITE-PHYS-010.md)
+and [Enemy Attacks](tickets/completed/BLACKSITE-010.md) have human approval.
 
-## Next steps
+Latest approved ticket is [BLACKSITE-COMBAT-001 — Player Melee Attack](tickets/completed/BLACKSITE-COMBAT-001.md).
+Press F to strike toward the mouse without spending ammo or Energy.
+No active tickets or pending ticket reviews.
 
-After PHYS-004 approval, scope PHYS-005 for gravity, grounding and jumping.
-Recheck wall and gate containment before allowing vertical traversal.
-See the [roadmap](ROADMAP.md).
+Next recommended ticket is Phase 1B expedition regression and balance.
+Play three successful expeditions and one defeat, then review combat
+balance before Phase 2 procedural generation. See the [roadmap](ROADMAP.md).
 
-No technical blocker recorded. Moving targets are sampled once per tick.
-Vertical combat cases use synthetic poses. Vite flags the main game
-chunk at 1.91 MB gzipped. Check startup on target devices.
+No technical blocker recorded. Player shots sample enemies once per tick.
+Vite flags the main game chunk at 1.91 MB gzipped. Check startup on target devices.

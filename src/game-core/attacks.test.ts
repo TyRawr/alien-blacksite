@@ -1,3 +1,4 @@
+import { testCover, testMovement } from "../physics/test-movement";
 import { expect, test, vi } from "vitest";
 import { stepAttacks } from "./attacks";
 import { createEnemies, crawler } from "./enemies";
@@ -5,7 +6,7 @@ import { aimAt, createPlayer, damagePlayer, movePlayer } from "./player";
 import { createProjectiles } from "./projectiles";
 import { pursue } from "./pursuit";
 import { createNavigation } from "./navigation";
-import { testRoom, type Block } from "./room";
+import { testRoom } from "./room";
 
 const dt = 1 / 60;
 const wall = { x: 0.5, z: 0, width: 0.1, depth: 2, height: 1 };
@@ -15,10 +16,11 @@ function setup(definition = crawler, spawns = [{ x: 1, z: 0 }]) {
   const [enemy] = enemies.active;
   enemy.state = "Pursue";
   const hit = vi.fn(({ damage }: { damage: number }) => damagePlayer(player, damage));
-  function step(seconds = dt, solids: Block[] = []) {
-    stepAttacks(enemies.active, player, solids, seconds, hit);
+  const motion = testMovement();
+  function step(seconds = dt, cover = motion.castCover) {
+    stepAttacks(enemies.active, player, cover, seconds, hit);
   }
-  return { player, enemies, enemy, step, hit };
+  return { player, enemies, enemy, step, hit, motion };
 }
 
 test("range and clear sight are required to begin windup", () => {
@@ -27,19 +29,19 @@ test("range and clear sight are required to begin windup", () => {
   step();
   expect(enemy.state).toBe("Pursue");
   player.position.x = 0;
-  step(dt, [wall]);
+  step(dt, testCover([wall]));
   expect(enemy.state).toBe("Pursue");
   step();
   expect(enemy.state).toBe("AttackWindup");
 });
 
 test("approach stops during windup and each attempt waits for full recovery", () => {
-  const { player, enemy, enemies, step, hit } = setup();
+  const { player, enemy, enemies, step, hit, motion } = setup();
   const nav = createNavigation(testRoom, [], crawler.radius);
   enemy.position.x = 2;
   enemy.state = "Idle";
   function tick() {
-    pursue(enemies.active, player.position, dt, nav);
+    pursue(enemies.active, player.position, dt, nav, motion.moveEnemy);
     step();
   }
   for (let i = 0; i < 14; i++) tick();
@@ -64,7 +66,7 @@ test.each(["distance", "cover"])("rechecks %s before damage and recovers after m
   const { player, enemy, step, hit } = setup();
   step();
   if (reason === "distance") player.position.x = -2;
-  step(0.4, reason === "cover" ? [wall] : []);
+  step(0.4, reason === "cover" ? testCover([wall]) : undefined);
   expect(hit).not.toHaveBeenCalled();
   expect(enemy.state).toBe("AttackRecovery");
   player.position.x = -2;
@@ -113,7 +115,7 @@ test("zero health prevents damage, movement, aim and new shots", () => {
   expect(hit).not.toHaveBeenCalled();
   expect(player.health).toBe(0);
   const before = structuredClone(player);
-  movePlayer(player, { right: 1, up: 0 }, 1);
+  movePlayer(player, { right: 1, up: 0 }, 1, testMovement().movePlayer);
   aimAt(player, { x: 2, z: 0 });
   const shots = createProjectiles();
   shots.step(player, true, dt);

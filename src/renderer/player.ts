@@ -1,19 +1,22 @@
+import { CreateLines } from "@babylonjs/core/Meshes/Builders/linesBuilder";
+import type { Scene } from "@babylonjs/core/scene";
+import { halfArc, melee } from "../game-core/melee";
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
-import type { Player } from "../game-core/player";
+import { playerHeight, type Player } from "../game-core/player";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateCapsule } from "@babylonjs/core/Meshes/Builders/capsuleBuilder";
-import type { Point } from "../game-core/room";
+import type { ActorPosition, Point } from "../game-core/room";
 
 const flashlight = { range: 12, angle: Math.PI / 3, exponent: 16, intensity: 1.65 };
 
 export function createPlayerView(camera: ArcRotateCamera, player: Player, surfaces: readonly Mesh[]) {
   const scene = camera.getScene();
-  const mesh = CreateCapsule("player", { height: 1.8, radius: player.radius }, scene);
+  const mesh = CreateCapsule("player", { height: playerHeight, radius: player.radius }, scene);
   const material = new StandardMaterial("player", scene);
   material.diffuseColor = new Color3(0.1, 1, 0.83);
   material.emissiveColor = new Color3(0, 0.26, 0.2);
@@ -30,7 +33,7 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   beam.includedOnlyMeshes.push(...surfaces);
 
   function reset({ position, aim }: Player) {
-    mesh.position.set(position.x, 0.9, position.z);
+    mesh.position.set(position.x, playerHeight / 2 + (position.y ?? 0), position.z);
     camera.target.set(position.x, 0, position.z);
     face(aim);
   }
@@ -47,8 +50,9 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   yellow.disableLighting = true;
   arrow.material = yellow;
 
-  function update(previous: Point, current: Point, alpha: number, seconds: number) {
+  function update(previous: ActorPosition, current: ActorPosition, alpha: number, seconds: number) {
     mesh.position.x = previous.x + (current.x - previous.x) * alpha;
+    mesh.position.y = playerHeight / 2 + (previous.y ?? 0) * (1 - alpha) + (current.y ?? 0) * alpha;
     mesh.position.z = previous.z + (current.z - previous.z) * alpha;
     const follow = 1 - Math.exp(-10 * seconds);
     camera.target.x += (mesh.position.x - camera.target.x) * follow;
@@ -60,4 +64,24 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   }
 
   return { reset, update, face, beam, position: mesh.position };
+}
+
+export function createMeleeView(scene: Scene) {
+  const points = [Vector3.Zero()];
+  for (let i = 0; i <= 24; i++) {
+    const angle = halfArc * (i / 12 - 1);
+    points.push(new Vector3(Math.sin(angle) * melee.range, 0, Math.cos(angle) * melee.range));
+  }
+  points.push(Vector3.Zero());
+  const arc = CreateLines("melee", { points }, scene);
+  arc.color = new Color3(0.4, 1, 0.94);
+  arc.isPickable = false;
+  arc.setEnabled(false);
+  return (strike?: { position: ActorPosition; aim: Point }) => {
+    arc.setEnabled(!!strike);
+    if (!strike) return;
+    const { position, aim } = strike;
+    arc.position.set(position.x, (position.y ?? 0) + playerHeight / 2, position.z);
+    arc.rotation.y = Math.atan2(aim.x, aim.z);
+  };
 }

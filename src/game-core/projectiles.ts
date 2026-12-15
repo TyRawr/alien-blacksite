@@ -43,7 +43,7 @@ export interface Projectile {
 export function createProjectiles(
   weapon: Readonly<Weapon> = assaultRifle,
   cap = 64,
-  cover: Cover = [],
+  cover: Cover = () => undefined,
   enemies?: ReturnType<typeof createEnemies>,
 ) {
   const active = new Set<Projectile>();

@@ -14,6 +14,9 @@ export function createEnemyView(scene: Scene, beam?: SpotLight) {
   const windup = new StandardMaterial("crawler-windup", scene);
   windup.disableLighting = true;
   windup.emissiveColor = new Color3(1, 0.68, 0.02);
+  const charge = new StandardMaterial("crawler-charge", scene);
+  charge.disableLighting = true;
+  charge.emissiveColor = new Color3(0.8, 0.14, 1);
   const flash = new StandardMaterial("crawler-hit", scene);
   flash.disableLighting = true;
   flash.emissiveColor = Color3.White();
@@ -44,12 +47,13 @@ export function createEnemyView(scene: Scene, beam?: SpotLight) {
       view.remaining = enemy.health < view.health ? 0.065 : Math.max(0, view.remaining - seconds);
       view.health = enemy.health;
       const windingUp = enemy.state === "AttackWindup";
+      const warning = enemy.definition.projectile ? charge : windup;
       const progress = windingUp
         ? 1 - enemy.attackRemaining / Math.max(enemy.definition.windupSeconds, 1e-6)
         : 0;
       view.mesh.scaling.setAll(windingUp ? 1.2 + 0.4 * progress : 1);
       view.mesh.position.y = enemy.definition.height * view.mesh.scaling.y / 2;
-      view.mesh.material = view.remaining > 0 ? flash : windingUp ? windup : red;
+      view.mesh.material = view.remaining > 0 ? flash : windingUp ? warning : red;
     }
   };
 }

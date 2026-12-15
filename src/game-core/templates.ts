@@ -1,4 +1,4 @@
-import { crawler } from "./enemies";
+import { crawler, rangedCrawler } from "./enemies";
 import { combatTemplate, type RoomTemplate } from "./room";
 
 export const templates: readonly RoomTemplate[] = [
@@ -6,9 +6,16 @@ export const templates: readonly RoomTemplate[] = [
     id: "entry", width: 16, depth: 14, wallThickness: 0.4, wallHeight: 1.2,
     playerSpawn: { x: -6, z: -4 },
     enemySpawns: [],
+    surfaces: [
+      { kind: "ramp", x: 1, z: 4, width: 2, depth: 2.4, height: 0.75 },
+      { kind: "platform", x: 3.25, z: 4, width: 2.5, depth: 2.4, height: 0.75 },
+      { kind: "step", x: 4.8, z: 4, width: 0.6, depth: 2.4, height: 0.5 },
+      { kind: "step", x: 5.4, z: 4, width: 0.6, depth: 2.4, height: 0.25 },
+    ],
     obstacles: [
       { x: -2, z: 2, width: 2, depth: 5, height: 1.5 },
       { x: 2, z: -2, width: 4, depth: 2, height: 1.5 },
+      { x: -5.2, z: -1.9, width: 3, depth: 0.5, height: 1, vaultable: true },
     ],
     sockets: [{ facing: "east", x: 8, z: 0, width: 3, entry: { x: 6, z: 0 } }],
     lootSpawns: [{ x: -5, z: 4 }],
@@ -16,7 +23,10 @@ export const templates: readonly RoomTemplate[] = [
   {
     ...combatTemplate,
     enemySpawns: [...combatTemplate.enemySpawns, { x: -1, z: -7 }, { x: 7, z: 0 }, { x: -2, z: 0 }],
-    encounter: { id: "standard", delay: 2, waves: [3, 5].map(quantity => ({ archetype: crawler, quantity })) },
+    encounter: { id: "standard", delay: 2, waves: [
+      { archetype: crawler, first: rangedCrawler, quantity: 3 },
+      { archetype: crawler, quantity: 5 },
+    ] },
   },
   {
     id: "final", width: 24, depth: 22, wallThickness: 0.4, wallHeight: 1.2,

@@ -7,7 +7,7 @@ import { lockdownBlocks, type Block, type Point, type Room } from "./room";
 export interface EncounterDefinition {
   id: string;
   delay: number;
-  waves: readonly { archetype: Readonly<EnemyDefinition>; quantity: number }[];
+  waves: readonly { archetype: Readonly<EnemyDefinition>; first?: Readonly<EnemyDefinition>; quantity: number }[];
 }
 
 export function createWaves(
@@ -18,7 +18,7 @@ export function createWaves(
   const gates = lockdownBlocks(room);
   const slots = room.enemySpawns.filter(p =>
     Math.abs(p.x - room.origin.x) < room.width / 2 && Math.abs(p.z - room.origin.z) < room.depth / 2 &&
-    definition.waves.every(w => canOccupy(p, w.archetype.radius, navigation.solids)) &&
+    definition.waves.every(w => canOccupy(p, Math.max(w.archetype.radius, w.first?.radius ?? 0), navigation.solids)) &&
     navigation.route(room.playerSpawn, p).length);
   if (!slots.length || !definition.waves.length || definition.delay < 0 ||
       !Number.isFinite(definition.delay) ||
@@ -45,9 +45,10 @@ export function createWaves(
       phase = "Active";
       pending = definition.waves[wave++].quantity;
     }
-    const { archetype } = definition.waves[wave - 1];
+    const current = definition.waves[wave - 1];
     for (const slot of slots) {
       if (!pending) break;
+      const archetype = pending === current.quantity ? current.first ?? current.archetype : current.archetype;
       if (distance(slot, player.position) < player.radius + archetype.radius ||
           [...group].some(e => distance(slot, e.position) < e.definition.radius + archetype.radius)) continue;
       for (const enemy of enemies.spawnGroup([slot], archetype)) group.add(enemy);

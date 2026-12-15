@@ -1,3 +1,4 @@
+import { testMovement } from "../physics/test-movement";
 import { expect, test, vi } from "vitest";
 import { stepAttacks } from "./attacks";
 import { canOccupy, roomSolids } from "./collision";
@@ -15,10 +16,11 @@ test("a distant projectile alerts only its victim, who follows around cover", ()
   const enemies = createEnemies(testRoom.enemySpawns);
   const [other, target, neighbor] = enemies.active;
   const solids = roomSolids(testRoom);
+  const { moveEnemy, castCover } = testMovement(testRoom);
   const nav = createNavigation(testRoom, solids, crawler.radius);
-  const shots = createProjectiles(undefined, undefined, solids, enemies);
+  const shots = createProjectiles(undefined, undefined, castCover, enemies);
   expect(distance(player.position, target.position)).toBeGreaterThan(crawler.detectionRadius);
-  pursue(enemies.active, player.position, dt, nav);
+  pursue(enemies.active, player.position, dt, nav, moveEnemy);
   expect(target.state).toBe("Idle");
 
   aimAt(player, target.position);
@@ -30,7 +32,7 @@ test("a distant projectile alerts only its victim, who follows around cover", ()
 
   player.position.x = 9;
   const before = distance(player.position, target.position);
-  for (let i = 0; i < 30; i++) pursue(enemies.active, player.position, dt, nav);
+  for (let i = 0; i < 30; i++) pursue(enemies.active, player.position, dt, nav, moveEnemy);
   expect(distance(player.position, target.position)).toBeLessThan(before);
   expect(distance(player.position, target.position)).toBeGreaterThan(crawler.detectionRadius);
 
@@ -38,8 +40,8 @@ test("a distant projectile alerts only its victim, who follows around cover", ()
   expect(nav.clear(target.position, player.position)).toBe(false);
   const hit = vi.fn();
   for (let i = 0; i < 360 && target.state !== "AttackRecovery"; i++) {
-    pursue(enemies.active, player.position, dt, nav);
-    stepAttacks(enemies.active, player, solids, dt, hit);
+    pursue(enemies.active, player.position, dt, nav, moveEnemy);
+    stepAttacks(enemies.active, player, castCover, dt, hit);
     expect(canOccupy(target.position, crawler.radius, solids)).toBe(true);
   }
   expect(hit).toHaveBeenCalledWith({ enemyId: target.id, damage: crawler.attackDamage });
@@ -74,8 +76,9 @@ test("repeated player hits preserve windup and recovery deadlines", () => {
   const [enemy] = enemies.active;
   const player = createPlayer({ x: 0, z: 0 });
   const hit = vi.fn();
+  const { castCover } = testMovement();
   enemies.damage(enemy, 1, "player");
-  stepAttacks(enemies.active, player, [], dt, hit);
+  stepAttacks(enemies.active, player, castCover, dt, hit);
   for (const [state, duration] of [
     ["AttackWindup", crawler.windupSeconds],
     ["AttackRecovery", crawler.recoverySeconds],
@@ -85,7 +88,7 @@ test("repeated player hits preserve windup and recovery deadlines", () => {
       enemies.damage(enemy, 1, "player");
       expect(enemy.state).toBe(state);
       expect(enemy.attackRemaining).toBe(remaining);
-      stepAttacks(enemies.active, player, [], duration / 2, hit);
+      stepAttacks(enemies.active, player, castCover, duration / 2, hit);
     }
   }
   expect(hit).toHaveBeenCalledTimes(1);

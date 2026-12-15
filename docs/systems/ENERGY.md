@@ -64,3 +64,10 @@ Test 10 versus just under 10, blocked and diagonal movement, short taps,
 both Shift keys, depletion, recovery, focus changes, crossings, pickups
 and restart. Compare equal active tick counts at different render rates.
 Browser checks belong to tickets 014, 015 and 017–020.
+
+## Jumping and vaulting
+
+A grounded Space press spends 10 Energy for a jump or 15 for a valid
+vault before sprint evaluation and
+starts the usual regeneration delay. Insufficient Energy or an airborne
+press costs nothing. Vertical motion alone and controlled vault movement never count as sprinting.

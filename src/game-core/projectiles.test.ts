@@ -1,3 +1,4 @@
+import { testCover, testMovement } from "../physics/test-movement";
 import { expect, test } from "vitest";
 import { aimAt, createPlayer, createSimulation } from "./player";
 import { assaultRifle, createProjectiles } from "./projectiles";
@@ -26,7 +27,7 @@ test("shots copy aim and spawn ahead, then move and expire independently", () =>
 test.each([30, 60, 144])("moving fire at %i fps respects cooldown, speed and release", fps => {
   const player = createPlayer({ x: 0, z: 0 });
   aimAt(player, { x: 1, z: 0 });
-  const simulation = createSimulation(player);
+  const simulation = createSimulation(player, testMovement());
   const shots = createProjectiles();
   const movement = { up: 1, right: 1 };
   let ticks = 0;
@@ -64,7 +65,7 @@ test("only successful shots consume rounds, including immediate impacts", () => 
   shots.step(player, true, 0.2);
   expect(shots.ammo.magazine).toBe(29);
   const wall = { x: 0, z: 0.5, width: 2, depth: 0.1, height: 1 };
-  const blocked = createProjectiles(assaultRifle, 1, [wall]);
+  const blocked = createProjectiles(assaultRifle, 1, testCover([wall]));
   blocked.step(player, true, dt);
   expect(blocked.active.size).toBe(0);
   expect(blocked.ammo.magazine).toBe(29);

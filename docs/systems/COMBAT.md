@@ -25,15 +25,15 @@ See [project status](../PROJECT_STATUS.md) for current implementation.
 ## Phase 1A.6
 
 [Rapier combat queries](PHYSICS.md#live-combat-queries) resolve horizontal
-shots and melee reach. [Traversal](TRAVERSAL.md) remains planned.
+shots and melee reach. [Traversal](TRAVERSAL.md) changes actual player height.
 
 ## Current combat behavior
 
 Movement is available independently of combat. The player starts at
 the room spawn and moves at 5 world units per second by default.
 `createPlayer` accepts a custom speed. Mouse aiming is independent of WASD.
-The initial direction is screen up. Aim targets the floor even over
-raised geometry. Targets closer than 0.01 world units, non-finite inputs
+The initial direction is screen up. Aim uses the last grounded
+height. Targets closer than 0.01 world units, non-finite inputs
 and missing pointers preserve the last valid direction. Leaving the
 canvas or losing focus clears the pointer.
 
@@ -112,6 +112,14 @@ Both spawn and travel impacts attribute damage to the player. The
 enemy damage handler resolves death first, then alerts a surviving
 idle victim. Hitting an attacking Crawler without killing it preserves
 its windup or recovery deadline. Range and sight checks still apply.
+
+### Enemy projectile prototype
+
+The first Crawler in Combat wave one charges violet and fires a pink
+shot. A hit costs 10 HP. A jump avoids it only while the player capsule
+clears its trajectory. Shots expire on first contact or after two seconds.
+Enemy shots count toward damage taken and leave player firing statistics
+unchanged. See [Enemy AI](ENEMY_AI.md) for timing.
 
 ### Player damage
 
@@ -220,3 +228,42 @@ Each collected item counts once even for a partial gain.
 
 Restart Expedition resets the entire run in the existing scene.
 There are no persistent rewards.
+
+## Player melee
+
+BLACKSITE-COMBAT-001 has human approval. Melee provides a
+fallback when ammunition runs out and pushes nearby groups back.
+
+| Configurable parameter | Initial value |
+| --- | --- |
+| Input | F |
+| Damage per target | 35 |
+| Range | 1.5 world units |
+| Horizontal arc | 90° centered on current mouse aim |
+| Windup | 0.15 s (9 ticks at 60 Hz) |
+| Recovery | 0.45 s (27 ticks at 60 Hz) |
+| Knockback | 0.75 world units away from the player |
+| Energy and ammunition costs | 0 each |
+
+A fresh press while ready starts windup on the shared simulation clock.
+Ignore repeats and presses during windup or recovery. Movement, sprint,
+jumping and reload progress continue. Neither resource gates melee.
+
+Melee takes priority over new fire requests through recovery. Existing
+projectiles continue normally. If a player projectile deals damage on
+the strike tick, resolve the strike on the next tick without player
+firearm damage. Start recovery when the strike resolves, even on a miss.
+
+At impact, use the player's current position, height and mouse aim.
+Overlap nearby enemy hurtboxes using Rapier 3D. Require vertical overlap
+with the player's body, horizontal reach within the sector and an
+unobstructed path to the target within that sector. Reach includes
+hurtbox edges. Test a ray at the midpoint of the shared vertical span
+toward the enemy center, clamped to the nearest arc boundary. Apply existing combat
+damage once per eligible enemy, preserving aggression. Sweep surviving
+targets away using collision-constrained movement that stops at walls,
+obstacles and locked doors.
+
+Clear pending input on focus loss without shortening recovery. Death
+cancels pending strikes. Restart clears attack state and effects. The HUD lists F. A Babylon.js outline shows the full strike sector for
+0.15 seconds, including portions where cover blocks damage.

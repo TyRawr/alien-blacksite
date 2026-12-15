@@ -8,7 +8,7 @@ import { createFacility } from "./game-core/facility";
 import { bindMovement, bindPointer } from "./input";
 import { projectPointer } from "./renderer/aim";
 import { createEnemyView } from "./renderer/enemies";
-import { createPlayerView } from "./renderer/player";
+import { createMeleeView, createPlayerView } from "./renderer/player";
 import { createProjectileView } from "./renderer/projectiles";
 import { createScene } from "./renderer/scene";
 
@@ -28,9 +28,11 @@ const movement = bindMovement(window, encounter.setSprint, () => {
 });
 const pointer = bindPointer(canvas);
 const view = createPlayerView(camera, encounter.player, flashlightSurfaces);
+const updateMelee = createMeleeView(scene);
 const updateEnemies = createEnemyView(scene, view.beam);
 const updatePickups = createPickupView(scene);
 const updateShots = createProjectileView(scene);
+const updateEnemyShots = createProjectileView(scene, true);
 
 let skipDelta = false;
 let focused = document.hasFocus();
@@ -87,19 +89,27 @@ engine.runRenderLoop(() => {
     const rect = canvas.getBoundingClientRect();
     const cursor = pointer.read();
     const player = encounter.player;
-    // Sample the latest pointer before any firing ticks, including the first click.
-    aimAt(player, projectPointer(camera, rect, cursor), view.position);
-    const alpha = encounter.advance(seconds, movement.input, pointer.consumeFire, movement.consumeReload);
+    const updateAim = () => {
+      aimAt(player, projectPointer(camera, rect, cursor, player.lastGroundedY), view.position);
+    };
+    const alpha = encounter.advance(seconds, movement.input, () => {
+      // Each firing tick sees its own support height, including a landing mid-frame.
+      const fire = pointer.consumeFire();
+      if (fire || encounter.windingUp) updateAim();
+      return fire;
+    }, movement.consumeReload, movement.consumeJump, movement.consumeMelee);
     view.update(encounter.previous, player.position, alpha, seconds);
-    aimAt(player, projectPointer(camera, rect, cursor), view.position);
+    updateAim();
     view.face(player.aim);
     updateShots(encounter.shots, alpha);
+    updateEnemyShots(encounter.enemyShots, alpha);
     updateBarriers(encounter.barriers);
     updateExtraction(encounter.extraction?.unlocked);
     updatePickups(encounter.pickups);
     updateEnemies(encounter.enemies, seconds, alpha);
     updateHud(encounter);
   }
+  updateMelee(encounter.meleeArc);
   scene.render();
 });
 window.addEventListener("resize", () => engine.resize());

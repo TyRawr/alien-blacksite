@@ -1,8 +1,18 @@
-import { canOccupy, circleEntry, firstHit } from "./collision";
+import { canOccupy, segmentBlocked } from "./collision";
 import type { Block, Point, Room } from "./room";
 
 const spacing = 0.5;
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+
+function touchesCorner(a: Point, b: Point, corner: Point, radius: number) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const x = corner.x - a.x;
+  const z = corner.z - a.z;
+  const lengthSquared = dx * dx + dz * dz;
+  const t = lengthSquared ? Math.max(0, Math.min(1, (x * dx + z * dz) / lengthSquared)) : 0;
+  return (x - t * dx) ** 2 + (z - t * dz) ** 2 <= radius * radius;
+}
 
 export function createClearanceCheck(solids: readonly Block[], radius: number) {
   // Sweeping a circle against a rectangle gives two strips and rounded corners.
@@ -15,8 +25,8 @@ export function createClearanceCheck(solids: readonly Block[], radius: number) {
     x: b.x + i * b.width / 2, z: b.z + j * b.depth / 2,
   }))));
   function clear(a: Point, b: Point) {
-    return !firstHit(a, b, strips) &&
-      corners.every(c => circleEntry(a, b, c, clearance) === undefined);
+    return !segmentBlocked(a, b, strips) &&
+      corners.every(c => !touchesCorner(a, b, c, clearance));
   }
 
   return clear;

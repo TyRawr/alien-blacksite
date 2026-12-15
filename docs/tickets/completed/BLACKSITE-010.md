@@ -2,7 +2,7 @@
 
 ## Status
 
-Awaiting Human Validation
+Complete
 
 ## Objective
 
@@ -130,3 +130,7 @@ chunk size warning. No lint script is configured.
 
 Browser review is pending. Reload is the temporary reset. Formal player
 death and restart are deferred to BLACKSITE-011 after approval.
+
+## Approval
+
+Human validation approved on 2026-12-15. This closes the earlier pending review.

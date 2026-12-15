@@ -9,7 +9,7 @@ import { projectPointer } from "./aim";
 import { createPlayerView } from "./player";
 import { createScene } from "./scene";
 
-test("floor rays and the indicator track the cursor through camera motion and resize", () => {
+test.for([0, 0.25, 0.75])("rays and aim track the cursor at Y=%s through camera motion and resize", planeY => {
   const engine = new NullEngine();
   try {
     const { camera, scene, flashlightSurfaces } = createScene(engine);
@@ -25,15 +25,15 @@ test("floor rays and the indicator track the cursor through camera motion and re
       const rect = { left: 30, top: 20, width, height };
       expect(projectPointer(camera, rect, { clientX: 29, clientY: 40 })).toBeUndefined();
       for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]]) {
-        view.update(testRoom.playerSpawn, { x: 1, z: 2 }, 0.75, 1 / 60);
+        view.update({ ...testRoom.playerSpawn, y: planeY }, { x: 1, z: 2, y: planeY }, 0.75, 1 / 60);
         const target = projectPointer(camera, rect, {
           clientX: rect.left + width * u, clientY: rect.top + height * v,
-        })!;
+        }, planeY)!;
         aimAt(player, target, view.position);
         view.face(player.aim);
         scene.render();
         const projected = Vector3.TransformCoordinates(
-          new Vector3(target.x, 0, target.z), scene.getTransformMatrix(),
+          new Vector3(target.x, planeY, target.z), scene.getTransformMatrix(),
         );
         expect(projected.x).toBeCloseTo(2 * u - 1, 4);
         expect(projected.y).toBeCloseTo(1 - 2 * v, 4);
@@ -65,7 +65,7 @@ test("one flashlight follows the displayed pose across rooms and resets without 
     expect(beam.isEnabled()).toBe(true);
     expect(beam.intensity).toBeGreaterThan(0);
     for (const mesh of scene.meshes) {
-      const surface = /^(ground$|wall-|obstacle-)/.test(mesh.name);
+      const surface = /^(ground$|wall-|obstacle-|platform-|step-|ramp$)/.test(mesh.name);
       expect(mesh.lightSources.includes(beam), mesh.name).toBe(surface);
     }
 

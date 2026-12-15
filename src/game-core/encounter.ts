@@ -1,4 +1,6 @@
+import { createMelee } from "./melee";
 import { createMovement } from "../physics/movement";
+import { createEnemyShots } from "./enemy-shots";
 import { createLoot } from "./loot";
 import { stepAttacks } from "./attacks";
 import { roomSolids } from "./collision";
@@ -56,8 +58,10 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     }
     visit(room);
     const shots = createProjectiles(undefined, undefined, motion.castCover, enemies);
-    const simulation = createSimulation(player, solids, motion);
-    return { current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, simulation, sprint: simulation.sprint };
+    const enemyShots = createEnemyShots(motion.castCover);
+    const simulation = createSimulation(player, motion);
+    const melee = createMelee(enemies, motion.castCover, motion.moveEnemy);
+    return { melee, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, sprint: simulation.sprint };
   }
 
   let world = initialState();
@@ -73,10 +77,10 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
 
   function advance(
     seconds: number, movement: Movement, consumeFire: () => boolean,
-    consumeReload?: () => boolean,
+    consumeReload?: () => boolean, consumeJump?: () => boolean, consumeMelee?: () => boolean,
   ) {
     if (state !== "Playing") return 1;
-    const { player, enemies, shots, simulation, sprint } = world;
+    const { player, enemies, shots, enemyShots, simulation, sprint } = world;
     const alpha = simulation.advance(seconds, movement, (dt, sprinted) => {
       world.stats.elapsed += dt;
       if (sprinted) world.stats.sprintDuration += dt;
@@ -98,14 +102,18 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       waves?.step(player, simulation.previous, dt);
       if (waves) motion.setLocked(next, !!waves.barriers);
       pursue(local, player.position, dt, navigation.get(next)!, motion.moveEnemy);
-      shots.step(player, consumeFire(), dt, consumeReload?.());
+      const busy = world.melee.beginTick(consumeMelee?.() ?? false);
+      const hits = shots.stats.hits;
+      shots.step(player, consumeFire() && !busy, dt, consumeReload?.());
+      world.melee.resolve(player, shots.stats.hits !== hits);
       waves?.afterDamage();
       if (waves) motion.setLocked(next, !!waves.barriers);
       const before = player.health;
-      stepAttacks(local, player, motion.castCover, dt, hit => damagePlayer(player, hit.damage));
+      enemyShots.step(player, simulation.previous, dt);
+      stepAttacks(local, player, motion.castCover, dt, hit => damagePlayer(player, hit.damage), enemyShots.launch);
       world.stats.damageTaken += before - player.health;
       world.loot.step(dt, player, shots, sprint.energy, world.solids);
-    });
+    }, consumeJump);
     if (player.health === 0) {
       sprint.setHeld(false);
       shots.cancelReload();
@@ -145,8 +153,11 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get player() { return world.player; },
     get previous() { return world.simulation.previous; },
     get enemies() { return world.enemies.active; },
+    get meleeArc() { return state === "Playing" ? world.melee.arc : undefined; },
+    get windingUp() { return state === "Playing" && world.melee.windingUp; },
     get weapon() { return world.shots.weapon; },
     get ammo() { return world.shots.ammo; },
+    get enemyShots() { return world.enemyShots.active; },
     get shots() { return world.shots.active; },
     advance,
     dispose: motion.dispose,

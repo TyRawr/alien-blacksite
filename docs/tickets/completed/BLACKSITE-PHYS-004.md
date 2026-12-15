@@ -2,7 +2,7 @@
 
 ## Status
 
-Awaiting Human Validation
+Complete
 
 ## Scope and acceptance
 
@@ -29,3 +29,5 @@ poses until traversal exists.
 Run `npm run dev`. Check close cover and locked doors stop shots,
 four hits defeat a Crawler, and dodging during gold windup avoids damage.
 Confirm melee cannot reach through walls. After approval, scope PHYS-005.
+
+Human validation approved by the user on 2026-12-15. PHYS-005 authorized.

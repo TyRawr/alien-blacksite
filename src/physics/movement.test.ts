@@ -69,3 +69,115 @@ test.for([[8, 0], [28, -4]])("diagonal crossings at %i,%i stay open only for the
   expect(left.position.x).toBeCloseTo(x - 0.8);
   expect(right.position.x).toBeCloseTo(x + 0.8);
 });
+
+const idle = { right: 0, up: 0 };
+const jump = () => true;
+
+test("jump rises once, lifts shots, lands and resets", ({ onTestFinished }) => {
+  const [entry] = createFacility();
+  const game = createEncounter(entry, () => {});
+  onTestFinished(game.dispose);
+  game.advance(0.5, idle, noFire, undefined, jump);
+  expect(game.player.position.y).toBeCloseTo(1.23, 1);
+  expect(game.player.grounded).toBe(false);
+  expect(game.energy.current).toBe(90);
+  game.advance(tickSeconds, idle, () => true);
+  expect([...game.shots][0].height).toBeCloseTo(game.player.position.y! + 0.9);
+  game.advance(0.6, idle, noFire);
+  expect(game.player.grounded).toBe(true);
+  expect(game.player.position.y).toBe(0);
+  expect(game.player.verticalSpeed).toBe(0);
+  game.advance(tickSeconds, idle, noFire, undefined, jump);
+  expect(game.energy.current).toBe(80);
+  game.reset();
+  expect(game.player.grounded).toBe(true);
+  expect(game.player.verticalSpeed).toBe(0);
+  expect(game.energy.current).toBe(100);
+});
+
+test("low Energy rejects jumping and sprint cannot boost jump height", ({ onTestFinished }) => {
+  const [entry] = createFacility();
+  const game = createEncounter(entry, () => {});
+  onTestFinished(game.dispose);
+  game.energy.current = 9;
+  game.advance(tickSeconds, idle, noFire, undefined, jump);
+  expect(game.player.grounded).toBe(true);
+  expect(game.energy.current).toBeGreaterThanOrEqual(9);
+  game.energy.current = 100;
+  game.setSprint(true);
+  const start = game.player.position.x;
+  game.advance(0.5, east, noFire, undefined, jump);
+  expect(game.player.position.x).toBeCloseTo(start + 4);
+  expect(game.player.position.y).toBeCloseTo(1.23, 1);
+  expect(game.energy.current).toBeCloseTo(80);
+});
+
+test("airborne movement cannot cross outer walls or locked gates", ({ onTestFinished }) => {
+  const [entry, combat, final] = createFacility();
+  const game = createEncounter(entry, () => {}, [combat, final]);
+  onTestFinished(game.dispose);
+  for (const x of [-7, 9]) {
+    game.player.position = { x, z: 0 };
+    game.advance(tickSeconds, idle, noFire);
+    if (x > 0) expect(game.barriers).toHaveLength(2);
+    game.advance(0.5, west, noFire, undefined, jump);
+    expect(game.player.position.y).toBeGreaterThan(1.2);
+    game.advance(0.6, west, noFire);
+    expect(game.player.position.x).toBeCloseTo(x < 0 ? -7.15 : 8.85);
+    expect(game.player.grounded).toBe(true);
+  }
+});
+
+test("a low ceiling stops ascent before the player falls back", ({ onTestFinished }) => {
+  const [entry] = createFacility();
+  const game = createEncounter(entry, () => {});
+  const step = vi.spyOn(RAPIER.World.prototype, "step");
+  onTestFinished(() => { step.mockRestore(); game.dispose(); });
+  game.advance(tickSeconds, idle, noFire);
+  const { x, z } = game.player.position;
+  const world = step.mock.contexts[0] as RAPIER.World;
+  world.createCollider(
+    RAPIER.ColliderDesc.cuboid(2, 0.1, 2).setTranslation(x, 2.3, z),
+  );
+  game.advance(6 * tickSeconds, idle, noFire, undefined, jump);
+  expect(game.player.position.y).toBeCloseTo(0.4, 1);
+  expect(game.player.verticalSpeed).toBe(0);
+  expect(game.player.grounded).toBe(false);
+  game.advance(0.4, idle, noFire);
+  expect(game.player.grounded).toBe(true);
+});
+
+test("landing on an open floor seam stays grounded across ticks", ({ onTestFinished }) => {
+  const [entry, combat] = createFacility();
+  const motion = createMovement([entry, combat]);
+  onTestFinished(motion.dispose);
+  const position = { x: 8, y: 0.05, z: 0 };
+  for (let i = 0; i < 10; i++) {
+    motion.step();
+    expect(motion.moveVertical(position, 0.45, -0.08).grounded).toBe(true);
+    expect(position.y).toBe(0);
+  }
+});
+
+test("jumping against a wall or locked gate follows the free jump on every tick", ({ onTestFinished }) => {
+  const [entry, combat, final] = createFacility();
+  const games = [-5, -7, 9].map(x => {
+    const game = createEncounter(entry, () => {}, [combat, final]);
+    onTestFinished(game.dispose);
+    game.player.position = { x, z: 0 };
+    game.advance(0.1, x === -5 ? idle : west, noFire);
+    return game;
+  });
+  const [open, wall, gate] = games;
+  expect(gate.barriers).toHaveLength(2);
+  for (let tick = 0; tick < 65; tick++) {
+    for (const game of games) {
+      game.advance(tickSeconds, game === open ? idle : west, noFire, undefined, tick === 0 ? jump : undefined);
+    }
+    for (const game of [wall, gate]) {
+      expect(game.player.position.y, `tick ${tick} at x=${game.player.position.x}`)
+        .toBeCloseTo(open.player.position.y!, 4);
+      expect(game.player.grounded).toBe(open.player.grounded);
+    }
+  }
+});

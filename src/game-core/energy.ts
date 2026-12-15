@@ -47,5 +47,18 @@ export function createSprint(config = sprintConfig) {
     return false;
   }
 
-  return { energy, setHeld, step, get multiplier() { return requested() ? config.multiplier : 1; } };
+  function spendTraversal(cost: number) {
+    if (energy.current + 1e-10 < cost) return false;
+    if (cost > 0) {
+      energy.current = Math.max(0, energy.current - cost);
+      energy.delay = config.regenDelay;
+      if (energy.active && energy.current <= 1e-10) {
+        energy.exhausted = true;
+        stop();
+      }
+    }
+    return true;
+  }
+
+  return { spendTraversal, energy, setHeld, step, get multiplier() { return requested() ? config.multiplier : 1; } };
 }

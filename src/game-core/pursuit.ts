@@ -1,4 +1,3 @@
-import { slideCircle } from "./collision";
 import type { Enemy } from "./enemies";
 import { distance, type createNavigation } from "./navigation";
 import type { Point } from "./room";
@@ -6,7 +5,7 @@ import type { Point } from "./room";
 export function pursue(
   active: ReadonlySet<Enemy>, player: Point, seconds: number,
   nav: ReturnType<typeof createNavigation>,
-  moveEnemy?: (enemy: Enemy, delta: Point) => void,
+  moveEnemy: (enemy: Enemy, delta: Point) => void,
 ) {
   if (seconds <= 0) return;
   for (const enemy of active) {
@@ -51,7 +50,6 @@ export function pursue(
     if (budget <= 0) continue;
     const scale = budget / Math.max(budget, Math.hypot(x, z));
     const delta = { x: x * scale, z: z * scale };
-    if (moveEnemy) moveEnemy(enemy, delta);
-    else slideCircle(position, delta, config.radius, nav.solids);
+    moveEnemy(enemy, delta);
   }
 }

@@ -1,8 +1,10 @@
+import { testCover, testMovement } from "../physics/test-movement";
 import { expect, test } from "vitest";
-import { canOccupy, firstHit, roomSolids, slideCircle } from "./collision";
+import { canOccupy, roomSolids, segmentBlocked } from "./collision";
 import { aimAt, createPlayer, createSimulation } from "./player";
 import { assaultRifle, createProjectiles } from "./projectiles";
-import { perimeter, testRoom } from "./room";
+import { projectileHit } from "../physics/hits";
+import { testRoom } from "./room";
 
 const solids = roomSolids(testRoom);
 const radius = createPlayer(testRoom.playerSpawn).radius;
@@ -16,7 +18,7 @@ test("all spawns have clearance for the full collider", () => {
 
 test.each([30, 60, 144])("room corners stay solid at %i FPS", fps => {
   const player = createPlayer(testRoom.playerSpawn);
-  const simulation = createSimulation(player, solids);
+  const simulation = createSimulation(player, testMovement(testRoom));
   for (let i = 0; i < fps * 2; i++) simulation.advance(1 / fps, { right: 0, up: -1 });
   expect(player.position.x).toBeCloseTo(9.15);
   expect(player.position.z).toBeCloseTo(-9.15);
@@ -27,49 +29,60 @@ test.each([30, 60, 144])("room corners stay solid at %i FPS", fps => {
 });
 
 test("all four perimeter faces stop large movements", () => {
+  const motion = testMovement();
   for (const axis of ["x", "z"] as const) {
     for (const sign of [-1, 1]) {
       const p = { x: 0, z: 0 };
       const delta = { x: 0, z: 0 };
       delta[axis] = sign * 50;
-      slideCircle(p, delta, 0.5, perimeter(testRoom));
+      motion.movePlayer(p, delta, 0.5);
       expect(p[axis]).toBeCloseTo(sign * 9.1);
     }
   }
 });
 
-test("circle follows the rounded clearance at obstacle corners and can back out", () => {
+test("a capsule clears a rounded corner and can back out", () => {
+  const motion = testMovement({ ...testRoom, obstacles: [thin] });
   const p = { x: 0, z: 1.3 };
-  slideCircle(p, { x: 4, z: 0 }, 0.5, [thin]);
+  motion.movePlayer(p, { x: 1.60, z: 0 }, 0.5);
   expect(p.x).toBeCloseTo(1.99 - 0.4);
   expect(canOccupy(p, 0.5, [thin])).toBe(true);
   expect(canOccupy({ ...p, x: p.x + 0.01 }, 0.5, [thin])).toBe(false);
-  slideCircle(p, { x: -1, z: 0 }, 0.5, [thin]);
+  motion.movePlayer(p, { x: -1, z: 0 }, 0.5);
   expect(p.x).toBeCloseTo(0.59);
 });
 
 test("a thin obstacle stops entry but permits sliding", () => {
+  const motion = testMovement({ ...testRoom, obstacles: [thin] });
   const p = { x: 0, z: 0 };
-  slideCircle(p, { x: 10, z: -0.7 }, radius, [thin]);
+  motion.movePlayer(p, { x: 10, z: -0.7 }, radius);
   expect(p.x).toBeCloseTo(1.99 - radius);
   expect(p.z).toBeCloseTo(-0.7);
 });
 
-test("nearest segment hit wins regardless of order or direction", () => {
+test("Rapier resolves the nearest obstacle from either direction", () => {
   const far = { ...thin, x: 6 };
   const a = { x: 0, z: 0 };
-  const b = { x: 10, z: 0 };
-  expect(firstHit(a, b, [far, thin])?.block).toBe(thin);
-  expect(firstHit(b, a, [thin, far])?.block).toBe(far);
-  expect(firstHit(a, { x: 0, z: 5 }, [thin])).toBeUndefined();
-  expect(firstHit(a, { x: 1, z: 0 }, [thin])).toBeUndefined();
-  expect(firstHit(thin, thin, [thin])?.fraction).toBe(0);
+  const b = { x: 8, z: 0 };
+  for (const obstacles of [[far, thin], [thin, far]]) {
+    const { castCover } = testMovement({ ...testRoom, obstacles });
+    expect(projectileHit(a, b, 0.9, castCover, [])?.point.x).toBeCloseTo(1.99);
+    expect(projectileHit(b, a, 0.9, castCover, [])?.point.x).toBeCloseTo(6.01);
+  }
+});
+
+test("planar visibility handles parallel, short and stationary segments", () => {
+  const a = { x: 0, z: 0 };
+  expect(segmentBlocked(a, { x: 0, z: 5 }, [thin])).toBe(false);
+  expect(segmentBlocked(a, { x: 1, z: 0 }, [thin])).toBe(false);
+  expect(segmentBlocked(thin, thin, [thin])).toBe(true);
+  expect(segmentBlocked(a, { x: 4, z: 0 }, [thin])).toBe(true);
 });
 
 test("fast shots stop at first contact and cannot spawn across a wall", () => {
   const player = createPlayer({ x: 0, z: 0 });
   aimAt(player, thin);
-  const shots = createProjectiles({ ...assaultRifle, speed: 1200 }, 64, [thin]);
+  const shots = createProjectiles({ ...assaultRifle, speed: 1200 }, 64, testCover([thin]));
   shots.step(player, true, 1 / 60);
   const [shot] = shots.active;
   shots.step(player, false, 1 / 60);

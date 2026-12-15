@@ -2,9 +2,19 @@
 
 ## Status
 
-Planned.
+[PHYS-005](../tickets/completed/BLACKSITE-PHYS-005.md) implements jumping
+and is approved. Space uses one press per
+jump. Airborne presses are discarded. The player retains full air control,
+with camera follow on XZ and the pointer plane at the last grounded height. The simulation uses the
+proposed gravity, launch speed and cost below in `jumpConfig`. The 60 Hz
+step yields about 1.23 units of rise.
 
-Requires validated 3D physics integration.
+[PHYS-006](../tickets/completed/BLACKSITE-PHYS-006.md) adds optional
+traversal in Entry. A ramp rising along +X and two stair treads serve a
+0.75-unit platform. Each riser is 0.25 units. Grounded autostep allows
+up to 0.30 units. Walking off a high side starts a fall. Template checks
+reserve headroom for the player and a full jump within four units and
+require ground routes around the surfaces.
 
 ## Objective
 
@@ -40,8 +50,8 @@ Space:
 Mouse:
 - Existing horizontal aiming.
 
-The exact interaction priority between jumping and
-vaulting requires playtesting.
+Moving toward eligible cover gives vaulting priority. Test this choice
+during play.
 
 ## Initial Balance Proposal
 
@@ -113,6 +123,18 @@ expedition objectives until the mechanic is validated.
 
 ## Vaulting
 
+[PHYS-007](../tickets/completed/BLACKSITE-PHYS-007.md) adds the yellow-banded
+barrier in Entry. From level ground, move toward its broad face within
+0.5 units of capsule clearance and press Space. The route crosses straight
+over the face in 27 ticks. Steering and sprint resume after landing.
+Aim and fire remain active. Stationary Space or an ineligible path gives
+an ordinary jump. A valid vault requires 15 Energy and never falls back
+to a cheaper jump when Energy is low.
+
+Only marked static cover above step height, up to 1.2 units high and
+1 unit thick, qualifies. Both ends must be on the base floor. The
+simulation uses the proposed cost and duration in `vaultConfig`.
+
 Vaulting is a controlled traversal action.
 
 Use physics queries to validate:
@@ -143,8 +165,8 @@ Reuse the existing Energy resource.
 
 Do not introduce a separate stamina resource.
 
-Energy can eventually govern sprinting, jumping,
-vaulting, dodging, and other physical abilities.
+Energy governs sprinting, jumping
+and vaulting.
 
 Jump and vault costs require gameplay balancing.
 

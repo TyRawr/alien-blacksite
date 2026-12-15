@@ -182,3 +182,43 @@ test("wall fixtures and floor pools match previews after translation and repeate
     engine.dispose();
   }
 });
+
+test("translated Entry displays the sloped ramp, deck and individual treads", () => {
+  const engine = new NullEngine();
+  try {
+    const room = instantiateRoom(createFacility("entry")[0], { x: 20, z: -10 });
+    const { scene } = createScene(engine, room);
+    scene.render();
+    const ramp = scene.getMeshByName("ramp")!;
+    const points = ramp.getVerticesData("position")!;
+    expect(ramp.position.asArray()).toEqual([21, 0, -6]);
+    for (let i = 0; i < points.length; i += 3) {
+      if (points[i] < 0) expect(points[i + 1]).toBe(0);
+    }
+    for (const [name, height] of [["ramp", 0.75], ["platform-0", 0.75],
+      ["step-0", 0.5], ["step-1", 0.25]] as const) {
+      const bounds = scene.getMeshByName(name)!.getBoundingInfo().boundingBox;
+      expect(bounds.maximumWorld.y).toBeCloseTo(height);
+      expect(bounds.centerWorld.z).toBeCloseTo(-6);
+    }
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("Entry marks the vaultable obstacle with two bands", () => {
+  const engine = new NullEngine();
+  try {
+    const [entry] = createFacility();
+    const { scene } = createScene(engine, entry);
+    const rail = entry.obstacles.find(block => block.vaultable)!;
+    const bands = scene.meshes.filter(mesh => mesh.name === "vault-band");
+    expect(bands).toHaveLength(2);
+    for (const band of bands) {
+      expect(band.position.z).toBeCloseTo(rail.z);
+      expect(Math.abs(band.position.x - rail.x)).toBeLessThan(rail.width / 2);
+    }
+  } finally {
+    engine.dispose();
+  }
+});

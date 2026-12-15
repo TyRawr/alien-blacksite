@@ -1,6 +1,6 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import { roomSolids } from "../game-core/collision";
-import { lockdownBlocks, type Block, type Room } from "../game-core/room";
+import { lockdownBlocks, rampVertices, type Block, type Room } from "../game-core/room";
 
 // Pass this mask to every room query. Unfiltered Rapier queries include open gates.
 export const roomQueryGroups = 0x0001_0001;
@@ -17,7 +17,17 @@ export function addRoomColliders(world: RAPIER.World, room: Room) {
   const floor = box({
     ...room.origin, width: room.width, depth: room.depth, height: thickness,
   }, -thickness);
-  const solids = roomSolids(room).map(block => box(block));
+  const surfaces = (room.surfaces ?? []).map(surface => {
+    if (surface.kind !== "ramp") return box(surface);
+    const hull = RAPIER.ColliderDesc.convexHull(rampVertices(surface))!;
+    return world.createCollider(hull.setTranslation(surface.x, 0, surface.z));
+  });
+  const vaultable = new Set<number>();
+  const solids = roomSolids(room).map(block => {
+    const collider = box(block);
+    if ("vaultable" in block && block.vaultable) vaultable.add(collider.handle);
+    return collider;
+  });
   // Enemies stay inside their home room even when a player can cross.
   const thresholds = lockdownBlocks(room).map(block => box(block));
   const gates = room.encounter ? thresholds : [];
@@ -30,8 +40,8 @@ export function addRoomColliders(world: RAPIER.World, room: Room) {
   setLocked(false);
 
   function dispose() {
-    for (const collider of [floor, ...solids, ...thresholds]) world.removeCollider(collider, false);
+    for (const collider of [floor, ...surfaces, ...solids, ...thresholds]) world.removeCollider(collider, false);
   }
 
-  return { floor, solids, gates, setLocked, dispose };
+  return { floor, surfaces, solids, vaultable, gates, setLocked, dispose };
 }

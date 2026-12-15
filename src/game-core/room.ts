@@ -24,7 +24,22 @@ export interface Socket extends Point {
   entry: Point;
 }
 
+export const stepHeight = 0.3;
+export interface Surface extends Block {
+  kind: "platform" | "step" | "ramp";
+}
+
+// Local wedge rises along +X. Both physics and rendering translate by (x, 0, z).
+export function rampVertices({ width, height, depth }: Block) {
+  const x = width / 2, z = depth / 2;
+  return new Float32Array([
+    -x, 0, -z, x, 0, -z, x, height, -z,
+    -x, 0, z, x, 0, z, x, height, z,
+  ]);
+}
+
 export interface RoomTemplate {
+  surfaces?: readonly Surface[];
   encounter?: EncounterDefinition;
   extraction?: Point & { radius: number };
   id: string;
@@ -32,7 +47,7 @@ export interface RoomTemplate {
   depth: number;
   wallThickness: number;
   wallHeight: number;
-  obstacles: readonly Block[];
+  obstacles: readonly (Block & { vaultable?: boolean })[];
   sockets: readonly Socket[];
   playerSpawn: Point;
   enemySpawns: readonly Point[];
@@ -51,6 +66,7 @@ export function instantiateRoom(template: RoomTemplate, origin: Point = { x: 0, 
     ...template,
     instanceId: template.id,
     origin: { ...origin },
+    surfaces: template.surfaces?.map(translate),
     obstacles: template.obstacles.map(translate),
     sockets: template.sockets.map(s => ({ ...translate(s), entry: translate(s.entry), open: false })),
     extraction: template.extraction && translate(template.extraction),

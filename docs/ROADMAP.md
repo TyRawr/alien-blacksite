@@ -5,8 +5,7 @@ Checked items have human approval for the listed scope. See
 
 ## Phase 1 — Original combat prototype
 
-The fixed expedition has human approval. Original prototype ticket
-010 still needs separate review.
+The fixed expedition has human approval.
 
 - [x] BLACKSITE-001: Initialize project
 - [x] BLACKSITE-002: Create isometric camera
@@ -17,7 +16,7 @@ The fixed expedition has human approval. Original prototype ticket
 - [x] BLACKSITE-007: Implement wall collisions
 - [x] BLACKSITE-008: Create basic enemy entity
 - [x] BLACKSITE-009: Implement enemy pursuit
-- [ ] BLACKSITE-010: Implement enemy attacks
+- [x] BLACKSITE-010: Implement enemy attacks
 - [x] BLACKSITE-010A: Enemy aggression and damage response
 - [x] BLACKSITE-011: Player death and encounter restart
 - [x] BLACKSITE-012: Ammunition and reloading
@@ -55,20 +54,22 @@ This pass requires neither custom shaders nor Rapier.
 ## Phase 1A.6 — Rapier 3D proof of concept, physics migration and constrained vertical traversal
 
 Follow [ADR-002](decisions/ADR-002-CONSTRAINED-3D.md). The [collision audit](tickets/completed/BLACKSITE-AUDIT-001.md)
-and grounded height revision are approved. PHYS-001 through PHYS-003 are approved. PHYS-005 onward remain provisional.
+and grounded height revision are approved. PHYS-001 through PHYS-010 are approved.
 
 1. [PHYS-001](tickets/completed/BLACKSITE-PHYS-001.md) — Rapier 3D integration, packaging and headless fixed stepping. Approved.
 2. [PHYS-002](tickets/completed/BLACKSITE-PHYS-002.md) — Static 3D room colliders. Approved.
 3. [PHYS-003](tickets/completed/BLACKSITE-PHYS-003.md) — Player and enemy movement. Approved.
-4. [PHYS-004](tickets/in-progress/BLACKSITE-PHYS-004.md) — 3D projectile and melee hits. Awaiting human validation.
-5. PHYS-005 — Add gravity, grounding and jumping.
-6. PHYS-006 — Support authored platforms, ramps and stairs.
-7. PHYS-007 — Add contextual vaulting.
-8. PHYS-008 — Validate horizontal aiming at varying elevations.
-9. PHYS-009 — Prototype a jumpable enemy projectile.
-10. PHYS-010 — Run regression tests and remove superseded collision code.
+4. [PHYS-004](tickets/completed/BLACKSITE-PHYS-004.md) — 3D projectile and melee hits. Approved.
+5. [PHYS-005](tickets/completed/BLACKSITE-PHYS-005.md) — Add gravity, grounding and jumping. Approved.
+6. [PHYS-006](tickets/completed/BLACKSITE-PHYS-006.md) — Authored platforms, ramps and stairs. Approved.
+7. [PHYS-007](tickets/completed/BLACKSITE-PHYS-007.md) — Contextual vaulting. Approved.
+8. [PHYS-008](tickets/completed/BLACKSITE-PHYS-008.md) — Horizontal aiming at varying elevations. Approved.
+9. [PHYS-009](tickets/completed/BLACKSITE-PHYS-009.md) — Jumpable enemy projectile prototype. Approved.
+10. [PHYS-010](tickets/completed/BLACKSITE-PHYS-010.md) — Regression tests and collision cleanup. Approved.
 
 ## Phase 1B — Complete gameplay regression testing and balancing
+
+- [x] [BLACKSITE-COMBAT-001 — Player Melee Attack](tickets/completed/BLACKSITE-COMBAT-001.md)
 
 The player can explore three connected rooms, fight enemies,
 sprint using Energy, collect basic loot, extract after clearing both

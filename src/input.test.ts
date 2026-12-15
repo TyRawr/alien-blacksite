@@ -99,3 +99,32 @@ test("both Shift keys share one hold and quick new presses survive between frame
   target.dispatchEvent(new Event("blur"));
   expect(transitions).toEqual([true, false, true, false]);
 });
+
+test("Space taps survive between ticks, ignore repeats and clear on blur", () => {
+  const target = new EventTarget();
+  const { consumeJump } = bindMovement(target as Window);
+  const press = (repeat = false) =>
+    target.dispatchEvent(Object.assign(new Event("keydown"), { code: "Space", repeat }));
+  press();
+  target.dispatchEvent(Object.assign(new Event("keyup"), { code: "Space" }));
+  expect(consumeJump()).toBe(true);
+  expect(consumeJump()).toBe(false);
+  press(true);
+  expect(consumeJump()).toBe(false);
+  press();
+  target.dispatchEvent(new Event("blur"));
+  expect(consumeJump()).toBe(false);
+});
+
+test("F consumes one fresh press and clears queued melee on blur", () => {
+  const target = new EventTarget();
+  const { consumeMelee } = bindMovement(target as Window);
+  const press = (repeat = false) => target.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyF", repeat }));
+  press();
+  expect(consumeMelee()).toBe(true);
+  press(true);
+  expect(consumeMelee()).toBe(false);
+  press();
+  target.dispatchEvent(new Event("blur"));
+  expect(consumeMelee()).toBe(false);
+});

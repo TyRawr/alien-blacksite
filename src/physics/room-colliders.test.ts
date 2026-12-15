@@ -1,3 +1,4 @@
+import { instantiateRoom } from "../game-core/room";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import { roomSolids } from "../game-core/collision";
@@ -156,4 +157,19 @@ test.each([[8, 0], [28, -4]])("Rapier controller crosses the opening at (%i, %i)
     expect(end.y).toBeCloseTo(0.91);
     expect(end.z).toBeCloseTo(z);
   }
+});
+
+test("translated ramp, platform and stairs share Rapier support and cover geometry", () => {
+  const room = instantiateRoom(createFacility("entry")[0], { x: 20, z: -10 });
+  const installed = addRoomColliders(world, room);
+  world.step();
+  for (const [x, y] of [[0.5, 0.1875], [1.5, 0.5625], [3, 0.75], [4.8, 0.5], [5.4, 0.25]]) {
+    const down = new RAPIER.Ray({ x: 20 + x, y: 2, z: -6 }, { x: 0, y: -1, z: 0 });
+    const hit = world.castRay(down, 3, true, undefined, roomQueryGroups)!;
+    expect(2 - hit.timeOfImpact).toBeCloseTo(y);
+  }
+  expect(ray(21, -6, 0.2)).not.toBeNull();
+  expect(ray(21, -6, 0.9)).toBeNull();
+  installed.dispose();
+  expect(world.colliders.len()).toBe(0);
 });

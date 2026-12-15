@@ -1,9 +1,18 @@
 import { createSprint } from "./energy";
 import { tickSeconds, ticksPerSecond } from "./time";
-import { slideCircle } from "./collision";
-import type { Block, ActorPosition, Point } from "./room";
+import type { ActorPosition, Point } from "./room";
+
+export const playerHeight = 1.8;
+export const jumpConfig = { gravity: 9.81, launchSpeed: 5, cost: 10 };
+
+export const vaultConfig = {
+  maxHeight: 1.2, maxWidth: 1, reach: 0.5, duration: 0.45, cost: 15,
+};
 
 export interface Player {
+  grounded: boolean;
+  lastGroundedY: number;
+  verticalSpeed: number;
   maxHealth: number;
   health: number;
   position: ActorPosition;
@@ -21,6 +30,7 @@ export function createPlayer(spawn: Point, speed = 5, radius = 0.45): Player {
   const maxHealth = 100;
   return {
     position: { ...spawn }, speed, radius, aim: { x: -Math.SQRT1_2, z: Math.SQRT1_2 },
+    grounded: true, lastGroundedY: 0, verticalSpeed: 0,
     maxHealth, health: maxHealth,
   };
 }
@@ -30,40 +40,78 @@ export function damagePlayer(player: Player, amount: number) {
   player.health = Math.max(0, Math.min(player.maxHealth, player.health - amount));
 }
 
-export function movePlayer(
-  player: Player,
-  { right, up }: Movement,
-  seconds: number,
-  solids: readonly Block[] = [],
-  multiplier = 1,
-  resolve = slideCircle,
-) {
+function direction({ right, up }: Movement) {
   const length = Math.hypot(right, up);
-  if (!length || player.health <= 0) return;
-
+  if (!length) return;
   // At the fixed camera yaw, screen right is (+X,+Z) and up is (-X,+Z).
-  const scale = player.speed * multiplier * seconds / (length * Math.SQRT2);
-  const delta = { x: (right - up) * scale, z: (right + up) * scale };
-  resolve(player.position, delta, player.radius, solids);
+  const scale = 1 / (length * Math.SQRT2);
+  return { x: (right - up) * scale, z: (right + up) * scale };
 }
 
-export function createSimulation(player: Player, solids: readonly Block[] = [], motion?: {
+interface PlayerMotion {
   step(): void;
-  movePlayer(position: Point, delta: Point, radius: number): void;
-}) {
+  planVault(start: ActorPosition, direction: Point, radius: number): readonly ActorPosition[] | undefined;
+  moveVertical(position: ActorPosition, radius: number, dy: number, grounded: boolean): { grounded: boolean; ceiling: boolean };
+  movePlayer(position: ActorPosition, delta: Point, radius: number, grounded: boolean): void;
+}
+
+export function movePlayer(
+  player: Player,
+  input: Movement,
+  seconds: number,
+  resolve: PlayerMotion["movePlayer"],
+  multiplier = 1,
+) {
+  const forward = direction(input);
+  if (!forward || player.health <= 0) return;
+  const scale = player.speed * multiplier * seconds;
+  const delta = { x: forward.x * scale, z: forward.z * scale };
+  resolve(player.position, delta, player.radius, player.grounded);
+}
+
+export function createSimulation(player: Player, motion: PlayerMotion) {
   const previous = { ...player.position };
   let remainder = 0;
+  let vault: readonly ActorPosition[] | undefined;
+  let vaultTick = 0;
   const sprint = createSprint();
   return {
     previous, sprint,
-    advance(seconds: number, input: Movement, onStep?: (seconds: number, sprinted: boolean) => void) {
+    advance(seconds: number, input: Movement, onStep?: (seconds: number, sprinted: boolean) => void,
+      consumeJump?: () => boolean) {
       remainder += seconds * ticksPerSecond;
       while (player.health > 0 && remainder + 1e-10 >= 1) {
         Object.assign(previous, player.position);
-        motion?.step();
-        movePlayer(player, input, tickSeconds, solids, sprint.multiplier, motion?.movePlayer);
+        motion.step();
+        if (consumeJump?.() && player.grounded) {
+          const forward = direction(input);
+          const path = forward && motion.planVault(player.position, forward, player.radius);
+          if (sprint.spendTraversal(path ? vaultConfig.cost : jumpConfig.cost)) {
+            player.grounded = false;
+            if (path) {
+              vault = path;
+              vaultTick = 0;
+            } else player.verticalSpeed = jumpConfig.launchSpeed;
+          }
+        }
+        const vaulting = !!vault;
+        if (vault) {
+          Object.assign(player.position, vault[vaultTick++]);
+          if (vaultTick === vault.length) {
+            player.grounded = true;
+            vault = undefined;
+          }
+        } else {
+          movePlayer(player, input, tickSeconds, motion.movePlayer, sprint.multiplier);
+          player.verticalSpeed -= jumpConfig.gravity * tickSeconds;
+          const contact = motion.moveVertical(player.position, player.radius,
+            player.verticalSpeed * tickSeconds, player.grounded);
+          player.grounded = contact.grounded;
+          if (contact.grounded || contact.ceiling) player.verticalSpeed = 0;
+        }
+        if (player.grounded) player.lastGroundedY = player.position.y ?? 0;
         const moved = Math.hypot(player.position.x - previous.x, player.position.z - previous.z) > 1e-10;
-        const sprinted = sprint.step(tickSeconds, moved);
+        const sprinted = sprint.step(tickSeconds, !vaulting && moved);
         onStep?.(tickSeconds, sprinted);
         remainder -= 1;
       }

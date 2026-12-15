@@ -16,6 +16,17 @@ for 0.8 seconds before beginning another windup or returning to Pursue.
 Each Crawler has its own timer. Lethal damage cancels the pending
 attack and sets Dead before removal.
 
+## Ranged prototype
+
+The first successful spawn in Combat wave one uses `rangedCrawler`.
+This variant stops at 5 units and checks a 10-unit horizontal range
+and low line of sight before charging and again at release. A violet
+0.75-second windup precedes a shot toward the current player position.
+Recovery takes 1.5 seconds. The pink shot travels at 6.5 units/s, stays
+at 0.45 units above the floor and never homes. Killing the shooter
+interrupts windup. Shots already in flight continue independently.
+The other Crawlers retain their gold melee windup.
+
 ## Constraints
 
 - Enemy movement must respect collision geometry.
@@ -77,7 +88,7 @@ Blocked Crawlers search at most once per 0.4 seconds of active simulation time b
 default. They skip visible intermediate waypoints and retry unreachable
 routes after the cooldown. Nearby overlapping enemies steer apart within
 their movement budget. Separation reduces stacking but allows temporary
-overlap. Movement uses the same circular wall sliding as the player.
+overlap. Rapier resolves the requested movement against room geometry.
 
 The renderer uses red faceted meshes. A surviving hit produces a
 65 ms white flash. Lethal damage removes the mesh on the next sync.

@@ -23,14 +23,14 @@ or Stripe unless explicitly approved.
 ## Planned constrained 3D migration
 
 [ADR-002](decisions/ADR-002-CONSTRAINED-3D.md) sets the target. The
-implementation sections below describe the current flat prototype.
+implementation sections below describe the current prototype.
 Retain Babylon.js for rendering. Prefer its lighting, materials, shadows
 and effects. Phase 1A.5 needs no custom shaders or physics dependency.
 
 - **Physics authority.** The [Rapier adapter](systems/PHYSICS.md) creates
   one world per encounter. Each 60 Hz tick steps it once and resolves
   player and Crawler movement with a kinematic character controller.
-  The simulation owns XZ positions at fixed elevation. Babylon.js
+  The simulation owns actor positions and player vertical speed. Babylon.js
   interpolates the results. Combat queries share the same world.
   The independent probe under `physics/` shares initialization and
   room geometry with the game.
@@ -40,9 +40,8 @@ and effects. Phase 1A.5 needs no custom shaders or physics dependency.
   [Jumping and vaulting](systems/TRAVERSAL.md) need grounding and landing
   clearance. Keep ground navigation initially and test for unreachable
   players. Evaluate established navigation libraries if needed.
-- **Combat.** [Horizontal aim](systems/AIMING.md) uses the Y = 0 pointer
-  plane. Rapier checks muzzle clearance, shot travel and melee visibility.
-  Test last-grounded-plane aiming when airborne movement is added.
+- **Combat.** [Horizontal aim](systems/AIMING.md) uses the last grounded
+  foot height as its pointer plane. Rapier checks muzzle clearance, shot travel and melee visibility.
 - **Layout.** Replace fixed translations with deterministic per-floor
   grids in Phase 2. Validate sockets and bounded authored vertical
   geometry against [floor generation](systems/FLOOR_GENERATION.md).
@@ -157,15 +156,15 @@ can leave the viewport as the camera follows the player.
 
 `src/input.ts` retains client coordinates while the pointer is on the canvas.
 After camera follow each frame, `src/renderer/aim.ts` projects those coordinates
-through the current camera onto Y = 0. The game core normalizes the XZ
+through the current camera onto the last grounded plane. The game core normalizes the XZ
 direction from the interpolated player position so the arrow lines up
-with the displayed capsule. Only the direction is stored on the player.
+with the displayed capsule. The player stores direction and last grounded height.
 The renderer rotates the attached indicator without changing movement.
 
 ### Projectile firing
 
 The input adapter retains short primary clicks until a simulation tick.
-`src/main.ts` samples aim before movement and firing, then refreshes
+`src/main.ts` samples aim after movement on firing ticks, then refreshes
 the indicator after camera follow. The existing 60 Hz loop runs the
 projectile step after movement. `src/game-core/projectiles.ts` owns the
 cooldown, ammunition, reload timer and active entities. `src/renderer/projectiles.ts` interpolates
@@ -174,11 +173,13 @@ positions, shares one material and disposes meshes when entities expire.
 ### Static collision
 
 `src/game-core/collision.ts` combines perimeter blocks and obstacles once
-per room. Rapier builds cuboids from these blocks. Movement and shots
-query the same cuboids. Standalone simulation helpers retain the
-planar `slideCircle` for comparison. `canOccupy` checks circular clearance and
-`firstHit` returns the nearest segment contact. These queries use only
-room data. The renderer uses the player radius and draws each projectile
+per room. Rapier builds cuboids from these blocks. Walkable surfaces
+use separate room data for static cuboids and convex ramps. Movement and shots
+query the same geometry. Player and Crawler movement require Rapier resolution.
+Combat cover queries use the same world in play and in collision tests.
+Planar geometry still supports navigation, template validation, spawn
+and gate clearance and pickup visibility. It returns occupancy and
+obstruction decisions only. The renderer uses the player radius and draws each projectile
 streak behind its simulated tip.
 
 ### Enemies
@@ -203,15 +204,20 @@ time advances the search cooldown. The renderer interpolates positions.
 
 `src/game-core/attacks.ts` advances each Crawler's attack timer after
 projectile resolution. This ordering lets a lethal hit interrupt a
-windup on the same tick. A successful attack emits an enemy ID and
+windup on the same tick. A successful melee attack emits an enemy ID and
 damage amount. The fixed step applies the event to player health.
-The enemy renderer reads the windup state and remaining time.
+Ranged attacks launch into the encounter's separate enemy shot set.
+`src/game-core/enemy-shots.ts` advances existing shots before attack
+timers, so a new shot starts traveling on the following tick. Rapier
+compares cover and moving player capsule intersections. The renderer
+shares the tracer view implementation and distinguishes hostile shots
+by color. The enemy renderer reads windup state and remaining time.
 `src/main.ts` updates the combat HUD in `index.html`.
 
 ### Encounter lifecycle
 
 `src/game-core/encounter.ts` runs the existing movement, pursuit,
-projectile and melee systems in that order. The fixed step stops at
+player shots, enemy shots and attacks in that order. The fixed step stops at
 zero HP, including during catch-up frames. The encounter transitions
 from Playing to Defeated before emitting its single death callback.
 A fresh E press requests extraction immediately. The simulation checks

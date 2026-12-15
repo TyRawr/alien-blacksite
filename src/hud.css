@@ -76,7 +76,7 @@ progress::-moz-progress-bar { background: currentColor; }
 #ability { margin-left: auto; }
 #hud[data-active] { box-shadow: inset 0 0 0 3px var(--ice), inset 0 0 8vmin #219eff66; }
 #hud[data-active] #ability { background: var(--ice); color: var(--ink); padding: 1px 5px; }
-.legend { margin-top: 10px; gap: 12px; }
+.legend { flex-wrap: wrap; margin-top: 10px; gap: 12px; }
 kbd {
   font: inherit;
   background: #203345;

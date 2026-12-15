@@ -2,9 +2,9 @@
 
 ## Status
 
-Grounded horizontal aim and [3D combat queries](PHYSICS.md#live-combat-queries)
-are implemented. The pointer still uses Y = 0. Airborne aiming, elevated
-surfaces and enemy projectiles remain planned.
+[PHYS-008](../tickets/completed/BLACKSITE-PHYS-008.md) implements horizontal
+aim on raised surfaces and is approved. [3D combat queries](PHYSICS.md#live-combat-queries)
+use the actual launch height.
 
 ## Objective
 
@@ -50,17 +50,12 @@ or rendering objects.
 
 ## Airborne Aiming
 
-Initial proposal:
-
-Keep the aiming reference plane associated with the
-player's last grounded surface while airborne.
-
-Update the reference plane after landing.
-
-This is intended to reduce unexpected changes in aim
-while jumping.
-
-Validate the behavior through playtesting.
+The simulation records the player's foot height at the end of each
+grounded movement tick. The pointer plane follows this height on ramps,
+steps and platforms. Jumps, falls and vaults retain the last value until
+landing. A shot on the landing tick uses the new value immediately.
+A stationary jump leaves the horizontal direction unchanged for a fixed
+camera and cursor. The tracer remains at its launch height.
 
 Camera movement may still affect the projected point,
 so additional stabilization may be required.
@@ -172,8 +167,10 @@ horizontal firing feels unintuitive.
 
 ## Enemy Projectile Prototype
 
-Introduce a simple enemy projectile traveling at a
-configurable low elevation.
+[PHYS-009](../tickets/completed/BLACKSITE-PHYS-009.md) adds one ranged
+Crawler to the first Combat wave. Its pink projectile travels at a fixed
+0.45-unit elevation. It aims at the player's XZ position on release.
+Rapier checks the moving player capsule throughout each tick.
 
 Validate:
 

@@ -35,6 +35,7 @@ character progression.
 - WASD movement
 - Mouse-based aiming
 - Projectile-based weapon combat
+- Press F to strike toward the mouse without spending ammunition or Energy
 - Ammunition and reloading
 - Enemy pursuit and attacks
 - Hold Shift while moving to sprint using regenerating Energy

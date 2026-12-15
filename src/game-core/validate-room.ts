@@ -1,7 +1,7 @@
 import { canOccupy, roomSolids } from "./collision";
 import { crawler } from "./enemies";
 import { createClearanceCheck, createNavigation, distance } from "./navigation";
-import { createPlayer } from "./player";
+import { createPlayer, jumpConfig, playerHeight } from "./player";
 import { instantiateRoom, opposite, type Point, type RoomTemplate } from "./room";
 
 export function validateTemplate(template: RoomTemplate) {
@@ -11,13 +11,19 @@ export function validateTemplate(template: RoomTemplate) {
   if (!id.trim() || ![width, depth, t, wallHeight].every(positive) ||
       2 * t >= Math.min(width, depth)) fail("invalid dimensions or ID");
 
-  for (const [i, a] of obstacles.entries()) {
+  const surfaces = template.surfaces ?? [];
+  // Reserve headroom for a full jump inside the provisional four-unit storey.
+  const maxRise = jumpConfig.launchSpeed ** 2 / (2 * jumpConfig.gravity);
+  if (surfaces.some(s => s.height + playerHeight + maxRise > 4 || (s.kind === "ramp" && s.height >= s.width)))
+    fail("invalid traversal height or slope");
+  const blocks = [...obstacles, ...surfaces];
+  for (const [i, a] of blocks.entries()) {
     if (![a.width, a.depth, a.height].every(positive) ||
         !(Math.abs(a.x) + a.width / 2 <= width / 2 - t) ||
         !(Math.abs(a.z) + a.depth / 2 <= depth / 2 - t)) fail("invalid obstacle");
-    for (const b of obstacles.slice(i + 1)) {
-      if (Math.abs(a.x - b.x) < (a.width + b.width) / 2 &&
-          Math.abs(a.z - b.z) < (a.depth + b.depth) / 2) fail("overlapping obstacles");
+    for (const b of blocks.slice(i + 1)) {
+      if (Math.abs(a.x - b.x) < (a.width + b.width) / 2 - 1e-8 &&
+          Math.abs(a.z - b.z) < (a.depth + b.depth) / 2 - 1e-8) fail("overlapping obstacles");
     }
   }
 
@@ -40,12 +46,12 @@ export function validateTemplate(template: RoomTemplate) {
     room.sockets[i].open = true;
   }
 
-  const clear = createClearanceCheck(roomSolids(room), radius);
+  const clear = createClearanceCheck([...roomSolids(room), ...surfaces], radius);
   for (const socket of sockets) {
     if (!clear(socket.entry, socket)) fail("blocked door approach");
   }
   for (const socket of room.sockets) socket.open = false;
-  const closed = roomSolids(room);
+  const closed = [...roomSolids(room), ...surfaces];
   const paths = createNavigation(room, closed, radius);
   const check = (point: Point) => {
     if (!(Math.abs(point.x) < width / 2 && Math.abs(point.z) < depth / 2) ||

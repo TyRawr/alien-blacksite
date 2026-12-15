@@ -2,6 +2,8 @@ import type { Movement } from "./game-core/player";
 
 export function bindMovement(target: Window, onShift?: (held: boolean) => void, onExtract?: () => void) {
   const held = new Set<string>();
+  let melee = false;
+  let jump = false;
   let reload = false;
   let shiftHeld = false;
   const input: Movement = { right: 0, up: 0 };
@@ -15,7 +17,12 @@ export function bindMovement(target: Window, onShift?: (held: boolean) => void, 
     }
   }
   target.addEventListener("keydown", event => {
+    if (event.code === "Space" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      if (!event.repeat) jump = true;
+    }
     if (event.repeat) return;
+    if (event.code === "KeyF" && !event.ctrlKey && !event.metaKey && !event.altKey) melee = true;
     if (event.code === "KeyE" && !event.ctrlKey && !event.metaKey && !event.altKey) onExtract?.();
     if (event.code === "KeyR" && !event.ctrlKey && !event.metaKey) reload = true;
     held.add(event.code);
@@ -26,6 +33,8 @@ export function bindMovement(target: Window, onShift?: (held: boolean) => void, 
     update();
   });
   function clear() {
+    melee = false;
+    jump = false;
     reload = false;
     held.clear();
     update();
@@ -36,7 +45,17 @@ export function bindMovement(target: Window, onShift?: (held: boolean) => void, 
     reload = false;
     return requested;
   }
-  return { input, clear, consumeReload };
+  function consumeJump() {
+    const requested = jump;
+    jump = false;
+    return requested;
+  }
+  function consumeMelee() {
+    const requested = melee;
+    melee = false;
+    return requested;
+  }
+  return { input, clear, consumeMelee, consumeReload, consumeJump };
 }
 
 export function bindPointer(canvas: HTMLCanvasElement) {

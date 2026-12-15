@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { canOccupy, firstHit, roomSolids } from "./collision";
+import { canOccupy, segmentBlocked, roomSolids } from "./collision";
 import { createEncounter } from "./encounter";
 import { crawler } from "./enemies";
 import { createNavigation } from "./navigation";
@@ -58,10 +58,10 @@ test("opposite doors align and only open gates permit passage", () => {
   const b = instantiateRoom(combatTemplate, alignedOrigin(east, combatTemplate.sockets[0]));
   const west = b.sockets[0];
   expect([west.x, west.z]).toEqual([east.x, east.z]);
-  expect(firstHit(east.entry, west.entry, roomSolids(a))).toBeDefined();
+  expect(segmentBlocked(east.entry, west.entry, roomSolids(a))).toBe(true);
   east.open = west.open = true;
   const solids = [...roomSolids(a), ...roomSolids(b)];
-  expect(firstHit(east.entry, west.entry, solids)).toBeUndefined();
+  expect(segmentBlocked(east.entry, west.entry, solids)).toBe(false);
   expect(canOccupy(east, 0.45, solids)).toBe(true);
   expect(canOccupy({ x: east.x, z: east.z + 1.4 }, 0.45, solids)).toBe(false);
   expect(() => alignedOrigin(east, east)).toThrow();
@@ -87,4 +87,13 @@ const invalid: [string, Partial<RoomTemplate>][] = [
 ];
 test.each(invalid)("rejects %s", (_, patch) => {
   expect(() => validateTemplate({ ...combatTemplate, ...patch })).toThrow();
+});
+
+test("traversal surfaces preserve ground routes, headroom and walkable slopes", () => {
+  const entry = templates[0];
+  const ramp = entry.surfaces![0];
+  for (const patch of [{ x: -2 }, { height: 1 }, { width: 0.5 }, { x: 6, z: 0 },
+    { x: -6, z: -4 }, { z: 7 }]) {
+    expect(() => validateTemplate({ ...entry, surfaces: [{ ...ramp, ...patch }] })).toThrow();
+  }
 });

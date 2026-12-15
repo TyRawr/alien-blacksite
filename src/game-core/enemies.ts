@@ -1,6 +1,7 @@
 import type { ActorPosition, Point } from "./room";
 
 export interface EnemyDefinition {
+  projectile?: Readonly<{ height: number; speed: number; lifetime: number }>;
   maxHealth: number;
   radius: number;
   height: number;
@@ -26,6 +27,11 @@ export const crawler: Readonly<EnemyDefinition> = {
   detectionRadius: 12,
   stopDistance: 1.1,
   repathSeconds: 0.4,
+};
+
+export const rangedCrawler: Readonly<EnemyDefinition> = {
+  ...crawler, attackRange: 10, stopDistance: 5, windupSeconds: 0.75, recoverySeconds: 1.5,
+  projectile: { height: 0.45, speed: 6.5, lifetime: 2 },
 };
 
 export interface Enemy {

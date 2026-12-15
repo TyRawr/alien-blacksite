@@ -5,11 +5,12 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { Scene } from "@babylonjs/core/scene";
-import { perimeter, testRoom, type Room, type Block } from "../game-core/room";
+import { rampVertices, perimeter, testRoom, type Room, type Block } from "../game-core/room";
 import { addAtmosphere } from "./atmosphere";
 import { createIsometricCamera } from "./camera";
 
@@ -60,10 +61,44 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
     });
   }
 
+  const surfaces = rooms.flatMap(r => r.surfaces ?? []);
+  const steel = new Color3(0.34, 0.68, 0.75);
+  addBlocks("platform", surfaces.filter(s => s.kind === "platform"), steel);
+  addBlocks("step", surfaces.filter(s => s.kind === "step"), new Color3(0.51, 0.83, 0.87));
+  for (const ramp of surfaces.filter(s => s.kind === "ramp")) {
+    const mesh = new Mesh("ramp", scene);
+    const data = new VertexData();
+    data.positions = rampVertices(ramp);
+    data.indices = [0,1,2, 3,5,4, 0,3,4, 0,4,1, 1,4,5, 1,5,2, 0,2,5, 0,5,3];
+    data.normals = [];
+    VertexData.ComputeNormals(data.positions, data.indices, data.normals);
+    data.applyToMesh(mesh);
+    mesh.convertToFlatShadedMesh();
+    mesh.position.set(ramp.x, 0, ramp.z);
+    const material = new StandardMaterial("ramp", scene);
+    material.diffuseColor = steel;
+    mesh.material = material;
+    flashlightSurfaces.push(mesh);
+  }
+
   const walls = rooms.flatMap(perimeter);
   addBlocks("gate", walls.filter(b => b.gate), new Color3(0.12, 0.72, 0.88));
   addBlocks("wall", walls.filter(b => !b.gate), new Color3(0.54, 0.66, 0.74));
   addBlocks("obstacle", rooms.flatMap(r => r.obstacles), new Color3(0.94, 0.54, 0.24));
+  const stripe = new StandardMaterial("vault-stripe", scene);
+  stripe.emissiveColor = new Color3(1, 0.77, 0.12);
+  for (const { x, z, width, depth, height } of rooms.flatMap(r => r.obstacles).filter(b => b.vaultable)) {
+    const alongX = width > depth;
+    for (const sign of [-1, 1]) {
+      const band = CreateBox("vault-band", {
+        width: alongX ? 0.14 : width + 0.012, depth: alongX ? depth + 0.012 : 0.14,
+        height: height + 0.012,
+      }, scene);
+      band.position.set(x + (alongX ? sign * width / 3 : 0), height / 2,
+        z + (alongX ? 0 : sign * depth / 3));
+      band.material = stripe;
+    }
+  }
   const barrier = new StandardMaterial("lockdown", scene);
   barrier.disableLighting = true;
   barrier.emissiveColor = new Color3(1, 0.04, 0.12);

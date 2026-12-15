@@ -5,7 +5,27 @@
 Phase 1A.6 under [ADR-002](../decisions/ADR-002-CONSTRAINED-3D.md).
 [PHYS-001](../tickets/completed/BLACKSITE-PHYS-001.md), PHYS-002
 and [PHYS-003](../tickets/completed/BLACKSITE-PHYS-003.md) are approved.
-[PHYS-004](../tickets/in-progress/BLACKSITE-PHYS-004.md) awaits human validation.
+[PHYS-004](../tickets/completed/BLACKSITE-PHYS-004.md) is approved.
+[PHYS-005](../tickets/completed/BLACKSITE-PHYS-005.md) is approved.
+[PHYS-006](../tickets/completed/BLACKSITE-PHYS-006.md) is approved.
+
+[PHYS-007](../tickets/completed/BLACKSITE-PHYS-007.md) through
+[PHYS-009](../tickets/completed/BLACKSITE-PHYS-009.md) are approved.
+[PHYS-010](../tickets/completed/BLACKSITE-PHYS-010.md) is approved.
+
+## Collision ownership
+
+The player simulation and pursuit require the Rapier movement adapter.
+Cover queries take a ray callback from the physics world. Tests that
+exercise physical collision use the same adapter and dispose their worlds.
+The former planar movement fallback and nearest-impact helpers are gone.
+
+Planar occupancy checks support template validation, navigation, spawn
+slots, pickup placement and gate closure. Segment obstruction serves route
+clearance and pickup visibility. The navigation grid checks corner distance
+to keep shortcuts clear. AI separation contributes desired movement only.
+Extraction still uses proximity on the floor. Review these assumptions
+before placing interactions on vertically overlapping floors.
 
 ## Live movement
 
@@ -16,9 +36,9 @@ the gates. Scene disposal frees the world.
 
 The controller uses 0.002 clearance. Vertical query capsules use
 height 1.8 and radius 0.45 for the player and archetype dimensions
-for enemies. Their bases sit 0.01 above the flat floor to clear seams.
+for enemies. For XZ checks their bases sit 0.01 above the flat floor to clear seams.
 The adapter repositions a nonblocking capsule per shape for each
-query. Only resolved XZ motion updates simulation poses. Progress
+query. Progress
 along the request must exceed 0.001 units per tick to exclude contact
 corrections from sprint costs. AI still owns separation and navigation.
 Loot, spawns and gate safety checks remain planar. Revisit
@@ -27,7 +47,27 @@ clearance and the progress threshold for slopes and slow movement.
 The [collision audit](../tickets/completed/BLACKSITE-AUDIT-001.md)
 records the original height mismatch and the subsequent model adjustment.
 Crawlers and walls now reach Y = 1.20, above the shot center at Y = 0.90.
-Jump containment is still untested.
+Horizontal checks retain the floor footprint during jumps to contain the
+player at walls and closed gates. A separate capsule sweep at player height
+resolves Y and reports grounding and ceiling contact on the same tick.
+It excludes walls, cover and gates so edge contact cannot trigger landing.
+Entry adds static cuboids for the deck and stairs and a convex ramp built
+from the same vertices as the mesh. After the footprint check, Rapier
+sweeps the player at actual height against these surfaces with grounded
+autostep. The vertical sweep disables sliding and probes up to 0.16 units
+down from raised ground to follow slopes and treads. Grounding requires
+a shortened downward sweep and controller support. On a miss only gravity
+applies. All queries share one world and one fixed tick.
+
+## Vault clearance
+
+`src/physics/vault.ts` checks the first forward ray hit against marked
+obstacle handles and reads the cuboid dimensions from Rapier. A support
+ray checks the landing. A footprint sweep excludes only the selected
+obstacle and includes all door thresholds, even open ones. Capsule sweeps
+then check each tick of the arc against all geometry including the target.
+The fixed simulation consumes one verified pose per tick. This assumes
+static geometry within a room. Revisit before adding moving obstacles.
 
 ## Live combat queries
 
@@ -41,12 +81,18 @@ Enemy hurtboxes are upright cylinders using the archetype radius and
 height. This preserves the full grounded hit radius at Y = 0.90.
 Rapier tests shapes directly at post-pursuit positions, including new
 spawns. Targets removed earlier in the tick cannot take another hit.
-This samples moving targets once per tick without sweeping their own paths.
+Player shots sample these targets once per tick.
+
+Enemy shots compare a world-space cover ray with a ray against the
+player capsule at tick start. Subtracting the player displacement from
+shot travel accounts for horizontal and vertical motion during that tick.
+Both times of impact are fractions of the same tick. Cover wins ties.
+There is no jump immunity flag.
 
 Melee checks 3D distance between actor bases and casts a cover ray
 between them offset by half the attacker's height. Both tests run
-at windup and impact. Actor bases default to Y = 0. Elevation differences
-are exercised in tests. Playable traversal remains planned.
+at windup and impact. Actor bases default to Y = 0. Playable traversal
+changes the player base height.
 
 ## Isolated experiment
 

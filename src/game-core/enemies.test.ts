@@ -1,3 +1,4 @@
+import { testCover } from "../physics/test-movement";
 import { expect, test, vi } from "vitest";
 import { crawler, createEnemies } from "./enemies";
 import { aimAt, createPlayer } from "./player";
@@ -39,7 +40,7 @@ function fireAt(xs: number[], wallX = 4) {
   const player = createPlayer({ x: 0, z: 0 });
   aimAt(player, wall);
   const shots = createProjectiles({ ...assaultRifle, speed: 600, damage: 37 },
-    64, [{ ...wall, x: wallX }], enemies);
+    64, testCover([{ ...wall, x: wallX }]), enemies);
   shots.step(player, true, 1 / 60);
   shots.step(player, false, 1 / 60);
   expect(shots.active.size).toBe(0);
@@ -62,7 +63,7 @@ test("four default hits kill a stationary Crawler exactly once", () => {
   const [enemy] = enemies.active;
   const player = createPlayer({ x: 0, z: 0 });
   aimAt(player, enemy.position);
-  const shots = createProjectiles(assaultRifle, 64, [], enemies);
+  const shots = createProjectiles(assaultRifle, 64, undefined, enemies);
   for (let tick = 0; tick < 24; tick++) {
     shots.step(player, true, 1 / 60);
     if (tick % 6 === 5) expect(enemy.health).toBe(100 - 25 * ((tick + 1) / 6));

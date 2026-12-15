@@ -1,3 +1,5 @@
+import { createFacility } from "./facility";
+import { testMovement } from "../physics/test-movement";
 import { expect, test } from "vitest";
 import { createEncounter } from "./encounter";
 import { aimAt, createPlayer, createSimulation } from "./player";
@@ -22,7 +24,7 @@ test.each([30, 60, 120])("shared tick movement, pursuit and firing at %i fps", f
 });
 
 test("fractional ticks interpolate and reset discards remainder", () => {
-  const sim = createSimulation(createPlayer(arena.playerSpawn));
+  const sim = createSimulation(createPlayer(arena.playerSpawn), testMovement(arena));
   expect(sim.advance(dt / 2, east)).toBeCloseTo(0.5);
   expect(sim.advance(dt / 2, east)).toBeCloseTo(0);
   const game = createEncounter(arena, no);
@@ -64,4 +66,48 @@ test("sprint can evade an attack without changing windup or recovery", () => {
   expect(enemy.state).toBe("AttackRecovery");
   game.advance(dt, idle, no);
   expect(enemy.state).toBe("Pursue");
+});
+
+test("vault, lockdown and a jump over the opening shot agree across frame rates", () => {
+  function play(fps: number) {
+    const [entry, ...rooms] = createFacility();
+    const game = createEncounter(entry, no, rooms);
+    try {
+      function run(seconds: number, movement: typeof idle, jump = false) {
+        for (let i = 0; i < seconds * fps; i++) {
+          game.advance(1 / fps, movement, no, no, () => {
+            const pressed = jump;
+            jump = false;
+            return pressed;
+          });
+        }
+      }
+      const north = { right: 1, up: 1 };
+      game.setSprint(true);
+      run(0.5, north);
+      expect(game.player.position.z).toBeCloseTo(-2.602);
+      run(0.5, north, true);
+      expect(game.player.position.z).toBeGreaterThan(-1.1);
+      expect(game.player.grounded).toBe(true);
+      const vault = { position: { ...game.player.position }, energy: game.energy.current,
+        sprintDuration: game.stats.sprintDuration };
+
+      game.reset();
+      game.player.position = { x: 9, z: 0 };
+      run(1, idle);
+      expect(game.barriers).toHaveLength(2);
+      expect(game.enemyShots.size).toBe(1);
+      const shot = structuredClone([...game.enemyShots][0]);
+      run(1, idle, true);
+      expect(game.player.health).toBe(100);
+      expect(game.energy.current).toBe(90);
+      expect(game.enemyShots.size).toBe(0);
+      return { vault, shot, player: game.player, stats: game.stats, wave: game.waveStatus };
+    } finally {
+      game.dispose();
+    }
+  }
+  const baseline = play(60);
+  expect(play(30)).toEqual(baseline);
+  expect(play(144)).toEqual(baseline);
 });

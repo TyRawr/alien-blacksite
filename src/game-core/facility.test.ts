@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { canOccupy, firstHit, roomSolids } from "./collision";
+import { canOccupy, segmentBlocked, roomSolids } from "./collision";
 import { createEncounter } from "./encounter";
 import { createFacility, roomAt } from "./facility";
 import { aimAt, damagePlayer } from "./player";
@@ -39,7 +39,7 @@ test("three distinct floors meet only at boundaries with aligned open portals", 
     const entrance = next.sockets.find(s => s.facing === "west")!;
     expect(exit).toMatchObject({ x: entrance.x, z: entrance.z, width: entrance.width, open: true });
     expect(entrance.open).toBe(true);
-    expect(firstHit(exit.entry, entrance.entry, solids)).toBeUndefined();
+    expect(segmentBlocked(exit.entry, entrance.entry, solids)).toBe(false);
     expect(canOccupy(exit, 0.45, solids)).toBe(true);
     expect(roomAt(rooms, exit, a)).toBe(a);
     expect(roomAt(rooms, exit, next)).toBe(next);

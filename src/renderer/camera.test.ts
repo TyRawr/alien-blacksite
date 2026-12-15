@@ -1,3 +1,4 @@
+import { testMovement } from "../physics/test-movement";
 import { createPlayer, movePlayer } from "../game-core/player";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
@@ -83,7 +84,7 @@ test.each([[0, 1], [0, -1], [-1, 0], [1, 0]])(
       const { scene } = createScene(engine);
       scene.render();
       const player = createPlayer({ x: 0, z: 0 });
-      movePlayer(player, { right, up }, 1);
+      movePlayer(player, { right, up }, 1, testMovement().movePlayer);
       const { x, z } = player.position;
       const projected = Vector3.TransformNormal(new Vector3(x, 0, z), scene.getTransformMatrix());
       const length = Math.hypot(projected.x, projected.y);

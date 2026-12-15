@@ -1,5 +1,5 @@
 import type { createSprint } from "./energy";
-import { canOccupy, firstHit } from "./collision";
+import { canOccupy, segmentBlocked } from "./collision";
 import { distance, type createNavigation } from "./navigation";
 import type { Player } from "./player";
 import type { createProjectiles } from "./projectiles";
@@ -49,7 +49,7 @@ export function createLoot(random: () => number, config = enemyLoot) {
     if (feedback && (feedback.seconds -= seconds) <= 0) feedback = undefined;
     for (const pickup of active) {
       if (distance(player.position, pickup.position) > config.radius ||
-          firstHit(player.position, pickup.position, solids)) continue;
+          segmentBlocked(player.position, pickup.position, solids)) continue;
       const { type, amount } = pickup.definition;
       const available = type === "health" ? player.maxHealth - player.health
         : type === "ammo" ? shots.weapon.maxReserve - shots.ammo.reserve

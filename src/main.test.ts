@@ -1,3 +1,4 @@
+import { projectPointer } from "./renderer/aim";
 import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
@@ -80,6 +81,17 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
     const render = vi.spyOn(scene, "render").mockImplementation(() => {});
     frame();
     expect(energy.value).toContain("100 / 100");
+    const arc = scene.getMeshByName("melee")!;
+    game.ammo.magazine = game.ammo.reserve = 0;
+    window.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyF" }));
+    for (let i = 0; i < 8; i++) frame();
+    expect(arc.isEnabled()).toBe(false);
+    frame();
+    expect(arc.isEnabled()).toBe(true);
+    expect(game.meleeArc).toBeDefined();
+    expect(game.stats.shotsFired).toBe(0);
+    for (let i = 0; i < 9; i++) frame();
+    expect(arc.isEnabled()).toBe(false);
     window.dispatchEvent(Object.assign(new Event("keydown"), { code: "ShiftLeft" }));
     frame();
     expect(ability.value).toBe("Ready");
@@ -246,6 +258,27 @@ test("the overlay and Restart handler reuse one scene, loop and input bindings",
       expect(scene.meshes.length).toBe(count);
       expect(room.value).toBe("01 · entry");
     }
+    // First click on the tick we land must see the new plane before camera follow.
+    game.player.position = { x: 3.25, z: 4, y: 1 };
+    game.player.grounded = false;
+    frame();
+    frame();
+    expect(game.player.lastGroundedY).toBe(0);
+    game.player.position.y = 0.76;
+    game.player.verticalSpeed = -1;
+    const click = { clientX: 600, clientY: 300, button: 0 };
+    const point = projectPointer(camera, canvas.getBoundingClientRect(), click, 0.75)!;
+    const yaw = Math.atan2(point.x - player.position.x, point.z - player.position.z);
+    canvas.dispatchEvent(Object.assign(new Event("pointerdown"), click));
+    frame();
+    const [shot] = game.shots;
+    expect(game.player.lastGroundedY).toBeCloseTo(0.75, 3);
+    expect(Math.atan2(shot.velocity.x, shot.velocity.z)).toBeCloseTo(yaw, 4);
+    expect(shot.height).toBeCloseTo(1.65, 3);
+    expect(scene.getMeshByName("projectile")!.position.y).toBe(shot.height);
+    restart.dispatchEvent(new Event("click"));
+    expect(game.player.lastGroundedY).toBe(0);
+
     expect(scene.meshes.filter(mesh => mesh.name === "ground")).toHaveLength(3);
     expect(engine.scenes).toHaveLength(1);
     expect(loop).toHaveBeenCalledTimes(1);

@@ -1,3 +1,4 @@
+import { testCover } from "../physics/test-movement";
 import { Ray } from "@babylonjs/core/Culling/ray";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { createEncounter } from "../game-core/encounter";
@@ -41,7 +42,7 @@ test("the streak ends at the simulated tip and is disposed on impact", () => {
     const scene = new Scene(engine);
     const sync = createProjectileView(scene);
     const wall = { x: 0, z: 1.2, width: 3, depth: 0.4, height: 1 };
-    const shots = createProjectiles({ ...assaultRifle, muzzleHeight: 0.75 }, undefined, [wall]);
+    const shots = createProjectiles({ ...assaultRifle, muzzleHeight: 0.75 }, undefined, testCover([wall]));
     const player = createPlayer({ x: 0, z: 0 });
     player.aim = { x: 0, z: 1 };
     shots.step(player, true, 1 / 60);
@@ -97,6 +98,37 @@ test("a level shot intersects a grounded Crawler and closed boundaries at its di
     game.advance(0.05, idle, () => false);
     expect(enemy.health).toBe(enemy.definition.maxHealth - game.weapon.damage);
   } finally {
+    engine.dispose();
+  }
+});
+
+test("ranged windup leads to a distinct streak at the simulated low height", () => {
+  const engine = new NullEngine();
+  const [entry, ...others] = createFacility();
+  const game = createEncounter(entry, () => {}, others);
+  try {
+    const scene = new Scene(engine);
+    const enemies = createEnemyView(scene);
+    const hostile = createProjectileView(scene, true);
+    const idle = { right: 0, up: 0 };
+    game.player.position = { x: 9, z: 0 };
+    game.advance(0.2, idle, () => false);
+    enemies(game.enemies, 0.2);
+    expect(scene.getMeshByName("crawler-0")!.material?.name).toBe("crawler-charge");
+    game.advance(0.8, idle, () => false);
+    hostile(game.enemyShots, 1);
+    const mesh = scene.getMeshByName("enemy-projectile")!;
+    const [shot] = game.enemyShots;
+    expect(mesh.position.y).toBe(shot.height);
+    mesh.computeWorldMatrix(true);
+    const tip = Vector3.TransformCoordinates(new Vector3(0, 0, 0.325), mesh.getWorldMatrix());
+    expect(tip.x).toBeCloseTo(shot.position.x);
+    expect(tip.z).toBeCloseTo(shot.position.z);
+    game.advance(1, idle, () => false);
+    hostile(game.enemyShots, 1);
+    expect(mesh.isDisposed()).toBe(true);
+  } finally {
+    game.dispose();
     engine.dispose();
   }
 });
