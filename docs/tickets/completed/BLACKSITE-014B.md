@@ -2,7 +2,7 @@
 
 ## Status
 
-Backlog — Phase 1A.5
+Complete
 
 ## Objective
 
@@ -42,10 +42,10 @@ fog, volumetric effects, final art assets and networking.
 
 ## Acceptance Criteria
 
-- [ ] Entry, Combat and Final each have a recognizable atmospheric cue.
-- [ ] Accents leave paths, enemy warnings and interactive objects readable.
-- [ ] No decoration changes collisions, navigation or encounter behavior.
-- [ ] Tests, type checks and build pass with stable resources on restart.
+- [x] Entry, Combat and Final each have a recognizable atmospheric cue.
+- [x] Accents leave paths, enemy warnings and interactive objects readable.
+- [x] No decoration changes collisions, navigation or encounter behavior.
+- [x] Tests, type checks and build pass with stable resources on restart.
 
 ## Automated Validation
 
@@ -53,6 +53,8 @@ Check placement under translated room origins and repeated scene updates.
 Run existing facility, collision and encounter tests and the production build.
 
 ## Human Validation
+
+The user reviewed the room accents and approved the atmosphere pass.
 
 1. Run `npm run dev`. Inspect `?room=entry`, `?room=combat` and
    `?room=final`, then open the default connected facility.
@@ -63,4 +65,19 @@ Run existing facility, collision and encounter tests and the production build.
 
 ## Completion Report
 
-Pending implementation and human validation.
+Added static wall fixtures and a localized floor light to each room.
+Entry uses cool service strips, Combat has unevenly lit work lights and
+Final has short emergency strips. Unlit segments stay dark without flicker.
+The renderer uses no gameplay randomness or new dependencies.
+
+- Added `src/renderer/atmosphere.ts`. Updated `src/renderer/scene.ts`,
+  `src/renderer/scene.test.ts`, this ticket, project status, roadmap links
+  and the fixed facility notes in `docs/systems/PROCEDURAL_GENERATION.md`.
+- All 149 tests in 24 files passed. Tests compare previews with connected
+  rooms, check floor-only lighting and unchanged room data, and verify
+  stable resources across gate updates, extraction changes and restarts.
+- Strict TypeScript and Vite production build passed with the existing
+  chunk size warning. No lint script is configured.
+- The user accepted the visual criteria above. Headless
+  checks cannot assess mood or visual confusion with gameplay signals.
+- Next after approval is BLACKSITE-014C, Player Flashlight.

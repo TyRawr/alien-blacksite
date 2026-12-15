@@ -9,6 +9,7 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { Scene } from "@babylonjs/core/scene";
 import { perimeter, testRoom, type Room, type Block } from "../game-core/room";
+import { addAtmosphere } from "./atmosphere";
 import { createIsometricCamera } from "./camera";
 
 // World-space lighting stays fixed as the camera crosses room boundaries.
@@ -42,6 +43,7 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
     const ground = CreateGround("ground", { width: r.width, height: r.depth }, scene);
     ground.position.set(r.origin.x, 0, r.origin.z);
     ground.material = floor;
+    addAtmosphere(r, ground);
   }
 
   function addBlocks(name: string, blocks: readonly Block[], color: Color3) {

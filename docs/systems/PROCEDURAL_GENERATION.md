@@ -94,6 +94,13 @@ hemispheric fill and one directional light per scene. Tune their colors
 and intensities in `lightFacility` in `src/renderer/scene.ts`. Room changes
 and restarts reuse the same lights. Templates contain no lighting state.
 
+The renderer adds fixed wall strips and one floor-only point light per
+room in `src/renderer/atmosphere.ts`. Entry uses cold service lights,
+Combat has gaps in its warm work lights and Final has short orange-red
+emergency strips. The current templates have solid north and south walls.
+Recheck fixture placement if sockets are added there. Fixtures use the
+room origin and dimensions and have no collision or interaction state.
+
 ### Validation
 
 Dimensions must be finite and positive. Walls must leave interior

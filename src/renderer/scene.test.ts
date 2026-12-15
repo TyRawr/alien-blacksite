@@ -72,7 +72,7 @@ test("translated floor, camera and closed or open door geometry match collision"
     scene.render();
     expect(camera.target.asArray()).toEqual([-31, 0, 24]);
     expect(scene.getMeshByName("ground")!.position.asArray()).toEqual([-31, 0, 24]);
-    const meshes = scene.meshes.filter(m => m.name !== "ground");
+    const meshes = scene.meshes.filter(m => m.name !== "ground" && !m.name.startsWith("strip-"));
     expect(meshes.filter(m => m.name.startsWith("gate-"))).toHaveLength(1);
     const solids = roomSolids(room);
     expect(meshes).toHaveLength(solids.length);
@@ -96,7 +96,7 @@ test("connected rooms share cool fill and directional light without changing fra
     const rooms = createFacility();
     const { scene, camera } = createScene(engine, rooms[0], rooms.slice(1));
     scene.render();
-    expect(scene.lights).toHaveLength(2);
+    expect(scene.lights).toHaveLength(2 + rooms.length);
     const [fill, key] = scene.lights;
     expect(fill).toBeInstanceOf(HemisphericLight);
     expect(key).toBeInstanceOf(DirectionalLight);
@@ -107,7 +107,7 @@ test("connected rooms share cool fill and directional light without changing fra
     expect(y).toBeLessThan(0);
     expect(-x).toBeGreaterThan(z);
     expect(z).toBeGreaterThan(0);
-    for (const light of scene.lights) {
+    for (const light of [fill, key]) {
       expect(light.diffuse.b).toBeGreaterThan(light.diffuse.r);
     }
 
@@ -121,8 +121,62 @@ test("connected rooms share cool fill and directional light without changing fra
       expect(bounds.centerWorld.asArray()).toEqual([origin.x, 0, origin.z]);
       expect(bounds.extendSizeWorld.asArray()).toEqual([width / 2, 0, depth / 2]);
       expect(mesh.material).toBe(floors[0].material);
-      expect(mesh.lightSources).toEqual(scene.lights);
+      expect(mesh.lightSources).toHaveLength(3);
+      expect(mesh.lightSources).toContain(fill);
+      expect(mesh.lightSources).toContain(key);
     });
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("wall fixtures and floor pools match previews after translation and repeated updates", () => {
+  const engine = new NullEngine();
+  try {
+    const rooms = createFacility();
+    const original = structuredClone(rooms);
+    const { scene, updateBarriers, updateExtraction } = createScene(engine, rooms[0], rooms.slice(1));
+    const strips = scene.meshes.filter(m => m.name.startsWith("strip-"));
+    const pools = scene.lights.filter(l => l.name.startsWith("pool-"));
+    expect(pools).toHaveLength(3);
+    expect(strips).toHaveLength(22);
+    const colors = new Set<string>();
+    for (const [i, room] of rooms.entries()) {
+      const { scene: preview } = createScene(engine, createFacility(room.id)[0]);
+      preview.render();
+      const pool = scene.getLightByName(`pool-${room.id}`)!;
+      const localPool = preview.getLightByName(pool.name)!;
+      const floor = scene.meshes.filter(m => m.name === "ground")[i];
+      expect(pool.includedOnlyMeshes).toHaveLength(1);
+      expect(pool.includedOnlyMeshes[0]).toBe(floor);
+      expect(pool.diffuse.equals(localPool.diffuse)).toBe(true);
+      colors.add(pool.diffuse.toHexString());
+      const offset = floor.position;
+      expect(pool.getAbsolutePosition().subtract(offset)
+        .equalsWithEpsilon(localPool.getAbsolutePosition(), 1e-6)).toBe(true);
+      const local = preview.meshes.filter(m => m.name.startsWith("strip-"));
+      const placed = strips.filter(m => m.material?.name.endsWith(`-${room.id}`));
+      expect(placed).toHaveLength(local.length);
+      expect(local.filter(m => m.name === "strip-housing")).toHaveLength(2);
+      scene.render();
+      placed.forEach((mesh, j) => {
+        expect(mesh.isPickable).toBe(false);
+        const pos = mesh.getAbsolutePosition().subtract(offset);
+        expect(pos.equalsWithEpsilon(local[j].getAbsolutePosition(), 1e-5)).toBe(true);
+        expect(Math.abs(pos.z)).toBeCloseTo((room.depth - room.wallThickness) / 2);
+        expect(pos.y).toBeGreaterThan(room.wallHeight);
+      });
+      preview.dispose();
+    }
+    expect(colors.size).toBe(3);
+    for (const locked of [true, false, true, false]) {
+      updateBarriers(locked ? [rooms[1].obstacles[0]] : undefined);
+      updateExtraction(!locked);
+      scene.render();
+      expect(scene.meshes.filter(m => m.name.startsWith("strip-"))).toEqual(strips);
+      expect(scene.lights.filter(l => l.name.startsWith("pool-"))).toEqual(pools);
+    }
+    expect(rooms).toEqual(original);
   } finally {
     engine.dispose();
   }
