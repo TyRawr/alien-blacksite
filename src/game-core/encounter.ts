@@ -1,7 +1,11 @@
 import { sprintConfig } from "./energy";
+import { createLoadout, type Selection, type initialLoadout } from "./loadout";
 import { createMelee } from "./melee";
 import { createMovement } from "../physics/movement";
 import { createEnemyShots } from "./enemy-shots";
+import type { Location } from "./backpack";
+import { createGearLoot } from "./gear-loot";
+import { createFloorRandom, generationVersions } from "./generation";
 import { createLoot } from "./loot";
 import { stepAttacks } from "./attacks";
 import { roomSolids } from "./collision";
@@ -12,13 +16,13 @@ import { createPlayer, createSimulation, damagePlayer, type Movement } from "./p
 import { createProjectiles } from "./projectiles";
 import { pursue } from "./pursuit";
 import { createWaves } from "./waves";
-import type { Room } from "./room";
+import type { Point, Room } from "./room";
 
 export interface FloorCarry {
   health: number;
   energy: number;
   regenDelay: number;
-  magazine: number;
+  loadout: ReturnType<typeof initialLoadout>;
   reserve: number;
   stats: {
     elapsed: number; sprintDuration: number; enemiesDefeated: number; damageTaken: number;
@@ -30,6 +34,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
   onRoomCleared: (room: Room) => void = () => {},
   random: () => number = Math.random,
   carry?: FloorCarry,
+  floor?: { seed?: number; floorIndex?: number },
 ) {
   const rooms = [room, ...others];
   // Fixed layouts require every encounter. Generated branches can opt out.
@@ -53,11 +58,22 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       for (const owner of rooms) {
         if (visited.get(owner.instanceId)?.delete(enemy)) {
           stats.enemiesDefeated++;
-          loot.drop(enemy.position, owner, navigation.get(owner)!);
+          const nav = navigation.get(owner)!;
+          loot.drop(enemy.position, owner, nav);
+          gear.drop(enemy.position, owner, nav);
           break;
         }
       }
     });
+    const shots = createProjectiles(undefined, undefined, motion.castCover, enemies);
+    if (carry) shots.primaryAmmo.reserve = carry.reserve;
+    const loadout = createLoadout(shots, carry?.loadout);
+    // Loot rolls never consume generation or proximity pickup randomness.
+    const gear = createGearLoot(loadout, createFloorRandom({
+      ...generationVersions, expeditionSeed: ((floor?.seed ?? 0) ^ 0x61a84bfd) >>> 0,
+      floorIndex: floor?.floorIndex ?? 0,
+    }).random);
+    gear.supply(room, navigation.get(room)!);
     const waves = new Map<Room, ReturnType<typeof createWaves>>();
     function visit(r: Room) {
       if (visited.has(r.instanceId)) return;
@@ -65,6 +81,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       visited.set(r.instanceId, group);
       if (r.initialLoot) {
         for (const position of r.lootSpawns ?? []) {
+          gear.spawn(position, "optional");
           loot.active.add({ position: { ...position }, definition: { ...r.initialLoot } });
         }
       }
@@ -76,25 +93,22 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       }
     }
     visit(room);
-    const shots = createProjectiles(undefined, undefined, motion.castCover, enemies);
     const enemyShots = createEnemyShots(motion.castCover);
     const simulation = createSimulation(player, motion);
     if (carry) {
       player.health = carry.health;
-      shots.ammo.magazine = carry.magazine;
-      shots.ammo.reserve = carry.reserve;
       simulation.sprint.energy.current = carry.energy;
       simulation.sprint.energy.delay = carry.regenDelay;
     }
     const melee = createMelee(enemies, motion.castCover, motion.moveEnemy);
-    return { melee, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, sprint: simulation.sprint };
+    return { melee, loadout, gear, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, sprint: simulation.sprint };
   }
 
   let world = initialState();
   let state: "Playing" | "Paused" | "Defeated" | "Victorious" = "Playing";
 
   function stats() {
-    const totals = { ...world.stats, ...world.shots.stats, pickups: world.loot.collected };
+    const totals = { ...world.stats, ...world.shots.stats, pickups: world.loot.collected + world.gear.collected };
     if (carry) {
       for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] += carry.stats[key];
     }
@@ -108,9 +122,20 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     return { unlocked, inRange };
   }
 
+  function objectiveReady() {
+    const pad = padStatus(destination?.transition ?? destination?.extraction);
+    return !!(pad?.inRange && pad.unlocked);
+  }
+
+  function gearTarget(cursor?: Point) {
+    if (state !== "Playing" || objectiveReady()) return;
+    return world.gear.pending ?? world.gear.nearest(world.player.position, world.solids, cursor);
+  }
+
   function advance(
     seconds: number, movement: Movement, consumeFire: () => boolean,
     consumeReload?: () => boolean, consumeJump?: () => boolean, consumeMelee?: () => boolean,
+    consumeSelection?: () => Selection | undefined,
   ) {
     if (state !== "Playing") return 1;
     const { player, enemies, shots, enemyShots, simulation, sprint } = world;
@@ -135,9 +160,17 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       waves?.step(player, simulation.previous, dt);
       if (waves) motion.setLocked(next, !!waves.barriers);
       pursue(local, player.position, dt, navigation.get(next)!, motion.moveEnemy);
-      const busy = world.melee.beginTick(consumeMelee?.() ?? false);
+      const { loadout, melee } = world;
+      const request = consumeSelection?.();
+      loadout.tick(melee.busy ? undefined : request);
+      const quick = consumeMelee?.() ?? false;
+      const firing = consumeFire();
+      const reload = consumeReload?.();
+      const strike = quick || (loadout.selected === 3 && firing);
+      const busy = melee.beginTick(!loadout.switching && loadout.bag.equipped.has(3) && strike);
+      const ready = loadout.ranged && !loadout.switching;
       const hits = shots.stats.hits;
-      shots.step(player, consumeFire() && !busy, dt, consumeReload?.());
+      shots.step(player, ready && firing && !busy, dt, ready && reload);
       world.melee.resolve(player, shots.stats.hits !== hits);
       waves?.afterDamage();
       if (waves) motion.setLocked(next, !!waves.barriers);
@@ -146,6 +179,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       stepAttacks(local, player, motion.castCover, dt, hit => damagePlayer(player, hit.damage), enemyShots.launch);
       world.stats.damageTaken += before - player.health;
       world.loot.step(dt, player, shots, sprint.energy, world.solids);
+      if (player.health > 0) world.gear.step(player.position, world.solids, objectiveReady());
     }, consumeJump);
     if (player.health === 0) {
       sprint.setHeld(false);
@@ -165,9 +199,9 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       const pad = padStatus(destination?.transition);
       if (state !== "Playing" || world.player.health <= 0 || !pad?.unlocked || !pad.inRange) return;
       const { energy } = world.sprint;
-      const { magazine, reserve } = world.shots.ammo;
+      const reserve = world.shots.primaryAmmo.reserve;
       return {
-        health: world.player.health, energy: energy.current, magazine, reserve,
+        health: world.player.health, energy: energy.current, loadout: world.loadout.snapshot(), reserve,
         regenDelay: energy.active ? sprintConfig.regenDelay : energy.delay, stats: stats(),
       };
     },
@@ -185,9 +219,22 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     },
     setPaused(paused: boolean) {
       if (state !== "Playing" && state !== "Paused") return;
-      if (paused) world.sprint.setHeld(false);
+      if (paused) {
+        world.sprint.setHeld(false);
+        world.gear.cancel();
+      }
+      else {
+        world.loadout.reconcile();
+        if (!world.loadout.bag.equipped.has(3)) world.melee.cancel();
+      }
       state = paused ? "Paused" : "Playing";
     },
+    dropItem(from: Location) {
+      if (state !== "Paused") return "Open inventory to drop items";
+      return world.gear.dropFromInventory(from, world.player.position, world.solids);
+    },
+    get gear() { return world.gear; },
+    gearTarget,
     get pickups() { return world.loot.active; },
     get pickupFeedback() { return world.loot.feedback; },
     get waveStatus() { return world.waves.get(world.current)?.status; },
@@ -199,6 +246,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get enemies() { return world.enemies.active; },
     get meleeArc() { return state === "Playing" ? world.melee.arc : undefined; },
     get windingUp() { return state === "Playing" && world.melee.windingUp; },
+    get loadout() { return world.loadout; },
     get weapon() { return world.shots.weapon; },
     get ammo() { return world.shots.ammo; },
     get enemyShots() { return world.enemyShots.active; },

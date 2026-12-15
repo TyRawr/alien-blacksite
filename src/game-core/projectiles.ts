@@ -31,6 +31,11 @@ export const assaultRifle: Readonly<Weapon> = {
   reloadSeconds: 1.8,
 };
 
+export const sidearm: Readonly<Weapon> = {
+  ...assaultRifle, name: "Sidearm", magazineCapacity: 12, reloadSeconds: 1.2,
+  initialReserve: Infinity, maxReserve: Infinity, roundsPerMinute: 300, damage: 20,
+};
+
 export interface Projectile {
   position: Point;
   previous: Point;
@@ -49,11 +54,20 @@ export function createProjectiles(
   const active = new Set<Projectile>();
   let cooldown = 0;
   const stats = { shotsFired: 0, hits: 0 };
-  const ammo = {
+  const primary = weapon;
+  const primaryAmmo = {
     magazine: weapon.magazineCapacity,
     reserve: weapon.initialReserve,
     reloadRemaining: 0,
   };
+
+  let ammo = primaryAmmo;
+  function equip(next: Readonly<Weapon>, magazine: number) {
+    cancelReload();
+    weapon = next;
+    ammo = next === primary ? primaryAmmo : { magazine, reserve: next.initialReserve, reloadRemaining: 0 };
+    ammo.magazine = magazine;
+  }
 
   function cancelReload() {
     ammo.reloadRemaining = 0;
@@ -124,5 +138,6 @@ export function createProjectiles(
     });
   }
 
-  return { active, stats, step, ammo, cancelReload, weapon };
+  return { active, stats, step, equip, cancelReload, primaryAmmo, primary,
+    get ammo() { return ammo; }, get weapon() { return weapon; } };
 }

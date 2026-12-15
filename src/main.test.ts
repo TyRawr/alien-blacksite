@@ -4,7 +4,7 @@ import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { expect, test, vi } from "vitest";
 
-test.each(["", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts with one scene and loop %s", async search => {
+test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts with one scene and loop %s", async search => {
   vi.resetModules();
   const engine = new NullEngine();
   const loop = vi.spyOn(engine, "runRenderLoop").mockImplementation(() => {});
@@ -34,7 +34,7 @@ test.each(["", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts w
   const ammo = { value: "" };
   const health = { value: "" };
   const elements: Record<string, unknown> = {
-    "#seed": { value: "" }, "#pickup": { value: "" }, "#waves": waves, "#room": room, "#hud": hud, "#weapon": {}, "#magazine": magazine, "#reserve": reserve,
+    "#loot-action": { value: "" }, "#loot-nearby": { value: "" }, "#loadout": { value: "" }, "#seed": { value: "" }, "#pickup": { value: "" }, "#waves": waves, "#room": room, "#hud": hud, "#weapon": {}, "#magazine": magazine, "#reserve": reserve,
     "#ability": ability, "#health-bar": bar(), "#energy-bar": bar(), "#reload-bar": bar(),
     "#energy": energy, "#ammo-status": ammo, "#viewport": canvas, "#results": dialog, "#restart": restart, "#health": health,
   };
@@ -54,15 +54,26 @@ test.each(["", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts w
   const core = await import("./game-core/encounter");
   const original = core.createEncounter;
   const factory = vi.spyOn(core, "createEncounter").mockImplementation(
-    (room, death, rest, cleared, _, carry) => original(room, death, rest, cleared, () => 0.7, carry),
+    (room, death, rest, cleared, _, carry, floor) => original(room, death, rest, cleared, () => 0.7, carry, floor),
   );
+  const draw = vi.spyOn(crypto, "getRandomValues").mockImplementation(values => {
+    (values as Uint32Array)[0] = 3;
+    return values;
+  });
   try {
+    const panels = await import("./backpack-panel");
+    const open = vi.fn();
+    const panel = vi.spyOn(panels, "createBackpackPanel").mockImplementation(resume => ({
+      open, dispose: vi.fn(),
+      key(event) { if (event.code === "Tab") resume(); },
+    }));
     await import("./main");
+    expect(draw).toHaveBeenCalledTimes(search ? 0 : 1);
     const game = factory.mock.results[0].value as ReturnType<typeof original>;
     expect("blacksiteTime" in window).toBe(false);
     const frame = loop.mock.calls[0][0];
     const scene = engine.scenes[0];
-    if (search === "?seed=3") {
+    if (search === "?seed=3" || !search) {
       const idle = { right: 0, up: 0 };
       const no = () => false;
       const key = (code: string, repeat = false) =>
@@ -86,6 +97,23 @@ test.each(["", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts w
           expect(run.waveStatus?.phase).toBe("Cleared");
         }
       }
+      function collectCrate(alreadyOpened = false) {
+        const run = current();
+        const [crate] = run.gear.active;
+        expect(crate.crate).toBe(!alreadyOpened);
+        const before = run.stats.pickups;
+        frame();
+        if (!alreadyOpened) expect(elements["#loot-action"]).toMatchObject({ value: "E · Open supply crate" });
+        for (let i = alreadyOpened ? 1 : 0; i < 2; i++) {
+          key("KeyE");
+          window.dispatchEvent(Object.assign(new Event("keyup"), { code: "KeyE" }));
+          frame();
+        }
+        expect(run.gear.active.size).toBe(0);
+        expect(run.stats.pickups).toBe(before + 1);
+        expect(run.loadout.bag.pack.slots.map(s => s.item)).toContainEqual(crate.item);
+      }
+      collectCrate();
       const lift = others().find(r => r.transition)!.transition!;
       expect(scene.getMeshByName("lift-ring")).toBeTruthy();
       expect(scene.getMeshByName("extraction-ring")).toBeNull();
@@ -152,6 +180,7 @@ test.each(["", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts w
       expect(next.energy.held).toBe(false);
       expect(next.player.position).toMatchObject(arrival);
       expect(next.player.grounded).toBe(true);
+      collectCrate(true); // A second non-repeat E after the lift opened the new crate.
       clearRequired();
       next.player.position = { ...others().find(r => r.extraction)!.extraction! };
       frame();
@@ -183,7 +212,35 @@ test.each(["", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts w
       expect(keys.mock.calls.filter(([name]) => name === "keydown")).toHaveLength(1);
       return;
     }
-    if (search) {
+    if (search === "?seed=11&floors=1") {
+      const press = (code: string) => window.dispatchEvent(Object.assign(new Event("keydown"), { code }));
+      const position = { ...game.player.position };
+      const elapsed = game.stats.elapsed;
+      press("KeyD");
+      press("Space");
+      canvas.dispatchEvent(Object.assign(new Event("pointerdown"), { button: 0 }));
+      press("Tab");
+      expect(open).toHaveBeenCalledWith(false);
+      window.dispatchEvent(new Event("blur"));
+      window.dispatchEvent(new Event("focus"));
+      expect(game.state).toBe("Paused");
+      for (const code of ["KeyF", "KeyR", "KeyW", "ShiftLeft", "Space", "KeyE"]) press(code);
+      delta.mockReturnValue(5000);
+      frame();
+      frame();
+      expect(game.stats.elapsed).toBe(elapsed);
+      press("Tab");
+      frame();
+      expect(game.state).toBe("Playing");
+      expect(game.stats.elapsed).toBe(elapsed);
+      delta.mockReturnValue(1000 / 60);
+      frame();
+      expect(game.stats.elapsed).toBeCloseTo(elapsed + 1 / 60);
+      expect(game.stats.shotsFired).toBe(0);
+      expect(game.player.position).toEqual({ ...position, y: position.y ?? 0 });
+      expect(game.windingUp).toBe(false);
+      expect(game.energy.held).toBe(false);
+      expect(panel).toHaveBeenCalledOnce();
       frame();
       expect(elements["#seed"]).toMatchObject({ value: "Seed 11 · G1 C1 · Floor 1/1" });
       expect(room.value).toBe("route-0 · entry");
@@ -386,7 +443,8 @@ test.each(["", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts w
       expect(dialog.showModal).toHaveBeenCalledTimes(5 + run);
       expect(outcome.textContent).toBe("Victory");
       expect(game.stats).toMatchObject({ enemiesDefeated: 26, shotsFired: 104, hits: 104,
-        roomsCleared: 2, pickups: 7, damageTaken: 0 });
+        roomsCleared: 2, pickups: 8, damageTaken: 0 });
+      expect(game.gear.collected).toBe(1); // E near the final wave collected gear before extraction.
       checkFrozenFrame();
       const frozen = game.stats;
       game.advance(5, idle, () => true);
@@ -431,6 +489,8 @@ test.each(["", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts w
     expect(keys.mock.calls.filter(([name]) => name === "keydown")).toHaveLength(1);
     expect(clicks.mock.calls.filter(([name]) => name === "pointerdown")).toHaveLength(1);
   } finally {
+    draw.mockRestore();
+    vi.mocked((await import("./backpack-panel")).createBackpackPanel).mockRestore();
     factory.mockRestore();
     vi.unstubAllGlobals();
     vi.doUnmock("@babylonjs/core/Engines/engine");

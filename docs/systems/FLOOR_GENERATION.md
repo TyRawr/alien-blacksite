@@ -3,8 +3,9 @@
 ## Status
 
 Seed replay, room rotation, graphs, placement, validation and population run headlessly.
-Seeded development runs have two floors by default. The fixed expedition
-remains the default and production start path.
+Development and production start a generated two-floor expedition.
+Each load of the root URL draws a fresh seed. Use `?fixed=1` to override
+seed selection and load the original three-room facility.
 
 ## Development playtest
 
@@ -12,7 +13,8 @@ Open `/?seed=3` for two floors, `/?seed=11&floors=1` for the earlier
 single-floor replay or `/?seed=random` to
 draw a fresh unsigned 32-bit seed on refresh. The HUD shows the resolved
 seed, generator version G and content version C. Numeric URLs accept
-decimal integers from 0 through 4294967295. A room preview takes priority.
+decimal integers from 0 through 4294967295. A room preview takes priority
+in development only. Replay with matching G and C versions and floor count.
 
 `src/expedition.ts` builds, validates and populates floor zero before
 creating the scene. Invalid input or a generation error shows a warning

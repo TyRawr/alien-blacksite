@@ -24,11 +24,11 @@ export function generateFloor(expeditionSeed: number, floorIndex: number, floorC
 }
 
 // Resolve the entire layout before constructing the scene or binding input.
-export function previewExpedition(search: string): ExpeditionFloor {
+export function previewExpedition(search: string, development = false): ExpeditionFloor {
   const params = new URLSearchParams(search);
-  const preview = params.get("room");
-  const seed = params.get("seed");
-  if (preview || seed === null) {
+  const preview = development ? params.get("room") : null;
+  const seed = params.get("seed") ?? "random";
+  if (preview || params.get("fixed") === "1") {
     const rotation = rotations.find(value => String(value) === params.get("rotation"));
     return { rooms: createFacility(preview, rotation), notice: "" };
   }

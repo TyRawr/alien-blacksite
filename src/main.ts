@@ -1,11 +1,12 @@
 /// <reference types="vite/client" />
+import { createGearView } from "./renderer/gear";
 import { createPickupView } from "./renderer/pickups";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { createHud } from "./hud";
+import { createBackpackPanel } from "./backpack-panel";
 import { createEncounter, type FloorCarry } from "./game-core/encounter";
 import { aimAt } from "./game-core/player";
 import { generateFloor, previewExpedition, type ExpeditionFloor } from "./expedition";
-import { createFacility } from "./game-core/facility";
 import { bindMovement, bindPointer } from "./input";
 import { projectPointer } from "./renderer/aim";
 import { createEnemyView } from "./renderer/enemies";
@@ -13,9 +14,7 @@ import { createMeleeView, createPlayerView } from "./renderer/player";
 import { createProjectileView } from "./renderer/projectiles";
 import { createScene } from "./renderer/scene";
 
-const initial: ExpeditionFloor = import.meta.env.DEV
-  ? previewExpedition(window.location.search)
-  : { rooms: createFacility(), notice: "" };
+const initial = previewExpedition(window.location.search, import.meta.env.DEV);
 const seedLabel = document.querySelector<HTMLOutputElement>("#seed")!;
 if (initial.notice) seedLabel.value = initial.notice;
 
@@ -25,7 +24,7 @@ const restart = document.querySelector<HTMLButtonElement>("#restart")!;
 const engine = new Engine(canvas, true);
 function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
   const [room, ...others] = floor.rooms;
-  const encounter = createEncounter(room, showResults, others, undefined, undefined, carry);
+  const encounter = createEncounter(room, showResults, others, undefined, undefined, carry, floor);
   const previousScenes = new Set(engine.scenes);
   try {
     const world = createScene(engine, room, others);
@@ -37,6 +36,7 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
       updateMelee: createMeleeView(scene),
       updateEnemies: createEnemyView(scene, view.beam),
       updatePickups: createPickupView(scene),
+      updateGear: createGearView(scene),
       updateShots: createProjectileView(scene),
       updateEnemyShots: createProjectileView(scene, true),
     };
@@ -50,7 +50,8 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
 }
 
 let active = prepareFloor(initial);
-const movement = bindMovement(window, held => active.encounter.setSprint(held), interact);
+const movement = bindMovement(window, held => active.encounter.setSprint(held), interact, menuKey,
+  () => active.encounter.gear.release());
 const pointer = bindPointer(canvas);
 
 function replaceFloor(next: typeof active) {
@@ -68,7 +69,12 @@ function interact() {
   const { encounter, floor } = active;
   if (encounter.extract()) return showResults();
   const carry = encounter.transitionState();
-  if (!carry || floor.seed === undefined || floor.floorIndex === undefined) return;
+  if (!carry) {
+    const cursor = projectPointer(active.camera, canvas.getBoundingClientRect(), pointer.read());
+    encounter.gear.press(encounter.gearTarget(cursor));
+    return;
+  }
+  if (floor.seed === undefined || floor.floorIndex === undefined) return;
   let next: typeof active;
   try {
     next = prepareFloor(generateFloor(floor.seed, floor.floorIndex + 1), carry);
@@ -82,10 +88,34 @@ function interact() {
 }
 
 let skipDelta = false;
+let menuOpen = false;
+let panel: ReturnType<typeof createBackpackPanel> | undefined;
+function closeMenu() {
+  menuOpen = false;
+  movement.clear();
+  pointer.reset();
+  syncFocus();
+}
+function menuKey(event: KeyboardEvent) {
+  if (menuOpen) {
+    panel!.key(event);
+    return true;
+  }
+  if (active.encounter.state !== "Playing" || event.altKey || event.ctrlKey || event.metaKey ||
+    (event.code !== "Tab" && event.code !== "Escape")) return false;
+  event.preventDefault();
+  if (!event.repeat) {
+    panel ??= createBackpackPanel(closeMenu, active.encounter.loadout.bag, loc => active.encounter.dropItem(loc));
+    menuOpen = true;
+    syncFocus();
+    panel.open(event.code === "Escape");
+  }
+  return true;
+}
 let focused = document.hasFocus();
 function syncFocus() {
   const { encounter, updateHud } = active;
-  const paused = document.hidden || !focused;
+  const paused = menuOpen || document.hidden || !focused;
   encounter.setPaused(paused);
   updateHud(encounter);
   if (paused) {
@@ -123,6 +153,8 @@ function showResults() {
 results.addEventListener("keydown", event => event.stopPropagation());
 results.addEventListener("cancel", event => event.preventDefault());
 restart.addEventListener("click", () => {
+  panel?.dispose();
+  panel = undefined;
   if (active.floor !== initial) {
     replaceFloor(prepareFloor(initial));
     results.close();
@@ -155,7 +187,11 @@ engine.runRenderLoop(() => {
       const fire = pointer.consumeFire();
       if (fire || encounter.windingUp) updateAim();
       return fire;
-    }, movement.consumeReload, movement.consumeJump, movement.consumeMelee);
+    }, movement.consumeReload, movement.consumeJump, movement.consumeMelee, () => {
+      const key = movement.consumeSelection();
+      const wheel = pointer.consumeCycle();
+      return key ?? wheel;
+    });
     view.update(encounter.previous, player.position, alpha, seconds);
     updateAim();
     view.face(player.aim);
@@ -164,8 +200,10 @@ engine.runRenderLoop(() => {
     updateBarriers(encounter.barriers);
     updateExtraction((encounter.transition ?? encounter.extraction)?.unlocked);
     updatePickups(encounter.pickups);
+    const target = encounter.gearTarget(projectPointer(camera, rect, cursor));
+    active.updateGear(encounter.gear.active, player.position, target, movement.highlighting);
     updateEnemies(encounter.enemies, seconds, alpha);
-    updateHud(encounter);
+    updateHud(encounter, target, movement.highlighting);
   }
   updateMelee(encounter.meleeArc);
   scene.render();

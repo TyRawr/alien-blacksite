@@ -1,6 +1,6 @@
 # Procedural Generation
 
-The fixed facility remains the default. [Development seed URLs](FLOOR_GENERATION.md#development-playtest) load a two-floor expedition by default.
+The game generates two floors by default. See [seed replay and fixed map options](FLOOR_GENERATION.md#development-playtest).
 
 ## Responsibilities
 

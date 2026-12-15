@@ -11,13 +11,15 @@ test("numeric replay, fresh random refreshes and explicit room previews", ({ onT
     .mockImplementationOnce(values => { (values as Uint32Array)[0] = 42; return values; })
     .mockImplementationOnce(values => { (values as Uint32Array)[0] = 12345; return values; });
   onTestFinished(() => random.mockRestore());
-  const first = previewExpedition("?seed=random");
+  const first = previewExpedition("");
   const second = previewExpedition("?seed=random");
   expect(first.notice).toBe("Seed 42 · G1 C1 · Floor 1/2");
   expect(first).toEqual(previewExpedition("?seed=42"));
   expect(second).toEqual(previewExpedition("?seed=12345"));
   expect(first.rooms.map(r => r.origin)).not.toEqual(second.rooms.map(r => r.origin));
-  expect(previewExpedition("?room=entry&rotation=90&seed=42").rooms).toEqual(createFacility("entry", 90));
+  expect(previewExpedition("?room=entry&rotation=90&seed=42", true).rooms).toEqual(createFacility("entry", 90));
+  expect(previewExpedition("?room=entry&seed=42")).toEqual(first);
+  expect(previewExpedition("?fixed=1").rooms).toEqual(createFacility());
   expect(random).toHaveBeenCalledTimes(2);
 });
 

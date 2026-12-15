@@ -1,7 +1,10 @@
+import type { Selection } from "./game-core/loadout";
 import type { Movement } from "./game-core/player";
 
-export function bindMovement(target: Window, onShift?: (held: boolean) => void, onExtract?: () => void) {
+export function bindMovement(target: Window, onShift?: (held: boolean) => void, onInteract?: () => void,
+  menuKey?: (event: KeyboardEvent) => boolean, releaseInteract?: () => void) {
   const held = new Set<string>();
+  let selection: Selection | undefined;
   let melee = false;
   let jump = false;
   let reload = false;
@@ -17,22 +20,33 @@ export function bindMovement(target: Window, onShift?: (held: boolean) => void, 
     }
   }
   target.addEventListener("keydown", event => {
+    if (menuKey?.(event)) return;
     if (event.code === "Space" && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       if (!event.repeat) jump = true;
     }
+    if (event.code === "AltLeft" || event.code === "AltRight") event.preventDefault();
     if (event.repeat) return;
+    if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (/^Digit[1-4]$/.test(event.code)) selection = Number(event.code.slice(-1)) - 1;
+      if (event.code === "KeyQ") selection = "previous";
+    }
     if (event.code === "KeyF" && !event.ctrlKey && !event.metaKey && !event.altKey) melee = true;
-    if (event.code === "KeyE" && !event.ctrlKey && !event.metaKey && !event.altKey) onExtract?.();
+    if (event.code === "KeyE" && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      onInteract?.();
+    }
     if (event.code === "KeyR" && !event.ctrlKey && !event.metaKey) reload = true;
     held.add(event.code);
     update();
   });
   target.addEventListener("keyup", event => {
+    if (event.code === "KeyE") releaseInteract?.();
     held.delete(event.code);
     update();
   });
   function clear() {
+    selection = undefined;
     melee = false;
     jump = false;
     reload = false;
@@ -55,7 +69,12 @@ export function bindMovement(target: Window, onShift?: (held: boolean) => void, 
     melee = false;
     return requested;
   }
-  return { input, clear, consumeMelee, consumeReload, consumeJump };
+  function consumeSelection() {
+    const next = selection;
+    selection = undefined;
+    return next;
+  }
+  return { input, clear, get highlighting() { return held.has("AltLeft") || held.has("AltRight"); }, consumeSelection, consumeMelee, consumeReload, consumeJump };
 }
 
 export function bindPointer(canvas: HTMLCanvasElement) {
@@ -65,6 +84,12 @@ export function bindPointer(canvas: HTMLCanvasElement) {
     awaitMotion = false;
     pointer = { clientX, clientY };
   }
+  let cycle: Selection | undefined;
+  canvas.addEventListener("wheel", event => {
+    if (!event.deltaY || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    cycle = event.deltaY > 0 ? "next" : "back";
+  }, { passive: false });
   let held = false;
   let pressed = false;
   canvas.addEventListener("pointerdown", event => {
@@ -76,6 +101,7 @@ export function bindPointer(canvas: HTMLCanvasElement) {
     if (event.button === 0) held = false;
   });
   function clear() {
+    cycle = undefined;
     held = pressed = false;
     pointer = undefined;
   }
@@ -97,6 +123,11 @@ export function bindPointer(canvas: HTMLCanvasElement) {
       awaitMotion = true;
     },
     read: () => pointer,
+    consumeCycle() {
+      const next = cycle;
+      cycle = undefined;
+      return next;
+    },
     consumeFire() {
       // Keep clicks shorter than a simulation tick.
       const fire = held || pressed;

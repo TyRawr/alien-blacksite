@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
+    "test:seeds": "vitest run --mode sweep --reporter=verbose --silent=false src/seed-regression.test.ts",
     "build:physics": "tsc --noEmit && vite build physics --base ./"
   },
   "dependencies": {

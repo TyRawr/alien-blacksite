@@ -139,3 +139,12 @@ kbd {
   #results dt, #results dd { padding: 4px 0; }
   #restart { padding: 9px; }
 }
+#loadout { display: block; color: var(--ice); font-size: 11px; white-space: pre-wrap; margin-top: 4px; }
+.controls { max-width: min(520px, 100%); }
+#loot-nearby, #loot-action { white-space: pre-line; }
+#loot-nearby:not(:empty) { display: block; margin-top: 6px; color: var(--ice); font-size: 11px; }
+#loot-action:not(:empty) {
+  position: absolute; top: 62%; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 92vw; text-align: center; color: var(--amber);
+  background: #07121cee; border-bottom: 2px solid var(--amber); padding: 7px 13px;
+}

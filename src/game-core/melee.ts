@@ -18,6 +18,8 @@ export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Co
   let displayTicks = 0;
 
   return {
+    get busy() { return windup > 0 || recovery > 0; },
+    cancel() { windup = displayTicks = 0; arc = undefined; },
     get arc() { return arc; },
     get windingUp() { return windup > 0; },
     beginTick(pressed: boolean) {

@@ -63,8 +63,8 @@ without precision jumps. Cooperative play remains a future possibility.
 
 ## Procedural generation
 
-Development seed URLs enable two floors connected by a lift. The default
-three-room map retains fixed connections. Phase 2 places standard
+Expeditions start with two generated floors connected by a lift. The
+three-room regression map retains fixed connections. Phase 2 places standard
 rectangular rooms on a separate XZ occupancy grid for each discrete
 floor. Match door sockets, bound authored verticality within each room
 and use explicit transitions between floors. Validate required routes

@@ -128,3 +128,24 @@ test("resource feedback reports the actual gain and expires", () => {
   sync();
   expect(get("pickup").value).toBe("");
 });
+
+test("loadout HUD marks the active slot, switching, unlimited reserve and melee", ({ onTestFinished }) => {
+  const { game, get, sync } = setup({ ...testRoom, enemySpawns: [] });
+  onTestFinished(game.dispose);
+  const { bag } = game.loadout;
+  const pistol = bag.pack.slots.find(s => s.item.definition === "pistol")!;
+  expect(bag.transfer(pistol)).toBe("");
+  const no = () => false;
+  game.advance(tick, idle, no, no, no, no, () => 2);
+  sync();
+  expect(get("loadout").value).toContain("[3 pistol]");
+  expect(get("ammo-status").value).toBe("Switching");
+  expect(get("reserve").value).toBe("∞");
+  game.advance(0.3, idle, no);
+  game.advance(tick, idle, no, no, no, no, () => 3);
+  game.advance(0.3, idle, no);
+  sync();
+  expect(get("weapon").textContent).toBe("Blade");
+  expect(get("magazine").value).toBe("–");
+  expect(get("ammo-status").value).toBe("LMB · Strike");
+});

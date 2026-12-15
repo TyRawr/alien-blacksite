@@ -128,3 +128,49 @@ test("F consumes one fresh press and clears queued melee on blur", () => {
   target.dispatchEvent(new Event("blur"));
   expect(consumeMelee()).toBe(false);
 });
+
+test("loadout keys and wheel are consumed once and cleared on pause", () => {
+  const target = new EventTarget();
+  const canvas = Object.assign(new EventTarget(), { ownerDocument: { defaultView: target } });
+  const keys = bindMovement(target as Window);
+  const pointer = bindPointer(canvas as unknown as HTMLCanvasElement);
+  const key = (code: string, repeat = false) =>
+    target.dispatchEvent(Object.assign(new Event("keydown"), { code, repeat }));
+  const wheel = (deltaY: number) => canvas.dispatchEvent(Object.assign(new Event("wheel"), { deltaY }));
+  for (let i = 1; i <= 4; i++) {
+    key("Digit" + i);
+    expect(keys.consumeSelection()).toBe(i - 1);
+    expect(keys.consumeSelection()).toBeUndefined();
+  }
+  key("KeyQ");
+  expect(keys.consumeSelection()).toBe("previous");
+  key("KeyQ", true);
+  expect(keys.consumeSelection()).toBeUndefined();
+  wheel(-1);
+  expect(pointer.consumeCycle()).toBe("back");
+  wheel(1);
+  expect(pointer.consumeCycle()).toBe("next");
+  wheel(1);
+  key("Digit3");
+  keys.clear();
+  pointer.reset();
+  expect(keys.consumeSelection()).toBeUndefined();
+  expect(pointer.consumeCycle()).toBeUndefined();
+});
+
+test("Alt highlights loot while E begins and ends one interaction", () => {
+  const target = new EventTarget();
+  let presses = 0, releases = 0;
+  const controls = bindMovement(target as Window, undefined, () => presses++, undefined, () => releases++);
+  function send(code: string, type = "keydown", repeat = false) {
+    target.dispatchEvent(Object.assign(new Event(type), { code, repeat, altKey: true }));
+  }
+  send("AltLeft");
+  expect(controls.highlighting).toBe(true);
+  send("KeyE");
+  send("KeyE", "keydown", true);
+  send("KeyE", "keyup");
+  expect([presses, releases]).toEqual([1, 1]);
+  controls.clear();
+  expect(controls.highlighting).toBe(false);
+});

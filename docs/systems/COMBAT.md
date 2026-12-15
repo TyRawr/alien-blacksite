@@ -67,13 +67,17 @@ Configured intervals round up to the next 60 Hz tick.
 
 ### Ammunition and reloading
 
-The weapon panel labels magazine and reserve counts, initially 30 and 120. Each
+The starter rifle has 30 rounds loaded and 120 in reserve. Both primary
+slots share reserves and ammo pickups replenish that pool even while the
+sidearm or blade is selected. The sidearm starts with 12 rounds and takes
+1.2 seconds to reload from unlimited reserves. See [loadout controls](INVENTORY.md#controls-and-feedback)
+for switching and interruption rules. Each
 shot costs one round, including an immediate impact. Cooldown and cap
 rejections cost nothing. Press R for a partial reload or attempt to fire
 on empty to reload automatically. Repeated commands during reload,
 a full magazine and an empty reserve cannot start another reload.
 
-During the 1.8-second countdown movement, aim and existing projectile
+During the rifle’s 1.8-second countdown movement, aim and existing projectile
 travel continue. No new shots can fire until completion. The simulation
 transfers only the missing rounds available in reserve. Held fire can
 resume on the completion tick. At 0 / 0 the display reads Out of ammo.

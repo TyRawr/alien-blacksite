@@ -6,6 +6,7 @@
     <title>BLACKSITE</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/hud.css" />
+    <link rel="stylesheet" href="/src/backpack.css" />
   </head>
   <body>
     <canvas id="viewport" aria-label="BLACKSITE combat encounter"></canvas>
@@ -16,6 +17,7 @@
         <output id="waves" aria-label="Encounter status"></output>
         <output id="extraction" aria-label="Extraction"></output>
         <output id="pickup" aria-label="Resource collected"></output>
+        <output id="loot-nearby" aria-label="Nearby loot"></output>
         <div class="row">
           <label for="health-bar">Health</label>
           <output id="health"></output>
@@ -27,8 +29,10 @@
         </div>
         <progress id="energy-bar" max="100"></progress>
       </section>
+      <output id="loot-action" aria-live="polite"></output>
       <section class="panel weapon" aria-label="Equipped weapon">
         <strong id="weapon"></strong>
+        <output id="loadout" aria-label="Weapon slots"></output>
         <div class="counts">
           <div><output id="magazine" aria-label="Magazine" aria-live="off"></output> Mag</div>
           <div><output id="reserve" aria-label="Reserve" aria-live="off"></output> Reserve</div>
@@ -42,10 +46,11 @@
           <span><kbd>Space</kbd> Jump / Vault</span>
           <span><kbd>Mouse</kbd> Aim</span>
           <span><kbd>LMB</kbd> Fire</span>
-          <span><kbd>F</kbd> Melee</span>
-          <span><kbd>R</kbd> Reload</span></div>
+          <span><kbd>F</kbd> Quick melee</span><span><kbd>1–4 / Wheel</kbd> Switch</span><span><kbd>Q</kbd> Previous</span>
+          <span><kbd>R</kbd> Reload</span><span><kbd>Tab</kbd> Backpack</span><span><kbd>Alt</kbd> Loot</span></div>
       </section>
     </aside>
+    <dialog id="backpack" aria-label="Expedition inventory"></dialog>
     <dialog id="results" aria-labelledby="outcome">
       <small>BLACKSITE / EXPEDITION REPORT</small>
       <h1 id="outcome"></h1>

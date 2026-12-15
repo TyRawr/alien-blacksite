@@ -52,12 +52,12 @@ export function createLoot(random: () => number, config = enemyLoot) {
           segmentBlocked(player.position, pickup.position, solids)) continue;
       const { type, amount } = pickup.definition;
       const available = type === "health" ? player.maxHealth - player.health
-        : type === "ammo" ? shots.weapon.maxReserve - shots.ammo.reserve
+        : type === "ammo" ? shots.primary.maxReserve - shots.primaryAmmo.reserve
         : energy.maximum - energy.current;
       const gain = Math.min(amount, available);
       if (gain <= 1e-10) continue;
       if (type === "health") player.health += gain;
-      else if (type === "ammo") shots.ammo.reserve += gain;
+      else if (type === "ammo") shots.primaryAmmo.reserve += gain;
       else energy.current += gain;
       active.delete(pickup);
       collected++;

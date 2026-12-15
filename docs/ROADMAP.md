@@ -91,18 +91,26 @@ transition and extraction point. See [floor generation](systems/FLOOR_GENERATION
 - [x] [BLACKSITE-GEN-005 — Floor connectivity and traversal validation](tickets/completed/BLACKSITE-GEN-005.md)
 - [x] [BLACKSITE-GEN-006 — Encounter, loot and lighting placement](tickets/completed/BLACKSITE-GEN-006.md)
 - [x] [BLACKSITE-GEN-007 — Playable generated floor and extraction](tickets/completed/BLACKSITE-GEN-007.md)
-- [ ] [BLACKSITE-GEN-008 — Explicit floor transitions and expedition state](tickets/in-progress/BLACKSITE-GEN-008.md)
-- [ ] [BLACKSITE-GEN-009 — Seed regression and failure handling](tickets/backlog/BLACKSITE-GEN-009.md)
-- [ ] [BLACKSITE-GEN-010 — Generated expeditions as the default game](tickets/backlog/BLACKSITE-GEN-010.md)
+- [x] [BLACKSITE-GEN-008 — Explicit floor transitions and expedition state](tickets/completed/BLACKSITE-GEN-008.md)
+- [x] [BLACKSITE-GEN-009 — Seed regression and failure handling](tickets/completed/BLACKSITE-GEN-009.md)
+- [x] [BLACKSITE-GEN-010 — Generated expeditions as the default game](tickets/completed/BLACKSITE-GEN-010.md)
 
 ## Phase 3 — Inventory and weapon customization
 
-- Inventory
-- Loot rarity
-- Equipment
-- Weapon customization
-- Expedition lifecycle
-- Extraction and death penalties
+- [x] [BLACKSITE-INV-001 — Expedition inventory slots and stacking](tickets/completed/BLACKSITE-INV-001.md)
+- [x] [BLACKSITE-INV-002 — Item definitions and equipment instances](tickets/completed/BLACKSITE-INV-002.md)
+- [x] [BLACKSITE-INV-003 — Loot rarity and randomized attributes](tickets/completed/BLACKSITE-INV-003.md)
+- [x] [BLACKSITE-INV-004 — Backpack UI and item interactions](tickets/completed/BLACKSITE-INV-004.md)
+- [x] [BLACKSITE-INV-005 — Equipment slots and loadouts](tickets/completed/BLACKSITE-INV-005.md)
+- [x] [BLACKSITE-INV-006 — Equipment drops and supply crates](tickets/completed/BLACKSITE-INV-006.md)
+- [x] [BLACKSITE-INV-007 — Weapon customization and attachments](tickets/completed/BLACKSITE-INV-007.md)
+- [ ] [BLACKSITE-INV-008 — Equipment stat bonuses](tickets/backlog/BLACKSITE-INV-008.md)
+- [ ] [BLACKSITE-INV-009 — Credits, scrap and upgrade cores](tickets/backlog/BLACKSITE-INV-009.md)
+- [ ] [BLACKSITE-INV-010 — Selling, dismantling and upgrading](tickets/backlog/BLACKSITE-INV-010.md)
+- [ ] [BLACKSITE-INV-011 — Stash and expedition preparation](tickets/backlog/BLACKSITE-INV-011.md)
+- [ ] [BLACKSITE-INV-012 — Extraction rewards and death penalties](tickets/backlog/BLACKSITE-INV-012.md)
+- [ ] [BLACKSITE-INV-013 — Loot distribution and economy balancing](tickets/backlog/BLACKSITE-INV-013.md)
+- [ ] [BLACKSITE-INV-014 — Expedition lifecycle validation](tickets/backlog/BLACKSITE-INV-014.md)
 
 ## Phase 4 — Persistent RPG progression
 

@@ -111,6 +111,10 @@ test("optional rewards spawn on visit without using live drop rolls and reset in
     expect(game.enemies.size).toBe(3);
     expect(game.pickups.size).toBe(1);
     const [pickup] = game.pickups;
+    const bonuses = [...game.gear.active].filter(g => !g.crate);
+    expect(bonuses).toHaveLength(1);
+    expect(bonuses[0].position).toEqual(branch.lootSpawns![0]);
+    expect(bonuses[0].item).toHaveProperty("instanceId");
     expect(pickup.definition).toEqual(branch.initialLoot);
     expect(pickup.position).toEqual(branch.lootSpawns![0]);
     expect(pickup.position).not.toBe(branch.lootSpawns![0]);

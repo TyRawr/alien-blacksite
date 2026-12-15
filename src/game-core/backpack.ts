@@ -1,0 +1,128 @@
+import { createInventory, type Destination, type InventoryItem } from "./inventory";
+import { createEquipmentFactory, itemCatalog, type AttachmentSlot } from "./items";
+import { createFloorRandom, generationVersions } from "./generation";
+
+export const sockets = [
+  ["Primary I", "largeWeapon"], ["Primary II", "largeWeapon"],
+  ["Sidearm", "sidearm"], ["Melee", "melee"], ["Helmet", "helmet"],
+  ["Body armor", "bodyArmor"], ["Boots", "boots"], ["Energy core", "core"],
+  ["Accessory I", "accessory"], ["Accessory II", "accessory"],
+] as const;
+
+export type Gear = Extract<InventoryItem, { instanceId: string }>;
+export type Cell = { x: number; y: number };
+export type Location = Cell | number;
+export function definition(item: InventoryItem) {
+  return itemCatalog[item.definition as keyof typeof itemCatalog];
+}
+
+export function attachmentSlots(item: InventoryItem): readonly AttachmentSlot[] {
+  const def = definition(item);
+  return "slots" in def ? def.slots : [];
+}
+
+export function attachmentStatus(host: Gear, slot: AttachmentSlot) {
+  if (!attachmentSlots(host).includes(slot)) return "incompatible";
+  return host.attachments?.[slot] ? "occupied" : "available";
+}
+
+export function createBackpack() {
+  const make = createEquipmentFactory();
+  const pack = createInventory(itemCatalog);
+  const equipped = new Map<number, Gear>();
+  function compatible(item: InventoryItem) {
+    const def = definition(item);
+    return sockets.flatMap(([, category], i) =>
+      def.kind === "equipment" && def.category === category ? [i] : []);
+  }
+  function hostAt(loc: Location) {
+    if (typeof loc === "number") return equipped.get(loc);
+    const item = pack.slots.find(s => s.x === loc.x && s.y === loc.y)?.item;
+    return item && "instanceId" in item ? item : undefined;
+  }
+
+  function install(loc: Location, slot: AttachmentSlot, instanceId: string) {
+    const host = hostAt(loc);
+    const source = pack.slots.find(s => "instanceId" in s.item && s.item.instanceId === instanceId);
+    if (!host || !source || !("instanceId" in source.item)) return "Item unavailable";
+    const def = definition(source.item);
+    const status = attachmentStatus(host, slot);
+    if (status === "incompatible" || !("slot" in def) || def.slot !== slot)
+      return "Incompatible attachment";
+    if (status === "occupied") return "Remove the installed attachment first";
+    pack.remove(source.x, source.y);
+    host.attachments = { ...host.attachments, [slot]: source.item };
+    if (typeof loc !== "number") pack.setAttachments(host.instanceId, host.attachments);
+    return "";
+  }
+
+  function detach(loc: Location, slot: AttachmentSlot) {
+    const host = hostAt(loc);
+    const item = host?.attachments?.[slot];
+    if (!host?.attachments || !item) return "Empty attachment slot";
+    if (pack.add(item)) return "Backpack full · clear space first";
+    delete host.attachments[slot];
+    if (typeof loc !== "number") pack.setAttachments(host.instanceId, host.attachments);
+    if (!Object.keys(host.attachments).length) delete host.attachments;
+    return "";
+  }
+
+  function unequip(index: number, destination?: Destination) {
+    const gear = equipped.get(index);
+    if (!gear) return "Empty slot";
+    if (pack.add(gear, destination)) return destination ? "Placement blocked" : "Backpack full · clear space first";
+    equipped.delete(index);
+    return "";
+  }
+
+  function transfer(from: Location, target?: number) {
+    if (typeof from === "number") return unequip(from);
+    const slot = pack.slots.find(s => s.x === from.x && s.y === from.y);
+    if (!slot || !("instanceId" in slot.item)) return "Cannot equip this item";
+    const choices = compatible(slot.item);
+    const index = target ?? choices.find(i => !equipped.has(i)) ?? choices[0];
+    if (!choices.includes(index)) return "No compatible slot";
+    const old = equipped.get(index);
+    // Every item in a socket category shares its footprint, including rotated fits.
+    pack.remove(from.x, from.y);
+    if (old && pack.add(old)) {
+      pack.add(slot.item);
+      return "Backpack full";
+    }
+    equipped.set(index, slot.item);
+    return "";
+  }
+  function equipDrop(item: Gear) {
+    const choices = compatible(item);
+    const index = choices.find(i => !equipped.has(i)) ?? choices[0];
+    if (index === undefined) return false;
+    const old = equipped.get(index);
+    if (old && pack.add(old)) return false;
+    equipped.set(index, item);
+    return true;
+  }
+  return { pack, equipped, compatible, transfer, unequip, equipDrop, make, hostAt, install, detach };
+}
+
+// Keep the starter loadout independent of the floor loot stream.
+export function starterBackpack() {
+  const bag = createBackpack();
+  const { make } = bag;
+  const { random } = createFloorRandom({ expeditionSeed: 37, floorIndex: 0, ...generationVersions });
+  bag.equipped.set(0, make("rifle"));
+  bag.equipped.set(3, make("blade"));
+  for (const [name, tier] of [["rifle", .97], ["vest", .88], ["helmet", .65],
+    ["boots", .1], ["pistol", .99], ["optic", .85], ["relay", .6]] as const) {
+    let first = true;
+    bag.pack.add(make(name, () => {
+      if (!first) return random();
+      first = false;
+      return tier;
+    }));
+  }
+  bag.pack.add({ definition: "fieldKit", quantity: 3 });
+  bag.pack.add({ definition: "scrap", quantity: 12 });
+  bag.pack.add(make("energyCore"));
+  bag.pack.add(make("phaseChip", random));
+  return bag;
+}

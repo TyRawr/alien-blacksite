@@ -2,7 +2,7 @@
 
 ## Status
 
-Awaiting Human Validation
+Complete
 
 ## Objective
 
@@ -61,3 +61,5 @@ Browser playtesting remains pending. Open `?seed=3`, clear the required
 fight, find the blue ring and press E. Verify Floor 2/2, safe arrival,
 resources and load time. Extract at the green ring, restart, then test
 defeat. Check fresh resources and Floor 1/2 after both outcomes.
+
+Human approval received 2026-12-15.
