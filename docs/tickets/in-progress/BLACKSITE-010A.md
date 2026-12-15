@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented, awaiting human validation
+Awaiting Human Validation
 
 ## Objective
 

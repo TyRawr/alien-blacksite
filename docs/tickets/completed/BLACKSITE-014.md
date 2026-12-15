@@ -2,7 +2,9 @@
 
 ## Status
 
-Revision implemented, awaiting human validation. Original build approved.
+Complete
+
+The original build was approved. The [roadmap](../../ROADMAP.md) supersedes the reports’ next steps. Phase 1A continues with BLACKSITE-015 before lighting.
 
 ## Objective
 
@@ -74,6 +76,8 @@ Checks reflect automated coverage and code review only.
 - [x] Automated tests, type checking and production build pass.
 
 ## Human Validation
+
+The user confirmed successful validation of the revised implementation.
 
 1. Run `npm run dev`. Verify 100 Energy. Hold Shift at rest and then
    move. Compare walking and sprinting, including diagonal movement.

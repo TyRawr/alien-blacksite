@@ -1,7 +1,7 @@
 # BLACKSITE - Game Design Document
 
 Version: 0.1
-Status: Mobility implemented, human validation pending. See [project status](PROJECT_STATUS.md).
+Status: Shared clock and sprint validated. See [project status](PROJECT_STATUS.md).
 
 ## Vision
 
@@ -18,7 +18,7 @@ character progression.
 4. Meaningful equipment and character progression.
 5. Low operational infrastructure costs.
 
-## Core Gameplay Loop
+## Planned core gameplay loop
 
 1. Prepare character and equipment.
 2. Enter a procedurally generated facility.
@@ -45,9 +45,28 @@ Depletion requires releasing and pressing Shift again. See [Energy](systems/ENER
 for balance, collision and recovery. The game remains single-player.
 Possible future multiplayer support is outside the current scope.
 
-## Procedural Generation
+## Planned constrained 3D combat
 
-Facilities consist of interconnected modular rooms.
+Keep the fixed isometric Babylon.js view and horizontal mouse aim.
+After the lighting and flashlight pass, validate Rapier 3D as the
+preferred [physics](systems/PHYSICS.md) option under
+[ADR-002](decisions/ADR-002-CONSTRAINED-3D.md). The prototype still
+uses planar collision. Future [shots](systems/AIMING.md) leave the
+actual muzzle horizontally. Projectile and melee hits depend on 3D
+geometry. A jump clears a low shot only if the hurtbox clears it.
+
+[Traversal](systems/TRAVERSAL.md) adds grounded jumps, ramps, steps,
+platforms and contextual vaulting within authored rooms. Test Space
+priority and possible Energy costs. Keep mandatory routes accessible
+without precision jumps. Cooperative play remains a future possibility.
+
+## Planned procedural generation
+
+Today’s three rooms have fixed connections. Phase 2 places standard
+rectangular rooms on a separate XZ occupancy grid for each discrete
+floor. Match door sockets, bound authored verticality within each room
+and use explicit transitions between floors. Validate required routes
+against player capabilities. See [floor generation](systems/FLOOR_GENERATION.md).
 
 Generation must support:
 
@@ -60,7 +79,7 @@ Generation must support:
 - Entry and extraction rooms
 - Layout validation
 
-## RPG Systems
+## Planned RPG Systems
 
 - Character experience and progression
 - Skill trees with Energy and mobility progression
@@ -70,7 +89,7 @@ Generation must support:
 - Character skins
 - Achievements
 
-## Roguelite Rules
+## Planned Roguelite Rules
 
 - Expeditions contain temporary progression.
 - Successful extraction secures eligible loot.
@@ -78,7 +97,7 @@ Generation must support:
 - Previously banked equipment is retained.
 - Persistent progression requires an active subscription.
 
-## Business Model
+## Planned Business Model
 
 Free players can access core gameplay with temporary
 session-based progression.
@@ -104,7 +123,7 @@ has been validated.
 ## Open Design Questions
 
 - Final visual style
-- Final game engine selection
+- Rapier 3D feasibility and elevated aiming feel
 - Expedition length
 - Character progression balancing
 - Subscription cancellation behavior

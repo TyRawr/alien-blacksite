@@ -162,7 +162,7 @@ ground-level sockets.
 11. Validate connectivity and traversal requirements.
 12. Instantiate the facility's geometry and runtime state.
 
-Use deterministic generation where practical.
+Reproduce layouts from the same seed, generator version and content version.
 
 Do not depend on rendering to validate logical layouts.
 

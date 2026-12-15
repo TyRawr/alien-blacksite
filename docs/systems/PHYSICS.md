@@ -2,7 +2,8 @@
 
 ## Status
 
-Planned.
+Planned for Phase 1A.6 under [ADR-002](../decisions/ADR-002-CONSTRAINED-3D.md).
+Rapier 3D is not installed. PHYS-001 must succeed before adoption.
 
 Existing custom collision remains authoritative until
 the physics migration has been implemented and validated.

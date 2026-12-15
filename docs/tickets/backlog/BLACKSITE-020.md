@@ -2,9 +2,11 @@
 
 ## Status
 
-Original build awaiting human validation. Revised work is pending implementation,
-automated checks and human validation. The completion report below
-records the original build only.
+Backlog
+
+Phase 1A revision pending. Compare existing behavior with the revised requirements, implement gaps, run automated checks and obtain human validation.
+
+Original build awaiting human validation. The completion report covers only that build.
 
 ## Objective
 

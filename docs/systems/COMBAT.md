@@ -1,6 +1,6 @@
 # Combat System
 
-Shared timing, Energy and sprint feedback are implemented. Human review is pending.
+The shared clock and Energy sprint passed human validation. HUD and expedition revisions remain open.
 See [project status](../PROJECT_STATUS.md) for current implementation.
 
 ## Responsibilities
@@ -22,7 +22,14 @@ See [project status](../PROJECT_STATUS.md) for current implementation.
 - Weapon definitions should be data-driven.
 - All gameplay advances on one shared 60 Hz fixed step.
 
-## Combat behavior
+## Planned Phase 1A.6 changes
+
+Follow [aiming](AIMING.md) and [physics](PHYSICS.md) for horizontal
+fire from muzzle elevation, swept 3D projectile hits and elevation-aware
+melee. Preserve damage and timing rules. [Traversal](TRAVERSAL.md)
+changes physical clearance without granting immunity.
+
+## Current combat behavior
 
 Movement is available independently of combat. The player starts at
 the room spawn and moves at 5 world units per second by default.

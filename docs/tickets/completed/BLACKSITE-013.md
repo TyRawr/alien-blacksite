@@ -2,7 +2,9 @@
 
 ## Status
 
-Revision implemented, awaiting human validation. Original build approved.
+Complete
+
+The original build was approved. The [roadmap](../../ROADMAP.md) supersedes the reports’ next steps. Phase 1A continues with BLACKSITE-015 before lighting.
 
 ## Objective
 
@@ -75,6 +77,8 @@ Checks reflect automated coverage and code review only.
 - [x] Architecture, migrated tests, type check and production build pass review.
 
 ## Human Validation
+
+The user confirmed successful validation of the revised implementation.
 
 1. Run `npm run dev`. Walk into Combat, aim and fire against cover and
    moving enemies. Compare movement and collisions at two frame rates.

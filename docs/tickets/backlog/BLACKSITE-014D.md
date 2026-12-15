@@ -13,8 +13,7 @@ facility's unsettling mood.
 ## Dependencies
 
 - BLACKSITE-014A, BLACKSITE-014B and BLACKSITE-014C.
-- Use the existing playable expedition as the baseline. Phase 1B
-  revisions to the HUD and encounters can follow this review.
+- Use the Phase 1A expedition with its revised HUD and encounters as the baseline.
 
 ## Relevant Documentation
 

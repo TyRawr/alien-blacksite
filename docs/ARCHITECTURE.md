@@ -20,6 +20,36 @@ Status: Shared clock and sprint implemented. Human checks are tracked in [projec
 The prototype does not require React, Next.js, Supabase,
 or Stripe unless explicitly approved.
 
+## Planned constrained 3D migration
+
+[ADR-002](decisions/ADR-002-CONSTRAINED-3D.md) sets the target. The
+implementation sections below describe the current flat prototype.
+Retain Babylon.js for rendering. Prefer its lighting, materials, shadows
+and effects. Phase 1A.5 needs no custom shaders or physics dependency.
+
+- **Physics authority.** Rapier 3D is the preferred candidate, currently
+  absent. Gate migration on PHYS-001. Until validated replacement, keep
+  custom collision authoritative. On the shared 60 Hz tick, TypeScript
+  requests motion, the [physics controller](systems/PHYSICS.md) resolves
+  it and simulation stores one authoritative XYZ pose. Interpolate it
+  for display. Verify flat movement, sliding and sprint accounting first.
+- **Traversal and navigation.** Replace XZ-only clearance with colliders
+  for floors, walls, doors and authored surfaces. Check gate locks, loot,
+  spawns and extraction for accidental interactions across heights.
+  [Jumping and vaulting](systems/TRAVERSAL.md) need grounding and landing
+  clearance. Keep ground navigation initially and test for unreachable
+  players. Evaluate established navigation libraries if needed.
+- **Combat.** The fixed Y = 0 pointer plane and rendered projectile
+  height of 0.9 cannot represent changing elevation. Keep horizontal
+  [aim](systems/AIMING.md) in XZ and test the last grounded plane in air.
+  Sweep from the actual 3D muzzle to the nearest valid impact. Replace
+  planar melee reach and sight checks with 3D queries. Preserve tick order.
+- **Layout.** Replace fixed translations with deterministic per-floor
+  grids in Phase 2. Validate sockets and bounded authored vertical
+  geometry against [floor generation](systems/FLOOR_GENERATION.md).
+- **Possible future co-op.** Preserve stable IDs, serializable state,
+  explicit commands and renderer independence. Networking remains deferred.
+
 ## Architectural Boundaries
 
 ### Game Core
@@ -41,8 +71,8 @@ Responsible for:
 - Collision
 - Enemy AI
 - Energy and sprint state
-- Procedural generation
-- Inventory and progression
+- Future procedural generation
+- Future inventory and progression
 
 Game Core should avoid dependencies on rendering frameworks.
 

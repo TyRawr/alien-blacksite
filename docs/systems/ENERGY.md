@@ -1,7 +1,7 @@
 # Energy and sprinting
 
-Implemented in `src/game-core/energy.ts`. Human validation is pending under
-[BLACKSITE-014](../tickets/backlog/BLACKSITE-014.md). See the
+Implemented in `src/game-core/energy.ts`. Human validation passed under
+[BLACKSITE-014](../tickets/completed/BLACKSITE-014.md). See the
 [shared clock decision](../decisions/ADR-001-shared-simulation-clock.md).
 
 ## Balance

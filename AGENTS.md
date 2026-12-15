@@ -3,9 +3,8 @@
 ## Project Overview
 
 BLACKSITE is a single-player, isometric, science-fiction
-roguelite RPG shooter featuring procedural environments,
-Energy-based sprinting, equipment customization, and persistent
-character progression.
+roguelite RPG shooter with Energy-based sprinting. Procedural environments,
+equipment customization and persistent progression are planned.
 
 ## Required Reading
 
@@ -17,23 +16,9 @@ Before implementing a ticket, read:
 - The assigned development ticket
 - Relevant documentation under docs/systems/
 
-Consult GAME_DESIGN.md when gameplay requirements are unclear.
+Consult docs/GAME_DESIGN.md when gameplay requirements are unclear.
 
 Do not load unrelated documentation or source files unnecessarily.
-
-## Development Workflow
-
-1. Read the assigned ticket.
-2. Review relevant architecture and existing implementation.
-3. Identify dependencies and constraints.
-4. Implement the smallest complete solution.
-5. Write or update relevant tests.
-6. Run tests, linting, and applicable build checks.
-7. Review the implementation against acceptance criteria.
-8. Update relevant system documentation.
-9. Update PROJECT_STATUS.md.
-10. Report results and outstanding issues.
-11. Await human approval before starting another ticket.
 
 ## Architectural Principles
 
@@ -50,7 +35,10 @@ Do not load unrelated documentation or source files unnecessarily.
   or dependencies for it without a separate approved task.
 - Do not introduce backend calls into the game loop.
 - Preserve deterministic procedural generation.
-- Treat game state and rendering state separately.
+- Prefer established engines and libraries over custom general-purpose
+  systems. Use Babylon.js capabilities first. Follow ADR-002 and the
+  physics, traversal, aiming and floor generation specifications for
+  future work. Rapier 3D requires a successful proof of concept.
 
 ## Scope Management
 
@@ -74,18 +62,6 @@ and persistent progression are explicitly deferred.
 - Do not push to remote repositories without approval.
 - Treat existing sandbox permissions as authoritative.
 
-## Documentation
-
-Documentation must reflect the actual implementation.
-
-Do not mark incomplete functionality as complete.
-
-Record significant architectural decisions under docs/decisions/.
-
-Keep PROJECT_STATUS.md concise and current.
-Distinguish approved design from implemented behavior. Preserve previous
-completion reports as historical records when revising ticket requirements.
-
 ## Completion Report
 
 Every completed ticket must include:
@@ -98,3 +74,68 @@ Every completed ticket must include:
 - Known limitations
 - Required human validation
 - Recommended next ticket
+
+## Version Control Policy
+
+Git is authoritative. Preserve all uncommitted work and never rewrite
+history. Create checkpoint tags before significant migrations when requested.
+Only after human validation and approval, stage and commit the scoped
+ticket changes with the ticket ID in the message. Exclude secrets, environment
+variables, dependencies and generated artifacts. Never push automatically.
+
+## Documentation and Ticket Lifecycle Policy
+
+### Before starting
+
+Run git status, complete the required reading and review relevant code and
+ADRs. Confirm dependencies and resolve discrepancies within scope. Determine
+the approved design from evidence. Report unresolved conflicts and never
+assume unapproved behavior defines the design.
+
+Move the assigned ticket to in-progress/, set In Progress and identify it
+in docs/PROJECT_STATUS.md.
+
+### Implementation and documentation
+
+Implement the smallest complete solution. Add or update relevant tests.
+Record new issues in the ticket or project status without expanding scope.
+Never silently change approved requirements.
+
+Maintain documentation on every ticket. Make concise, targeted edits without
+duplicating authoritative information. Distinguish plans, implementation and
+validation. Update affected system contracts. Record significant architectural
+decisions in docs/decisions/ as ADRs and omit ordinary implementation details.
+Update ARCHITECTURE.md for architecture changes, GAME_DESIGN.md for design
+changes, ROADMAP.md for milestones or priorities and README.md for setup
+or usage changes only.
+
+### Review and approval
+
+1. Check acceptance criteria. Run applicable tests, lint, type checks and
+   production builds. Update the completion report, system docs and handoff.
+2. Keep the ticket in in-progress/ as Awaiting Human Validation. Give explicit
+   validation instructions and stop for human approval.
+3. If validation fails, record the issue, return to In Progress in the same
+   directory, fix within scope and repeat automated checks and human review.
+4. After approval, record human results, mark Complete and move to completed/.
+   Update the handoff and applicable roadmap indicators. Verify documentation
+   against implementation and follow the version control policy. Recommend
+   the next ticket and wait for authorization to start it.
+
+### History and backlog
+
+Use one file, unique immutable ID and one current status per ticket.
+Keep unstarted work in backlog/, active or awaiting-validation work in
+in-progress/ and human-approved work in completed/. Preserve original
+reports, decisions and approvals. A new ticket or explicitly authorized
+revision can supersede completed work. Record revisions separately from
+history and track the outstanding work’s status without inheriting approval.
+Keep future proposals on the roadmap until ready to specify.
+
+### Project handoff
+
+Keep docs/PROJECT_STATUS.md concise. Include phase, approved milestone,
+active and most recently completed tickets, implemented capabilities,
+pending validation, blockers, significant debt and recommended next ticket.
+Use it as the primary handoff. Leave history in tickets, ADRs and Git.
+Avoid repeatedly loading completed tickets.

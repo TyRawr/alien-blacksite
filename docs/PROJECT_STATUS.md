@@ -1,81 +1,37 @@
 # BLACKSITE - Project Status
 
-## Current Milestone
+## Phase 1A — Energy and sprint migration
 
-Phase 1: Combat Prototype — shared clock and sprint awaiting human validation
+The original combat prototype is playable on a fixed three-room map.
+One 60 Hz simulation drives combat, waves and Shift sprint (5 to 8 units/s).
+The HUD shows Energy, drops can restore it and results track sprint time.
+Clear Combat and Final, then press E on Final’s eastern pad to extract.
+Victory and defeat allow restart. Lighting is still graybox. Collision
+uses XZ geometry. Rapier, vertical traversal and generated floors are planned.
 
-## Current State
+No active ticket. Most recently completed were
+[DESIGN-002](tickets/completed/BLACKSITE-DESIGN-002.md) (documentation
+reconciliation) and the human-validated 013 and 014 revisions (shared
+clock and Energy sprint).
 
-Entry, Combat and Final share one continuous facility. The HUD tracks
-the room and wave. Entry is empty. Combat and Final lock during waves
-and stay open once cleared. Defeated enemies can drop health, reserve
-ammo or an energy refill. Uncollected drops persist until restart.
-Gameplay pauses when the browser loses focus or the tab is hidden.
-Surviving Crawlers pursue after a player hit even beyond detection range.
-R reloads manually. Firing on empty requests a reload.
-Clear both encounters and press E on the eastern pad in Final to extract.
-Victory and defeat freeze play and show results with Restart Expedition.
+## Outstanding human review
 
-## Mobility
+- 001 needs browser validation, 010 needs attack and health checks and
+  010A needs aggression and damage response checks.
+- Original 020 still needs human expedition validation. Its pending
+  revision shares the same backlog file. Headless runs do not count.
 
-The [shared 60 Hz clock](decisions/ADR-001-shared-simulation-clock.md)
-drives gameplay. Hold Shift while moving to [sprint](systems/ENERGY.md).
-Speed increases from 5 to 8 units/s. Exhaustion requires a fresh Shift
-press. The HUD, pickups and results use Energy and sprint state.
+## Next steps
 
-## Planned visual work
+Next recommended ticket is [015](tickets/backlog/BLACKSITE-015.md) for HUD feedback. Check existing
+behavior, close gaps and validate each revision through 017 (room continuity),
+018 (wave timing, requires 010A), 019 (pickups) and 020 (sprint statistics,
+extraction and restart). Play three wins and at least one defeat for 020.
 
-[Phase 1A.5 — Atmosphere & Lighting Pass](ROADMAP.md) is in the backlog
-between mobility and expedition integration. Tickets 014A–014D cover
-lighting, environmental ambience, an aim-following flashlight and
-readability. The current prototype still uses its graybox lighting.
+The [roadmap](ROADMAP.md) then schedules 1A.5 lighting and flashlight,
+1A.6 physics proof of concept and constrained traversal, 1B full regression
+and balancing, then Phase 2 grid-based floors after human approval.
 
-## Original approvals
-
-BLACKSITE-002 through BLACKSITE-009 and BLACKSITE-011 through BLACKSITE-019 approved.
-
-## In Progress
-
-BLACKSITE-001 implemented, awaiting human browser validation.
-BLACKSITE-010 implemented, awaiting human attack and health review.
-BLACKSITE-010A implemented, awaiting human damage response review.
-The original BLACKSITE-020 build awaits human validation.
-Revised 013 and 014 are implemented and awaiting human validation.
-Phase 1B tickets 015 and 017–020 remain open for their own reviews.
-Historical approvals do not validate the revised specifications.
-
-## Next Step
-
-Validate 013 and 014 in the browser. After approval, start
-[014A — Lighting Foundation Pass](tickets/backlog/BLACKSITE-014A.md).
-Complete 014A–014D before Phase 1B. After integration,
-play three successful expeditions and at least one defeat. Review
-performance and gameplay before deciding whether to enter Phase 2.
-
-## Validated Functionality
-
-Fixed orthographic camera, hemispheric light, graybox room geometry, movement,
-mouse aiming, projectile firing, static collisions, enemy damage and pursuit.
-
-## Known Issues
-
-Vite warns that the main bundle exceeds 500 kB minified.
-
-## Blockers
-
-None recorded.
-
-## Current Architectural Decisions
-
-- Single-player game.
-- Browser-first prototype.
-- TypeScript implementation.
-- Babylon.js for rendering.
-- Client-side simulation.
-- Persistent backend deferred.
-
-## Latest Validation
-
-147 tests in 24 files passed, including three headless wins and five
-defeats. Strict TypeScript and production build passed. Browser checks
-of sprint feel, collision and combat timing remain pending.
+No technical blocker recorded. Vite warns about a minified chunk over
+500 kB. The [3D migration](ARCHITECTURE.md#planned-constrained-3d-migration)
+requires replacing planar collision and validating Rapier 3D first.
