@@ -5,11 +5,12 @@ import { ticksPerSecond } from "./time";
 export type Selection = number | "previous" | "next" | "back";
 export const switchTicks = Math.round(0.2 * ticksPerSecond);
 
-export function initialLoadout() {
-  return { bag: starterBackpack(), selected: 0, previous: -1, magazines: new Map<string, number>() };
+export function initialLoadout(bag = starterBackpack(), selected = 0) {
+  return { bag, selected, previous: -1, magazines: new Map<string, number>() };
 }
 
-export function createLoadout(shots: ReturnType<typeof createProjectiles>, saved = initialLoadout()) {
+export function createLoadout(shots: ReturnType<typeof createProjectiles>, saved = initialLoadout(),
+  refresh: (selected: number) => void = () => {}) {
   const { bag, magazines } = saved;
   let { selected, previous } = saved;
   let activeId: string | undefined;
@@ -32,12 +33,14 @@ export function createLoadout(shots: ReturnType<typeof createProjectiles>, saved
       const weapon = index === 2 ? sidearm : assaultRifle;
       shots.equip(weapon, magazines.get(item.instanceId) ?? weapon.magazineCapacity);
     }
+    refresh(selected);
   }
   activate(selected, true);
 
   function reconcile() {
     const index = equipped(selected) ? selected : [0, 1, 2, 3].find(i => equipped(i)) ?? -1;
     if (index !== selected || equipped(index)?.instanceId !== activeId) activate(index);
+    else refresh(index);
   }
 
   function tick(request?: Selection) {

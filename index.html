@@ -16,6 +16,7 @@
         <output id="room" aria-label="Current room"></output>
         <output id="waves" aria-label="Encounter status"></output>
         <output id="extraction" aria-label="Extraction"></output>
+        <output id="reward" aria-live="polite"></output>
         <output id="pickup" aria-label="Resource collected"></output>
         <output id="loot-nearby" aria-label="Nearby loot"></output>
         <div class="row">
@@ -54,17 +55,38 @@
     <dialog id="results" aria-labelledby="outcome">
       <small>BLACKSITE / EXPEDITION REPORT</small>
       <h1 id="outcome"></h1>
-      <dl>
-        <dt>Active time</dt><dd id="elapsed"></dd>
-        <dt>Rooms cleared</dt><dd id="roomsCleared"></dd>
-        <dt>Enemies defeated</dt><dd id="enemiesDefeated"></dd>
-        <dt>Shots fired</dt><dd id="shotsFired"></dd>
-        <dt>Projectile hits</dt><dd id="hits"></dd>
-        <dt>Damage taken</dt><dd id="damageTaken"></dd>
-        <dt>Sprint time</dt><dd id="sprintDuration"></dd>
-        <dt>Pickups collected</dt><dd id="pickups"></dd>
-      </dl>
-      <button id="restart" type="button" autofocus>Restart Expedition</button>
+      <button id="trade" type="button" aria-haspopup="dialog" aria-controls="market" autofocus>Market &amp; Workshop</button>
+      <button id="prepare" type="button" aria-haspopup="dialog">Prepare Expedition</button>
+      <div class="report-details" tabindex="0" role="region" aria-label="Expedition statistics">
+        <dl>
+          <dt>Active time</dt><dd id="elapsed"></dd>
+          <dt>Rooms cleared</dt><dd id="roomsCleared"></dd>
+          <dt>Enemies defeated</dt><dd id="enemiesDefeated"></dd>
+          <dt>Shots fired</dt><dd id="shotsFired"></dd>
+          <dt>Projectile hits</dt><dd id="hits"></dd>
+          <dt>Damage taken</dt><dd id="damageTaken"></dd>
+          <dt>Sprint time</dt><dd id="sprintDuration"></dd>
+          <dt>Pickups collected</dt><dd id="pickups"></dd>
+        </dl>
+        <p id="earnings"></p>
+      </div>
+      <button id="restart" type="button">Restart Expedition</button>
+    </dialog>
+    <dialog id="preparation" aria-labelledby="prep-title">
+      <header>
+        <div><small>BLACKSITE / SESSION</small><h2 id="prep-title">Expedition preparation</h2></div>
+        <button id="prep-market">Market &amp; Workshop</button>
+        <button id="deploy" autofocus>Deploy</button>
+      </header>
+      <output aria-live="polite"></output>
+      <main></main>
+    </dialog>
+    <dialog id="market" aria-labelledby="market-title">
+      <header><form method="dialog"><button>Back</button></form>
+        <h2 id="market-title">Market &amp; Workshop</h2><output></output>
+        <p>Changes apply to your next expedition. Pending loot stays separate.</p>
+        <div role="status"></div></header>
+      <main></main>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

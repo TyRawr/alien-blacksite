@@ -7,7 +7,7 @@ See the [delivery order](../ROADMAP.md#phase-3--inventory-and-weapon-customizati
 
 ### Backpack and equipment
 
-Start with 8 columns and 6 rows. No weight or durability. Allow rotation,
+The equipped backpack determines the grid. Start with 8 columns and 6 rows. No weight or durability. Allow rotation,
 manual placement, automatic placement and sorting. Stack consumables and
 materials. Equipment has stable instance IDs separate from definitions.
 
@@ -94,11 +94,11 @@ Sort tries larger items first and preserves the original layout if repacking fai
 Tab opens the paused backpack. Esc dismisses a drag or context menu first,
 then closes the panel. Esc during gameplay opens a pause dialog. The starter
 set supports inspection, comparison and equipment transfers across floors.
-Restart restores the set. The encounter owns the backpack and equipped gear.
+Restart restores the prepared session kit. The encounter owns the backpack and equipped gear.
 The starter rifle and blade occupy slots 1 and 4. Equip the spare rifle
 and pistol from the backpack to fill slots 2 and 3. The HUD brackets the
 selected slot. Floor transitions retain selection, gear, magazines and
-reserves. Attribute effects are pending.
+reserves.
 
 Drag gear from the grid onto a specific equipment row. Green indicates an
 empty compatible slot. Amber previews a swap that returns the previous item
@@ -110,8 +110,8 @@ inside the window leave the item equipped. Double-click still uses automatic pla
 Choose Drop or release a dragged backpack or equipped item outside the
 inventory window to leave it nearby on the current floor. The amber outline
 signals a ground drop. Esc cancels the drag. Drop preserves the entire
-stack or item, including attachments. Discard permanently deletes an item
-after confirmation. Recover dropped items with E before leaving the floor.
+stack or item, including attachments. Discard deletes the expedition copy after confirmation.
+The secured original remains protected. Recover dropped items with E before leaving the floor.
 Partial pickups leave the remainder on the ground. Recovering your own
 items does not increase the expedition pickup count.
 
@@ -136,7 +136,7 @@ slots require removal before replacement. A full pack blocks removal.
 Installed attachments travel inside their host through swaps, sorting
 and floor changes. They keep their IDs and rolls and occupy no separate
 backpack cells. Remove them before discarding the host. Esc returns to
-inventory and Tab resumes play. Attribute effects are pending.
+inventory and Tab resumes play.
 
 ### Ground loot and supply crates
 
@@ -176,4 +176,117 @@ values in [0, 1) as the second argument to roll gear. Provisional chances
 from common through legendary are 60%, 25%, 10%, 4% and 1%. Select 0, 1,
 2, 3 or 3 distinct category-compatible bonuses respectively, each worth
 1–5 points. Legendary gear also stores a category-specific effect.
-Transfers preserve the roll. The panel displays the roll. Gameplay modifiers are pending.
+Transfers preserve the roll. The panel shows combined bonuses.
+
+### Equipment stats (INV-008)
+
+The inventory footer previews equipped defenses and Energy. Inspect a weapon
+to preview it with installed attachments and equipped accessories. Changes
+apply on resume, direct ground equip, selection and floor entry. Recompute
+from base values each time. Higher caps grant no free health or Energy.
+Lower caps clamp current values. Sprint speed, costs, thresholds and delay
+remain unchanged.
+
+Provisional base bonuses are 1 armor for helmets, 2 armor for vests, 5 health
+capacity for boots, 10 Energy capacity for cores, 1 Energy/s for relays,
+2 percentage points of critical chance for optics and 5% reload speed for chips.
+Add rolls and installed mods to these values. Armor subtracts flat damage
+with a minimum of one for hits of at least one. Damage, capacity and regen
+use flat points. Critical hits deal double damage. Reach and speed use
+percentage increases. Reload changes preserve fractional progress.
+Quick strikes use the blade independently of firearm selection.
+Accuracy has no spread model to modify. Accuracy and named legendary effects
+remain inactive and are labeled in inspection.
+
+### Expedition resources (INV-009)
+
+Tab shows pending and secured credits, scrap and upgrade cores. The HUD
+queues reward messages for two active seconds each. Results show the run
+total, including the extraction award on victory. These provisional amounts
+are defined in `src/game-core/resources.ts`.
+
+| Event | Pending reward |
+| --- | --- |
+| Open a supply crate | 3 scrap |
+| Enter an optional loot room for the first time | 5 scrap |
+| Clear a required encounter | 25 credits |
+| Clear a multi-wave encounter | 1 upgrade core |
+| Successfully collect or directly equip rare, epic or legendary ground loot | 1 upgrade core |
+| Extract successfully | 50 credits and 1 upgrade core |
+
+Required multi-wave clears earn both rewards. Each source pays once per
+floor and room or item ID. Player drops never qualify. The original scrap
+stack remains a backpack material, separate from resource balances.
+Balances and event history carry to the next floor. Restart clears the run.
+Secured funds start at zero. Extraction adds the run payout to these balances.
+
+### Session market and workshop (INV-010)
+
+Open Market & Workshop from preparation or the victory or defeat report. The session starts
+with one secured starter kit and zero funds. The market trades spare equipment
+in that kit. Equipped gear, stacks and pending expedition loot are excluded.
+Sales and dismantling require confirmation and reject hosts with attachments.
+The next expedition uses a copy of the updated kit. Restart keeps trades and
+secured funds. Reloading the page starts a new session.
+
+Provisional prices and upgrade costs live in `src/game-core/market.ts`.
+Buy common equipment with credits. A purchase needs room for the whole item.
+Selling pays 40%, 60%, 80%, 100% or 120% of the common price, rounded down,
+from common to legendary. Dismantling yields 2, 4, 6, 8 or 10 scrap respectively.
+Legendary salvage also returns one upgrade core.
+
+Each upgrade adds one point to the displayed attribute, preserving the item's
+identity, rarity and other rolls. The first two levels cost 2 and 4 scrap.
+The third and final level costs 6 scrap and one upgrade core. An upgrade
+requires no additional pack space.
+
+### Session stash and preparation (INV-011)
+
+Preparation opens before the first deployment. The player can return from
+either report via Prepare Expedition. Esc from preparation returns to an
+open report. Restart Expedition deploys the current kit directly.
+
+Preparation groups Loadout and the worn backpack on the left. The right
+side holds a 12×14 session stash. The equipped Field Pack starts at 8×6.
+The stash starts with a 10×7 Cargo Pack. These sizes are provisional.
+Select the spare pack and choose Equip backpack, or drag it onto the
+backpack heading. The previous bag takes the spare's 2×3 folded footprint.
+Both packs retain their identities. Switching keeps current items in their
+cells and rejects the switch if anything extends beyond the new grid.
+Bags cannot be nested. Stash contents stay at base.
+
+Drag between either grid and Loadout to equip, swap or return items to
+specific cells. R rotates held or selected items. Esc cancels a drag.
+Select an item for transfer actions. Transfers to a specific location
+require the entire item or stack to fit. Automatic transfers can move
+part of a stack and report the amount. Pack stored gear before trading it.
+Start selects the opening weapon slot. An empty selection falls back to
+the first equipped weapon or unarmed if all four are empty.
+
+Deploy copies only the secured loadout and backpack. Health and Energy start
+at their effective caps. Floor changes retain current values. Expedition
+changes stay separate from the secured kit. New loot banks into the stash.
+The stash, selected slot, kit and funds are isolated per page session.
+
+The preparation and raid grids use the same layout. Deployment retains
+backpack dimensions, item positions and orientation.
+
+### Expedition outcomes (INV-012)
+
+The lift carries the active loadout, backpack, ammunition and pending
+rewards. It pays nothing. The expedition has a single outcome across floors.
+On successful extraction the existing extraction bonus is included in the
+banked total. All pending credits, scrap and upgrade cores become available
+to the session market and workshop. Death forfeits pending balances.
+
+New items still carried or equipped at extraction go to the stash. Gear
+retains IDs, rolls, upgrades and any newly acquired attachments on new hosts.
+A new mod mounted on a protected item banks separately. Secured mods return
+to the prepared kit. Only newly acquired units of mixed stacks bank. Loot
+left on the floor or discarded is excluded. If a find cannot fit, it remains
+secured in the session. Free space and choose Claim secured loot in preparation.
+
+Both results restore the pre-deployment kit, including replaced or dropped
+property, and remove temporary equipment bonuses. The report lists banked
+or forfeited gains and the secured balance at finish. Restart clears the report
+and run totals. Reloading the page clears the entire session.

@@ -5,7 +5,7 @@ export const sprintConfig = {
 
 export function createSprint(config = sprintConfig) {
   const energy = {
-    current: config.maximum, maximum: config.maximum, minimum: config.minimum,
+    regenPerSecond: config.regenPerSecond, current: config.maximum, maximum: config.maximum, minimum: config.minimum,
     active: false, held: false, exhausted: false, delay: 0,
   };
 
@@ -42,8 +42,8 @@ export function createSprint(config = sprintConfig) {
     stop();
     const waiting = Math.min(seconds, energy.delay);
     energy.delay -= waiting;
-    energy.current = Math.min(config.maximum,
-      energy.current + (seconds - waiting) * config.regenPerSecond);
+    energy.current = Math.min(energy.maximum,
+      energy.current + (seconds - waiting) * energy.regenPerSecond);
     return false;
   }
 

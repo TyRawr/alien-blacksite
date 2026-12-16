@@ -1,3 +1,8 @@
+import { packGrid, showPlacement } from "./pack-grid";
+import { balances } from "./resource-display";
+import type { ResourceState } from "./game-core/resources";
+import { bonuses } from "./game-core/equipment-stats";
+import { characterSummary, weaponSummary } from "./stat-display";
 import { beginCustomizationDrag, customization } from "./customization";
 import { attachmentSlots, attachmentStatus, definition, sockets, type createBackpack, type Cell, type Location } from "./game-core/backpack";
 import type { InventoryItem } from "./game-core/inventory";
@@ -8,7 +13,7 @@ const tier = (item: InventoryItem) => "instanceId" in item ? item.rarity ?? "com
 const id = (item: InventoryItem) => "instanceId" in item ? item.instanceId : item.definition;
 
 export function createBackpackPanel(resume: () => void, bag: ReturnType<typeof createBackpack>,
-  dropItem: (location: Location) => string) {
+  dropItem: (location: Location) => string, getResources: () => ResourceState) {
   const root = document.querySelector<HTMLDialogElement>("#backpack")!;
   const get = (s: string) => root.querySelector<HTMLElement>(s)!;
   const listeners = new AbortController();
@@ -47,6 +52,7 @@ export function createBackpackPanel(resume: () => void, bag: ReturnType<typeof c
       return;
     }
     const { pack, equipped } = bag;
+    const resources = getResources();
     const used = pack.slots.reduce((n, s) => n + s.width * s.height, 0);
     root.innerHTML = `
       <header><div><small>BLACKSITE &nbsp; / &nbsp; EXPEDITION PAUSED</small><h2>Inventory</h2></div>
@@ -59,18 +65,14 @@ export function createBackpackPanel(resume: () => void, bag: ReturnType<typeof c
           ${item ? icon(item.definition) : "<b>+</b>"}<div>${name}${item ? "<strong>" + label(item.definition) + "</strong>" : ""}</div></button>
           ${item && attachmentSlots(item).length ? `<button class="customize" data-action="customize" data-index="${i}">Customize</button>` : ""}</div>`;
       }).join("")}</div></section>
-      <section><h3>Backpack <span>${used} / 48</span><button data-action="sort">Sort ↓</button></h3>
-      <div class="pack-grid">${pack.slots.map(({ x, y, width, height, item }) =>
-        `<button data-loc="${x},${y}" aria-label="${label(item.definition)}" class="${tier(item)}"
-          style="grid-area:${y+1}/${x+1}/span ${height}/span ${width}">
-          ${icon(item.definition)}${width > 1 ? "<strong>" + label(item.definition) + "</strong>" : ""}
-          ${"quantity" in item ? "<em>×" + item.quantity + "</em>" : ""}
-          ${seen.has(id(item)) ? "" : "<i></i>"}</button>`).join("")}<div class="preview" hidden></div></div>
-      <output aria-live="polite">${message || (used === 48 ? "Backpack full" : "")}</output>
+      <section><h3>${label(bag.worn.definition)} <span>${used} / ${pack.width * pack.height}</span><button data-action="sort">Sort ↓</button></h3>
+      ${packGrid(pack, item => !seen.has(id(item)))}
+      <output aria-live="polite">${message || (used === pack.width * pack.height ? "Backpack full" : "")}</output>
       <p>Drag to move, equip or unequip · R rotate · Right click for actions<br>Double click or Shift-click to transfer · Shift-hover to compare</p></section>
       <section class="inspection"><h3>Inspection</h3>
         <article aria-label="Item details" tabindex="0"></article><div class="item-actions"></div></section></main>
-      <footer>1 / 2 Primary · 3 Sidearm · 4 Melee · Q Previous · Bonuses inactive</footer>
+      <footer>${characterSummary(equipped)}<br>
+        Pending · ${balances(resources.pending)}<br>Secured · ${balances(resources.secured)}</footer>
       <div class="actions" hidden></div>`;
     inspect();
   }
@@ -94,23 +96,24 @@ export function createBackpackPanel(resume: () => void, bag: ReturnType<typeof c
     }
     const def = definition(item);
     const gear = "instanceId" in item ? item : undefined;
-    const attrs = gear?.attributes ?? {};
+    const attrs = bonuses(gear);
     const against = comparing && typeof loc !== "number"
       ? bag.compatible(item).map(i => bag.equipped.get(i)).filter(g => !!g) : [];
     article.innerHTML = `<div class="art ${tier(item)}">${icon(item.definition)}</div>
       <small class="${tier(item)}">${tier(item)} · ${label(def.kind === "equipment" ? def.category : def.kind)}</small>
-      <h2>${label(item.definition)}</h2>
+      <h2>${label(item.definition)}${gear?.upgradeLevel ? " · Lv " + gear.upgradeLevel : ""}</h2>
       <p>${def.width} × ${def.height} cells · ${"quantity" in item ? "Stack ×" + item.quantity : item.instanceId}</p>
-      ${Object.entries(attrs).map(([k,v]) => `<div class="stat">${label(k)} <b>+${v}</b></div>`).join("")}
-      ${gear?.effect ? "<p class='legendary'>" + label(gear.effect) + "</p>" : ""}
+      ${gear ? weaponSummary(bag.equipped, gear) : ""}
+      ${Object.entries(attrs).map(([k,v]) => `<div class="stat">${label(k)}${k === "accuracy" ? " (inactive)" : ""} <b>+${v}</b></div>`).join("")}
+      ${gear?.effect ? "<p class='legendary'>" + label(gear.effect) + " (inactive)</p>" : ""}
       ${attachmentSlots(item).map(slot => `<div class="stat">${slot} slot <b>${label(gear?.attachments?.[slot]?.definition ?? "Empty")}</b></div>`).join("")}
       ${"slot" in def ? `<p>${def.slot} slot · Drag onto a weapon or choose Customize.</p>` : ""}
       ${against.map(other => {
-        const base = other.attributes ?? {};
+        const base = bonuses(other);
         return `<p>Change vs ${label(other.definition)} · ${other.instanceId}</p>` +
           [...new Set([...Object.keys(attrs), ...Object.keys(base)])].map(k => {
             const diff = (attrs[k] ?? 0) - (base[k] ?? 0);
-            return `<div class="stat">${label(k)}<b class="${diff < 0 ? "loss" : ""}">${diff > 0 ? "+" : ""}${diff}</b></div>`;
+            return `<div class="stat">${label(k)}${k === "accuracy" ? " (inactive)" : ""}<b class="${diff < 0 ? "loss" : ""}">${diff > 0 ? "+" : ""}${diff}</b></div>`;
           }).join("");
       }).join("")}`;
   }
@@ -254,10 +257,7 @@ export function createBackpackPanel(resume: () => void, bag: ReturnType<typeof c
       y = Math.floor(row) - drag.dy;
       valid = bag.pack.canMove(from.x, from.y, x, y, rotate);
     }
-    ghost.hidden = false;
-    ghost.classList.toggle("invalid", !valid);
-    Object.assign(ghost.style, { left: x * 100 / cols + "%", top: y * 100 / rows + "%",
-      width: width * 100 / cols + "%", height: height * 100 / rows + "%" });
+    showPlacement(ghost, bag.pack, { x, y, width, height, valid });
     get("output").textContent = valid ? "Release to place" : "Blocked · release to cancel";
     return { x, y, valid };
   }

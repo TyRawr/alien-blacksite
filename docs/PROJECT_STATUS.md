@@ -2,7 +2,7 @@
 
 ## Phase 3 — Inventory and weapon customization
 
-The game starts a generated two-floor expedition. Use ?fixed=1 for the original map.
+The game opens preparation for a generated two-floor expedition. Use ?fixed=1 for the original map.
 One 60 Hz simulation drives combat, waves and Shift sprint (5 to 8 units/s).
 The HUD shows Energy, drops can restore it and results track sprint time.
 Clear required encounters, then press E on Final’s extraction ring.
@@ -27,19 +27,25 @@ and balance review within gameplay tickets.
 See the [Phase 2 tickets](ROADMAP.md).
 
 Phase 2 is complete. Phase 3 is approved through
-[INV-007](tickets/completed/BLACKSITE-INV-007.md), including all inventory revisions.
-No ticket is active or awaiting human validation.
+[INV-011](tickets/completed/BLACKSITE-INV-011.md), including all inventory revisions.
+[INV-012](tickets/in-progress/BLACKSITE-INV-012.md) is awaiting human validation.
+Check victory and defeat reports, secured kit restoration and stash rewards.
+Next after approval is [INV-013](tickets/backlog/BLACKSITE-INV-013.md).
+Preparation pairs Loadout and backpack with a 12×14 stash.
+Balance and economy questions are deferred to INV-013.
+Open Market & Workshop from preparation or the report. Trades update the secured kit for restart.
+Tab shows pending and secured funds.
 
 Tab pauses play for the backpack, equipment and customization. Drag to equip,
 swap, unequip or install attachments. Drop or release outside the inventory
 window to leave items on the floor. E recovers them before departure.
 Gear retains its identity, attachments and ammunition across floor changes.
 
-Next recommended ticket is [INV-008](tickets/backlog/BLACKSITE-INV-008.md)
-for equipment stat bonuses. Awaiting authorization. Bonuses remain inactive.
 The starter phase chip, slot choices and loot tuning are provisional.
 
-All 365 tests passed with four workers and both builds passed. Earlier default
+Equipment bonuses apply in play. Accuracy and legendary effects remain inactive.
+
+All 390 tests passed with four workers and both builds passed. Earlier default
 parallel runs timed out in main.test.ts.
 No gameplay blocker recorded. Player shots sample enemies once per tick.
 Vite flags the main game chunk at 1.94 MB gzipped. Check startup on target devices.

@@ -1,5 +1,9 @@
 /// <reference types="vite/client" />
+import { bindPreparation } from "./preparation-panel";
+import { createMarket } from "./game-core/market";
+import { bindMarket } from "./market-panel";
 import { createGearView } from "./renderer/gear";
+import { outcomeText } from "./resource-display";
 import { createPickupView } from "./renderer/pickups";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { createHud } from "./hud";
@@ -21,10 +25,21 @@ if (initial.notice) seedLabel.value = initial.notice;
 const canvas = document.querySelector<HTMLCanvasElement>("#viewport")!;
 const results = document.querySelector<HTMLDialogElement>("#results")!;
 const restart = document.querySelector<HTMLButtonElement>("#restart")!;
+const market = createMarket();
+const marketDialog = document.querySelector<HTMLDialogElement>("#market")!;
+const openMarket = bindMarket(marketDialog, market);
+const preparation = document.querySelector<HTMLDialogElement>("#preparation")!;
+const openPreparation = bindPreparation(preparation, market, results);
+document.querySelector("#trade")!.addEventListener("click", openMarket);
+document.querySelector("#prep-market")!.addEventListener("click", openMarket);
+marketDialog.addEventListener("close", () => {
+  if (preparation.open) openPreparation();
+});
+document.querySelector("#prepare")!.addEventListener("click", openPreparation);
 const engine = new Engine(canvas, true);
 function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
   const [room, ...others] = floor.rooms;
-  const encounter = createEncounter(room, showResults, others, undefined, undefined, carry, floor);
+  const encounter = createEncounter(room, showResults, others, undefined, undefined, carry, floor, market);
   const previousScenes = new Set(engine.scenes);
   try {
     const world = createScene(engine, room, others);
@@ -105,7 +120,8 @@ function menuKey(event: KeyboardEvent) {
     (event.code !== "Tab" && event.code !== "Escape")) return false;
   event.preventDefault();
   if (!event.repeat) {
-    panel ??= createBackpackPanel(closeMenu, active.encounter.loadout.bag, loc => active.encounter.dropItem(loc));
+    panel ??= createBackpackPanel(closeMenu, active.encounter.loadout.bag, loc => active.encounter.dropItem(loc),
+      () => active.encounter.resources);
     menuOpen = true;
     syncFocus();
     panel.open(event.code === "Escape");
@@ -115,7 +131,7 @@ function menuKey(event: KeyboardEvent) {
 let focused = document.hasFocus();
 function syncFocus() {
   const { encounter, updateHud } = active;
-  const paused = menuOpen || document.hidden || !focused;
+  const paused = preparation.open || menuOpen || document.hidden || !focused;
   encounter.setPaused(paused);
   updateHud(encounter);
   if (paused) {
@@ -147,28 +163,34 @@ function showResults() {
     document.querySelector("#" + key)!.textContent = key === "elapsed" || key === "sprintDuration"
       ? value.toFixed(1) + " s" : String(value);
   }
+  document.querySelector("#earnings")!.textContent =
+    outcomeText(encounter.outcome!, encounter.resources.secured);
   results.showModal();
 }
 
 results.addEventListener("keydown", event => event.stopPropagation());
 results.addEventListener("cancel", event => event.preventDefault());
-restart.addEventListener("click", () => {
+function deploy() {
+  preparation.close();
   panel?.dispose();
   panel = undefined;
   if (active.floor !== initial) {
     replaceFloor(prepareFloor(initial));
-    results.close();
-    return;
+  } else {
+    const { encounter, view } = active;
+    if (initial.notice) seedLabel.value = initial.notice;
+    encounter.reset();
+    movement.clear();
+    pointer.reset();
+    view.reset(encounter.player);
   }
-  const { encounter, view, updateHud } = active;
-  if (initial.notice) seedLabel.value = initial.notice;
-  encounter.reset();
-  movement.clear();
-  pointer.reset();
-  view.reset(encounter.player);
-  updateHud(encounter);
-  results.close();
-});
+  if (results.open) results.close();
+  syncFocus();
+}
+restart.addEventListener("click", deploy);
+document.querySelector("#deploy")!.addEventListener("click", deploy);
+openPreparation();
+syncFocus();
 
 engine.runRenderLoop(() => {
   const { encounter, view, camera, scene, updateMelee, updateHud, updateShots,

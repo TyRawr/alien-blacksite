@@ -11,13 +11,18 @@ export const melee = {
 export const halfArc = melee.arcDegrees * Math.PI / 360;
 
 export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Cover,
-  move: (enemy: Enemy, delta: Point) => void) {
+  move: (enemy: Enemy, delta: Point) => void, random = Math.random) {
+  let stats: {
+    damage: number; range: number; windupSeconds: number; recoverySeconds: number; criticalChance: number;
+  } = { ...melee, criticalChance: 0 };
+  let swing = stats;
   let windup = 0;
   let recovery = 0;
-  let arc: { position: ActorPosition; aim: Point } | undefined;
+  let arc: { position: ActorPosition; aim: Point; range: number } | undefined;
   let displayTicks = 0;
 
   return {
+    applyStats(next: typeof stats) { stats = next; },
     get busy() { return windup > 0 || recovery > 0; },
     cancel() { windup = displayTicks = 0; arc = undefined; },
     get arc() { return arc; },
@@ -29,7 +34,10 @@ export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Co
         recovery--;
         return true;
       }
-      if (pressed && !windup) windup = Math.round(melee.windupSeconds * ticksPerSecond);
+      if (pressed && !windup) {
+        swing = stats;
+        windup = Math.round(swing.windupSeconds * ticksPerSecond);
+      }
       return windup > 0;
     },
     resolve(player: Player, firearmHit: boolean) {
@@ -37,11 +45,13 @@ export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Co
       if (!windup || (windup === 1 && firearmHit)) return;
       windup--;
       if (windup > 0) return;
-      recovery = Math.round(melee.recoverySeconds * ticksPerSecond);
-      arc = { position: { ...player.position }, aim: { ...player.aim } };
+      const duration = Math.round((swing.windupSeconds + swing.recoverySeconds) * ticksPerSecond);
+      recovery = duration - Math.round(swing.windupSeconds * ticksPerSecond);
+      arc = { range: swing.range, position: { ...player.position }, aim: { ...player.aim } };
       displayTicks = Math.round(0.15 * ticksPerSecond);
-      for (const enemy of strikeHits(player, enemies.active, cover, melee.range, halfArc)) {
-        enemies.damage(enemy, melee.damage, "player");
+      for (const enemy of strikeHits(player, enemies.active, cover, swing.range, halfArc)) {
+        const critical = swing.criticalChance && random() * 100 < swing.criticalChance;
+        enemies.damage(enemy, swing.damage * (critical ? 2 : 1), "player");
         if (!enemy.health) continue;
         const dx = enemy.position.x - player.position.x;
         const dz = enemy.position.z - player.position.z;

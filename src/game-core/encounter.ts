@@ -1,5 +1,9 @@
+import { createRun } from "./outcome";
+import { createMarket, type Market } from "./market";
+import { createResources, type ResourceState } from "./resources";
+import { effectiveStats } from "./equipment-stats";
 import { sprintConfig } from "./energy";
-import { createLoadout, type Selection, type initialLoadout } from "./loadout";
+import { createLoadout, type Selection, initialLoadout } from "./loadout";
 import { createMelee } from "./melee";
 import { createMovement } from "../physics/movement";
 import { createEnemyShots } from "./enemy-shots";
@@ -19,6 +23,9 @@ import { createWaves } from "./waves";
 import type { Point, Room } from "./room";
 
 export interface FloorCarry {
+  run: ReturnType<typeof createRun>;
+  resources: ResourceState;
+  nextFloor: number;
   health: number;
   energy: number;
   regenDelay: number;
@@ -35,7 +42,9 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
   random: () => number = Math.random,
   carry?: FloorCarry,
   floor?: { seed?: number; floorIndex?: number },
+  market?: Market,
 ) {
+  const session = carry?.run.session ?? market ?? createMarket();
   const rooms = [room, ...others];
   // Fixed layouts require every encounter. Generated branches can opt out.
   const destination = rooms.find(r => r.extraction || r.transition);
@@ -48,7 +57,11 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     return [r, createNavigation(r, bounds, crawler.radius)];
   }));
 
+  const floorNumber = floor?.floorIndex ?? carry?.nextFloor ?? 0;
   function initialState() {
+    const resources = createResources(carry?.resources, floorNumber);
+    const run = carry?.run ?? createRun(session);
+    resources.state.secured = session.funds;
     const stats = { elapsed: 0, sprintDuration: 0, enemiesDefeated: 0, damageTaken: 0, roomsCleared: 0 };
     const solids = [...layout];
     const player = createPlayer(room.playerSpawn);
@@ -65,14 +78,33 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
         }
       }
     });
-    const shots = createProjectiles(undefined, undefined, motion.castCover, enemies);
+    const combatRandom = createFloorRandom({
+      ...generationVersions, expeditionSeed: ((floor?.seed ?? 0) ^ 0x375bd182) >>> 0,
+      floorIndex: floor?.floorIndex ?? 0,
+    }).random;
+    const simulation = createSimulation(player, motion);
+    const melee = createMelee(enemies, motion.castCover, motion.moveEnemy, combatRandom);
+    const shots = createProjectiles(undefined, undefined, motion.castCover, enemies, combatRandom);
     if (carry) shots.primaryAmmo.reserve = carry.reserve;
-    const loadout = createLoadout(shots, carry?.loadout);
+    const saved = carry?.loadout ?? initialLoadout(session.deploy(), session.preparation.selected);
+    if (!carry) saved.bag.pack.protectStacks();
+    const loadout = createLoadout(shots, saved, selected => {
+      const values = effectiveStats(saved.bag.equipped, selected);
+      player.maxHealth = values.maxHealth;
+      player.health = Math.min(player.health, player.maxHealth);
+      player.armor = values.armor;
+      const { energy } = simulation.sprint;
+      energy.maximum = values.maxEnergy;
+      energy.current = Math.min(energy.current, energy.maximum);
+      energy.regenPerSecond = values.energyRegen;
+      if (selected >= 0 && selected < 3) shots.applyStats(values.ranged);
+      melee.applyStats(values.blade);
+    });
     // Loot rolls never consume generation or proximity pickup randomness.
     const gear = createGearLoot(loadout, createFloorRandom({
       ...generationVersions, expeditionSeed: ((floor?.seed ?? 0) ^ 0x61a84bfd) >>> 0,
       floorIndex: floor?.floorIndex ?? 0,
-    }).random);
+    }).random, resources.award);
     gear.supply(room, navigation.get(room)!);
     const waves = new Map<Room, ReturnType<typeof createWaves>>();
     function visit(r: Room) {
@@ -80,6 +112,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       const group = r.encounter ? new Set<Enemy>() : enemies.spawnGroup(r.enemySpawns);
       visited.set(r.instanceId, group);
       if (r.initialLoot) {
+        resources.award("exploration", r.instanceId);
         for (const position of r.lootSpawns ?? []) {
           gear.spawn(position, "optional");
           loot.active.add({ position: { ...position }, definition: { ...r.initialLoot } });
@@ -88,20 +121,23 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       if (r.encounter) {
         waves.set(r, createWaves(r, r.encounter, navigation.get(r)!, enemies, group, solids, cleared => {
           stats.roomsCleared++;
+          if (cleared.mandatoryEncounter !== false) resources.award("objective", cleared.instanceId);
+          if (cleared.encounter!.waves.length > 1) resources.award("difficult", cleared.instanceId);
           onRoomCleared(cleared);
         }));
       }
     }
     visit(room);
     const enemyShots = createEnemyShots(motion.castCover);
-    const simulation = createSimulation(player, motion);
-    if (carry) {
+    if (!carry) {
+      player.health = player.maxHealth;
+      simulation.sprint.energy.current = simulation.sprint.energy.maximum;
+    } else {
       player.health = carry.health;
       simulation.sprint.energy.current = carry.energy;
       simulation.sprint.energy.delay = carry.regenDelay;
     }
-    const melee = createMelee(enemies, motion.castCover, motion.moveEnemy);
-    return { melee, loadout, gear, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, sprint: simulation.sprint };
+    return { run, resources, melee, loadout, gear, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, sprint: simulation.sprint };
   }
 
   let world = initialState();
@@ -132,6 +168,16 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     return world.gear.pending ?? world.gear.nearest(world.player.position, world.solids, cursor);
   }
 
+  function finish(extracted: boolean) {
+    const { run, loadout, resources, sprint, shots } = world;
+    state = extracted ? "Victorious" : "Defeated";
+    sprint.setHeld(false);
+    shots.cancelReload();
+    run.finish(extracted, loadout.bag, resources.state);
+    loadout.bag.restore(session.bag);
+    loadout.reconcile();
+  }
+
   function advance(
     seconds: number, movement: Movement, consumeFire: () => boolean,
     consumeReload?: () => boolean, consumeJump?: () => boolean, consumeMelee?: () => boolean,
@@ -140,6 +186,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     if (state !== "Playing") return 1;
     const { player, enemies, shots, enemyShots, simulation, sprint } = world;
     const alpha = simulation.advance(seconds, movement, (dt, sprinted) => {
+      world.resources.tick();
       world.stats.elapsed += dt;
       if (sprinted) world.stats.sprintDuration += dt;
       const next = roomAt(rooms, player.position, world.current);
@@ -182,15 +229,16 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       if (player.health > 0) world.gear.step(player.position, world.solids, objectiveReady());
     }, consumeJump);
     if (player.health === 0) {
-      sprint.setHeld(false);
-      shots.cancelReload();
-      state = "Defeated";
+      finish(false);
       onPlayerDeath();
     }
     return alpha;
   }
 
   return {
+    get outcome() { return world.run.outcome; },
+    get resources() { return world.resources.state; },
+    get rewardFeedback() { return world.resources.feedback; },
     get state() { return state; },
     get stats() { return stats(); },
     get extraction() { return padStatus(destination?.extraction); },
@@ -201,6 +249,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       const { energy } = world.sprint;
       const reserve = world.shots.primaryAmmo.reserve;
       return {
+        run: world.run, resources: structuredClone(world.resources.state), nextFloor: floorNumber + 1,
         health: world.player.health, energy: energy.current, loadout: world.loadout.snapshot(), reserve,
         regenDelay: energy.active ? sprintConfig.regenDelay : energy.delay, stats: stats(),
       };
@@ -209,8 +258,9 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       if (state !== "Playing" || world.player.health <= 0) return false;
       const pad = padStatus(destination?.extraction);
       if (!pad?.unlocked || !pad.inRange) return false;
-      state = "Victorious";
-      world.sprint.setHeld(false);
+      if (world.run.outcome) return false;
+      world.resources.award("extraction", world.current.instanceId);
+      finish(true);
       return true;
     },
     get energy() { return world.sprint.energy; },
@@ -255,6 +305,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     dispose: motion.dispose,
     reset() {
       for (const r of rooms) motion.setLocked(r, false);
+      carry = undefined;
       world = initialState();
       state = "Playing";
     },

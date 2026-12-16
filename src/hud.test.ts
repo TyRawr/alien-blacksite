@@ -149,3 +149,14 @@ test("loadout HUD marks the active slot, switching, unlimited reserve and melee"
   expect(get("magazine").value).toBe("–");
   expect(get("ammo-status").value).toBe("LMB · Strike");
 });
+
+test("supply crate feedback names the source and pending payout", ({ onTestFinished }) => {
+  const { game, sync, get } = setup();
+  onTestFinished(game.dispose);
+  game.gear.press(game.gearTarget());
+  game.advance(tick, idle, () => false);
+  sync();
+  expect(get("reward").value).toBe("Supply crate · +3 scrap");
+  expect(game.resources.pending.scrap).toBe(3);
+  expect(game.resources.secured.scrap).toBe(0);
+});

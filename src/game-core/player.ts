@@ -9,7 +9,10 @@ export const vaultConfig = {
   maxHeight: 1.2, maxWidth: 1, reach: 0.5, duration: 0.45, cost: 15,
 };
 
+export const baseHealth = 100;
+
 export interface Player {
+  armor: number;
   grounded: boolean;
   lastGroundedY: number;
   verticalSpeed: number;
@@ -27,17 +30,18 @@ export interface Movement {
 }
 
 export function createPlayer(spawn: Point, speed = 5, radius = 0.45): Player {
-  const maxHealth = 100;
+  const maxHealth = baseHealth;
   return {
     position: { ...spawn }, speed, radius, aim: { x: -Math.SQRT1_2, z: Math.SQRT1_2 },
     grounded: true, lastGroundedY: 0, verticalSpeed: 0,
-    maxHealth, health: maxHealth,
+    armor: 0, maxHealth, health: maxHealth,
   };
 }
 
 export function damagePlayer(player: Player, amount: number) {
   if (player.health <= 0 || !(amount > 0)) return;
-  player.health = Math.max(0, Math.min(player.maxHealth, player.health - amount));
+  const damage = Math.min(amount, Math.max(1, amount - player.armor));
+  player.health = Math.max(0, Math.min(player.maxHealth, player.health - damage));
 }
 
 function direction({ right, up }: Movement) {

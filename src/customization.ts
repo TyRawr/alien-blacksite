@@ -1,3 +1,5 @@
+import { bonuses } from "./game-core/equipment-stats";
+import { weaponSummary } from "./stat-display";
 import { attachmentSlots, attachmentStatus, definition, sockets, type createBackpack, type Gear, type Location } from "./game-core/backpack";
 import { icon } from "./item-art";
 
@@ -8,9 +10,9 @@ function details(item: Gear) {
   return `<div class="mod-item ${rarity}">
     ${icon(item.definition)}<div><strong>${label(item.definition)}</strong>
     <small>${rarity} · ${item.instanceId}</small>
-    ${Object.entries(item.attributes ?? {}).map(([name, value]) =>
-      `<div class="stat">${label(name)} <b>+${value}</b></div>`).join("")}
-    ${item.effect ? `<p class="legendary">${label(item.effect)}</p>` : ""}</div></div>`;
+    ${Object.entries(bonuses(item)).map(([name, value]) =>
+      `<div class="stat">${label(name)}${name === "accuracy" ? " (inactive)" : ""} <b>+${value}</b></div>`).join("")}
+    ${item.effect ? `<p class="legendary">${label(item.effect)} (inactive)</p>` : ""}</div></div>`;
 }
 
 export function customization(bag: ReturnType<typeof createBackpack>, index: Location, message: string) {
@@ -31,6 +33,7 @@ export function customization(bag: ReturnType<typeof createBackpack>, index: Loc
     <main class="mod-layout">
       <section><h3>${packed ? "Backpack item" : "Equipped"}</h3><div class="art ${host.rarity}" data-target="host">${icon(host.definition)}</div>
         <h2>${label(host.definition)}</h2><small>${host.rarity} · ${host.instanceId}</small>
+        ${weaponSummary(bag.equipped, host)}
         <p>${slots.filter(slot => host.attachments?.[slot]).length} of ${slots.length} slots filled</p>
         <p>Drag a backpack item onto a matching slot or the image above. Drag it back to remove it.</p></section>
       <section><h3>Attachment slots</h3>${slots.map(slot => {
@@ -43,7 +46,7 @@ export function customization(bag: ReturnType<typeof createBackpack>, index: Loc
         ${available.join("") || "<p>No loose attachments in your backpack.</p>"}</section>
     </main>
     <output aria-live="polite">${message}</output>
-    <footer>Expedition paused · Bonuses inactive · Tab to resume</footer>`;
+    <footer>Expedition paused · Tab to resume</footer>`;
 }
 
 export function beginCustomizationDrag(root: HTMLDialogElement, bag: ReturnType<typeof createBackpack>,

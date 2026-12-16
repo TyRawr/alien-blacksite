@@ -34,11 +34,11 @@
 }
 #backpack button:hover, #backpack button.chosen { border-color: var(--cyan); background-color: #244857; }
 #backpack .chosen { outline: 2px solid var(--cyan); outline-offset: -3px; }
-#backpack .common { --tone: #e4ebf0; }
-#backpack .uncommon { --tone: #73eba9; }
-#backpack .rare { --tone: #69b6ff; }
-#backpack .epic { --tone: #ca99ff; }
-#backpack .legendary { --tone: #ffaf5b; }
+:is(#backpack,#preparation) .common { --tone: #e4ebf0; }
+:is(#backpack,#preparation) .uncommon { --tone: #73eba9; }
+:is(#backpack,#preparation) .rare { --tone: #69b6ff; }
+:is(#backpack,#preparation) .epic { --tone: #ca99ff; }
+:is(#backpack,#preparation) .legendary { --tone: #ffaf5b; }
 #backpack article [class]:is(small,p) { color: var(--tone,var(--muted)); }
 #backpack .sockets { display: grid; gap: 4px; }
 #backpack .sockets button {
@@ -48,18 +48,26 @@
 }
 #backpack .sockets :is(svg,b) { width: 24%; text-align: center; height: 23px; line-height: 23px; color: var(--tone,#718d9e); }
 #backpack strong { color: var(--tone); display: block; }
+/* Size cells once per viewport. A different bag changes the number of tracks. */
 .pack-grid {
-  display: grid; position: relative; aspect-ratio: 4/3; overflow: hidden; touch-action: none;
-  grid-template: repeat(6,1fr) / repeat(8,1fr);
+  --cell: 48px;
+  display: grid; position: relative; overflow: hidden; touch-action: none;
+  grid-template: repeat(var(--rows), var(--cell)) / repeat(var(--cols), var(--cell));
+  width: max-content;
   background: linear-gradient(90deg,#30434e 1px,transparent 1px),linear-gradient(#30434e 1px,transparent 1px),#08131b;
-  background-size: 12.5% calc(100% / 6); outline: 1px solid #30434e;
+  background-size: var(--cell) var(--cell); outline: 1px solid #30434e;
 }
-#backpack .pack-grid button, #backpack .art {
+@media (max-width: 1319px) { .pack-grid { --cell: 42px; } }
+@media (max-width: 1179px) { .pack-grid { --cell: 36px; } }
+@media (max-width: 1023px) { .pack-grid { --cell: 32px; } }
+@media (max-width: 919px) { .pack-grid { --cell: 28px; } }
+@media (max-width: 540px) { .pack-grid { --cell: min(32px, calc((96vw - 60px) / 12)); } }
+:is(#backpack,#preparation) .pack-grid button, #backpack .art {
   position: relative; margin: 2px; padding: 0; min-width: 0; min-height: 0;
   background: radial-gradient(ellipse at bottom,color-mix(in srgb,var(--tone) 23%,#111e29),#101e29 90%);
   border: 1px solid var(--tone); border-bottom-width: 3px; color: var(--tone); cursor: grab;
 }
-#backpack .pack-grid button:hover { filter: brightness(1.35); }
+:is(#backpack,#preparation) .pack-grid button:hover { filter: brightness(1.35); }
 #backpack svg { pointer-events: none; width: 84%; height: 75%; filter: drop-shadow(0 4px 3px #0007); }
 .pack-grid strong, .pack-grid em { position: absolute; bottom: 3px; left: 5px; font: bold 11px monospace; text-shadow: 0 1px 3px #000; }
 .pack-grid i { position: absolute; right: 5px; top: 5px; width: 6px; height: 6px; background: var(--amber); transform: rotate(45deg); }
@@ -118,7 +126,7 @@
   #backpack .sockets { gap: 2px; }
   #backpack .sockets button { min-height: 28px; padding: 2px 4px; font-size: 10px; }
   #backpack button { padding: 5px; font-size: 11px; }
-  #backpack .pack-grid button { padding: 0; }
+  :is(#backpack,#preparation) .pack-grid button { padding: 0; }
   #backpack .art { height: 72px; margin-bottom: 5px; }
   #backpack .art svg { max-height: 64px; }
   #backpack footer { padding-top: 7px; margin-bottom: 0; font-size: 10px; }
@@ -156,14 +164,16 @@
   #backpack .mod-layout section { height: clamp(280px, 46dvh, 400px); }
   #backpack .mod-layout { grid-template-columns: 1fr 1fr; }
 }
-#backpack [data-drop=available] { --drop: #62f6a4; }
-#backpack [data-drop=full], #backpack [data-drop=incompatible] { --drop: #ff706b; }
-#backpack [data-drop=occupied] { --drop: var(--amber); }
+:is(#backpack,#preparation) [data-drop=available] { --drop: #62f6a4; }
+#backpack [data-drop=full], :is(#backpack,#preparation) [data-drop=incompatible] { --drop: #ff706b; }
+:is(#backpack,#preparation) [data-drop=occupied] { --drop: var(--amber); }
+#preparation [data-index][data-drop],
 #backpack [data-target][data-drop],
 #backpack :is(.pack-grid,.sockets) button[data-drop] {
   border-color: var(--drop);
   box-shadow: inset 0 0 0 1px var(--drop), inset 0 0 22px color-mix(in srgb,var(--drop) 19%,transparent);
 }
+#preparation [data-index].drop-target,
 #backpack [data-target].drop-target,
 #backpack :is(.pack-grid,.sockets) button.drop-target {
   outline: 3px solid var(--drop);
@@ -183,3 +193,98 @@
 #backpack .item-actions [data-action=discard] { grid-column: 1 / -1; }
 #backpack[data-dropping] { outline: 2px solid var(--amber); outline-offset: 2px; }
 #backpack[data-dropping]::backdrop { background: #02081180; backdrop-filter: none; }
+
+#market {
+  width: min(1040px, 95vw); max-height: 90dvh; padding: 0 20px 20px;
+  background: #09151e; color: #eef8ff; border: 1px solid #426576;
+}
+#market::backdrop { background: #020811ed; }
+#market header { position: sticky; top: 0; background: #09151e; padding: 18px 0 8px; border-bottom: 1px solid var(--line); }
+#market form { float: right; }
+#market h2 { margin: 0 0 8px; }
+#market output, #market h3 { color: var(--mint); }
+#market [role=status] { min-height: 1.4em; color: var(--amber); }
+#market main { display: grid; grid-template-columns: 2fr 3fr; gap: 24px; }
+#market ul { list-style: none; margin: 0; padding: 0; }
+#market li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); }
+#market svg { width: 52px; color: var(--ice); }
+#market strong { text-transform: capitalize; }
+#market small { display: block; color: #abc1cf; margin: 4px 0; }
+#market button { color: var(--ice); background: #142c3a; padding: 8px; border: 1px solid #436071; cursor: pointer; font: inherit; }
+#market button:hover { border-color: var(--mint); }
+#market button:disabled { opacity: .55; cursor: default; }
+#market [data-buy] { margin-left: auto; }
+#market .trade-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 5px; }
+@media (max-width: 760px) { #market main { display: block; } }
+
+#prepare, #preparation button {
+  border: 1px solid #46677c; background: #152e40; color: var(--ice);
+  font: inherit; padding: 7px 10px; cursor: pointer;
+}
+#prepare { margin-top: 8px; }
+#preparation {
+  width: min(1260px, 96vw); max-height: 94dvh; padding: clamp(12px, 2vw, 26px);
+  background: linear-gradient(135deg, #112737, #07111c 70%); color: #eff8ff;
+  border: 1px solid var(--line); border-top: 3px solid var(--mint);
+}
+#preparation::backdrop { background: #020811e6; }
+#preparation header, #preparation nav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#preparation header div { margin-right: auto; }
+#preparation h2 { margin: 4px 0; font: bold clamp(20px, 2vw, 30px) system-ui; }
+#preparation small, #preparation h3 { display: block; color: var(--ice); text-transform: uppercase; letter-spacing: .09em; }
+#preparation output { display: block; padding: 10px 0; color: var(--amber); }
+#preparation main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+#preparation .summary {
+  grid-column: 1/-1; display: flex; gap: 12px; align-items: center; min-height: 60px;
+  padding: 6px 0; border-block: 1px solid var(--line); line-height: 1.5;
+}
+#preparation .summary nav { margin-left: auto; }
+#preparation h3 { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 37px; font-size: 13px; }
+#preparation h3 span { margin-left: auto; color: #9cb1c2; }
+#preparation h3 svg { width: 32px; }
+#preparation [data-pack-slot] { margin: 5px 0; padding: 0 8px; background: #132e3e; border: 1px dashed #48718b; }
+#preparation [data-pack-slot].drop-target { outline: 2px solid var(--mint); }
+#preparation ul {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 4px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+#preparation li {
+  display: flex; gap: 3px 6px; align-items: center; flex-wrap: wrap;
+  padding: 4px 7px; min-height: 38px; background: #122332;
+  border-left: 2px solid #395367; color: #a6bbc9; font: 12px/1.25 system-ui;
+}
+#preparation li.selected { border-color: var(--mint); background: #10343c; }
+#preparation li small { min-width: 7em; font-size: 10px; }
+#preparation strong { color: white; text-transform: capitalize; }
+#preparation svg { width: 48px; color: var(--ice); }
+#preparation li svg { width: 34px; }
+#preparation nav { gap: 4px; }
+#preparation li nav { margin-left: auto; }
+#preparation nav button { font: bold 11px ui-monospace, monospace; padding: 4px 6px; }
+#preparation [data-container=stash] { padding-left: 18px; border-left: 1px solid var(--line); }
+#preparation .kit { min-width: 0; }
+#preparation [aria-pressed=true], #preparation #deploy {
+  color: var(--ink); border-color: var(--mint); background: var(--mint);
+}
+#preparation #deploy { padding: 10px 32px; font-size: 16px; text-transform: uppercase; }
+#prepare:hover, #preparation button:hover { border-color: white; }
+@media (max-width: 800px) {
+  #preparation main { display: block; }
+  #preparation [data-container=stash] { border: 0; padding: 0; }
+  #preparation .summary { flex-wrap: wrap; }
+  #preparation header { position: sticky; z-index: 1; top: 0; background: #112737; padding: 6px 0; }
+}
+#preparation [data-equipped] { touch-action: none; cursor: grab; }
+#preparation .pack-grid svg { color: inherit; width: 84%; height: 75%; pointer-events: none; }
+#preparation .pack-grid strong { color: inherit; }
+#preparation .pack-grid button.chosen { outline: 2px solid var(--ice); outline-offset: -3px; }
+#preparation .pack-grid strong { max-width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#preparation .pack-grid button { overflow: hidden; }
+#preparation [data-container=stash] { justify-self: end; }
+#preparation .pack-grid { margin-block: 1px; }
+@media (min-width: 801px) {
+  #preparation { width: min(1360px, 97vw); padding: 14px 20px; }
+  #preparation header, #preparation output { position: sticky; top: 0; z-index: 3; background: #102532; }
+  #preparation output { top: 56px; padding: 6px 0; }
+  #preparation .summary { position: sticky; top: 84px; background: #102532; z-index: 2; }
+}

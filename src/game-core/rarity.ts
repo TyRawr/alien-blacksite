@@ -21,6 +21,7 @@ const profiles = {
 } as const;
 
 export interface EquipmentRoll {
+  upgradeLevel?: number;
   rarity: typeof tiers[number]["rarity"];
   attributes: Record<string, number>;
   effect?: string;

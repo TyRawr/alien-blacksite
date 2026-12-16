@@ -77,10 +77,11 @@ export function createMeleeView(scene: Scene) {
   arc.color = new Color3(0.4, 1, 0.94);
   arc.isPickable = false;
   arc.setEnabled(false);
-  return (strike?: { position: ActorPosition; aim: Point }) => {
+  return (strike?: { position: ActorPosition; aim: Point; range: number }) => {
     arc.setEnabled(!!strike);
     if (!strike) return;
     const { position, aim } = strike;
+    arc.scaling.setAll(strike.range / melee.range);
     arc.position.set(position.x, (position.y ?? 0) + playerHeight / 2, position.z);
     arc.rotation.y = Math.atan2(aim.x, aim.z);
   };

@@ -1,6 +1,6 @@
 # BLACKSITE
 
-The Babylon.js prototype starts a generated two-floor expedition.
+The Babylon.js prototype opens expedition preparation for a generated two-floor run.
 Rapier 3D handles movement. Use Node.js 24 with npm and a browser
 with WebGL and WebAssembly support.
 
@@ -12,7 +12,7 @@ npm run dev
 ```
 
 Open the URL printed by Vite. The root URL draws a fresh seed on each load
-in development and production.
+in development and production. Select your gear and press **Deploy**.
 Clear the required fights, stand on the blue lift ring and press E.
 On floor two, clear the route and Final, then press E on the green ring.
 
@@ -25,7 +25,9 @@ On floor two, clear the route and Final, then press E on the green ring.
 - `?fixed=1` selects the original three-room facility and overrides the seed.
 - `?room=entry&rotation=90` overrides both options in development only.
 
-Restart keeps the seed and returns to floor one with fresh resources.
+From the report, choose **Prepare Expedition** to edit gear or **Restart Expedition**
+to reuse the current kit. Both keep the seed and return to floor one. The stash,
+secured kit and market balances last until the page reloads.
 Invalid seeds or failed startup generation load the fixed map with a HUD
 warning. If the lift fails, the current floor stays playable. Press E to retry.
 

@@ -39,7 +39,7 @@ canvas { display: block; width: 100vw; height: 100dvh; }
 #room { display: block; color: var(--mint); letter-spacing: .12em; margin-bottom: 5px; }
 #extraction:not(:empty) { display: block; color: var(--ice); margin-bottom: 5px; }
 #waves:not(:empty) { display: block; color: var(--amber); margin-bottom: 5px; }
-#pickup:not(:empty) { display: block; color: var(--mint); margin-bottom: 5px; }
+#reward:not(:empty), #pickup:not(:empty) { display: block; color: var(--mint); margin-bottom: 5px; }
 .vitals { grid-column: 1 / -1; width: clamp(244px, 22vw, 320px); }
 .row, .counts, .ability, .legend {
   display: flex;
@@ -92,6 +92,20 @@ kbd {
   padding: clamp(14px, 5vmin, 32px);
   text-align: center;
 }
+#results[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: 94dvh;
+}
+#results .report-details { overflow-y: auto; min-height: 0; margin: 12px 0; }
+#results button { flex: none; }
+#results #trade {
+  background: var(--ice); color: var(--ink); border: 0; margin: 0;
+  padding: 12px; font: bold 16px system-ui, sans-serif;
+}
+#results #trade:hover { background: #bceeff; }
+#results #trade:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+#earnings { white-space: pre-line; text-align: left; line-height: 1.65; color: var(--ice); }
 #results::backdrop { background: #020910bd; }
 #results small { color: var(--accent); letter-spacing: .24em; }
 #results h1 { margin: 8px 0 24px; font: bold 32px system-ui, sans-serif; text-transform: uppercase; }

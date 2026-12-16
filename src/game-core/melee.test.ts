@@ -137,3 +137,17 @@ test("three timed strikes finish a Crawler with no ammunition and credit the kil
   expect(game.enemies.size).toBe(0);
   expect(game.stats).toMatchObject({ shotsFired: 0, hits: 0, enemiesDefeated: 1 });
 });
+
+test("quick strikes use blade bonuses independently of the selected rifle", ({ onTestFinished }) => {
+  const game = setup();
+  onTestFinished(game.dispose);
+  const { equipped } = game.loadout.bag;
+  equipped.get(0)!.attributes = { damage: 5, criticalChance: 100 };
+  equipped.get(3)!.attributes = { damage: 3, reach: 5, attackSpeed: 5 };
+  game.loadout.reconcile();
+  game.advance(9 * dt, idle, no, no, no, yes);
+  expect([...game.enemies][0].health).toBe(62);
+  expect(game.meleeArc?.range).toBeCloseTo(1.575);
+  game.advance(26 * dt, idle, no, no, no, yes);
+  expect(game.windingUp).toBe(true);
+});

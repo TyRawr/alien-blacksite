@@ -17,7 +17,11 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
     ownerDocument: { defaultView: window },
   });
-  const dialog = Object.assign(new EventTarget(), { toggleAttribute: vi.fn(), showModal: vi.fn(), close: vi.fn() });
+  const dialog = Object.assign(new EventTarget(), {
+    open: false, toggleAttribute: vi.fn(),
+    showModal: vi.fn(() => { dialog.open = true; }),
+    close: vi.fn(() => { dialog.open = false; }),
+  });
   const restart = new EventTarget();
   let active = false;
   const hud = {
@@ -33,7 +37,31 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
   const waves = { value: "" };
   const ammo = { value: "" };
   const health = { value: "" };
+  const deploy = new EventTarget();
+  const prepare = new EventTarget();
+  const prepList = Object.assign(new EventTarget(), { innerHTML: "", querySelectorAll: () => [] });
+  const preparation = Object.assign(new EventTarget(), {
+    open: false,
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+    querySelector: (selector: string) => selector === "main" ? prepList : {},
+  });
+  const trade = new EventTarget();
+  const marketContent = { innerHTML: "" };
+  const market = Object.assign(new EventTarget(), {
+    showModal: vi.fn(),
+    querySelector: (selector: string) => selector === "main" ? marketContent : {},
+  });
+  function checkMarket() {
+    market.showModal.mockClear();
+    trade.dispatchEvent(new Event("click"));
+    expect(market.showModal).toHaveBeenCalledOnce();
+    expect(marketContent.innerHTML).toContain("Workshop · Secured backpack");
+  }
   const elements: Record<string, unknown> = {
+    "#preparation": preparation, "#prepare": prepare, "#deploy": deploy, "#prep-market": new EventTarget(),
+    "#trade": trade, "#market": market,
+    "#reward": { value: "" }, "#earnings": {},
     "#loot-action": { value: "" }, "#loot-nearby": { value: "" }, "#loadout": { value: "" }, "#seed": { value: "" }, "#pickup": { value: "" }, "#waves": waves, "#room": room, "#hud": hud, "#weapon": {}, "#magazine": magazine, "#reserve": reserve,
     "#ability": ability, "#health-bar": bar(), "#energy-bar": bar(), "#reload-bar": bar(),
     "#energy": energy, "#ammo-status": ammo, "#viewport": canvas, "#results": dialog, "#restart": restart, "#health": health,
@@ -54,7 +82,7 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
   const core = await import("./game-core/encounter");
   const original = core.createEncounter;
   const factory = vi.spyOn(core, "createEncounter").mockImplementation(
-    (room, death, rest, cleared, _, carry, floor) => original(room, death, rest, cleared, () => 0.7, carry, floor),
+    (room, death, rest, cleared, _, carry, floor, market) => original(room, death, rest, cleared, () => 0.7, carry, floor, market),
   );
   const draw = vi.spyOn(crypto, "getRandomValues").mockImplementation(values => {
     (values as Uint32Array)[0] = 3;
@@ -73,6 +101,14 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
     expect("blacksiteTime" in window).toBe(false);
     const frame = loop.mock.calls[0][0];
     const scene = engine.scenes[0];
+    expect(preparation.open).toBe(true);
+    expect(prepList.innerHTML).toContain("Stash · 6/168");
+    expect(game.state).toBe("Paused");
+    window.dispatchEvent(new Event("focus"));
+    expect(game.state).toBe("Paused");
+    deploy.dispatchEvent(new Event("click"));
+    expect(game.state).toBe("Playing");
+    expect(preparation.open).toBe(false);
     if (search === "?seed=3" || !search) {
       const idle = { right: 0, up: 0 };
       const no = () => false;
@@ -168,6 +204,8 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
       const arrival = { ...next.player.position };
       frame();
       expect(next.stats).toEqual(stats);
+      expect(next.resources.pending).toEqual(game.resources.pending);
+      expect(game.resources.pending.scrap).toBe(3);
       expect(next.player.health).toBe(67);
       expect(next.energy.current).toBe(43);
       expect(next.ammo).toEqual({ magazine: 6, reserve: 19, reloadRemaining: 0 });
@@ -181,17 +219,26 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
       expect(next.player.position).toMatchObject(arrival);
       expect(next.player.grounded).toBe(true);
       collectCrate(true); // A second non-repeat E after the lift opened the new crate.
+      expect(next.resources.pending.scrap).toBe(6);
+      expect(game.resources.pending.scrap).toBe(3);
       clearRequired();
       next.player.position = { ...others().find(r => r.extraction)!.extraction! };
       frame();
       key("KeyE");
       expect(next.state).toBe("Victorious");
+      expect(elements["#earnings"]).toMatchObject({ textContent: expect.stringContaining("Extraction · +50 credits") });
+      expect(elements["#earnings"]).toMatchObject({ textContent: expect.stringContaining("Banked") });
+      const banked = { ...next.resources.secured };
+      expect(banked.credits).toBeGreaterThanOrEqual(50);
       expect(next.stats.enemiesDefeated).toBeGreaterThan(stats.enemiesDefeated);
       expect(elements["#enemiesDefeated"]).toMatchObject({ textContent: String(next.stats.enemiesDefeated) });
-      restart.dispatchEvent(new Event("click"));
+      prepare.dispatchEvent(new Event("click"));
+      expect(preparation.open).toBe(true);
+      deploy.dispatchEvent(new Event("click"));
       frame();
       expect(current().transition?.unlocked).toBe(false);
       expect(current().stats.enemiesDefeated).toBe(0);
+      expect(current().resources.history).toEqual([]);
       expect(current().player.health).toBe(100);
 
       clearRequired();
@@ -203,6 +250,8 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
       current().player.health = 0;
       frame();
       expect(current().state).toBe("Defeated");
+      expect(elements["#earnings"]).toMatchObject({ textContent: expect.stringContaining("Forfeited") });
+      expect(current().resources.secured).toEqual(banked);
       restart.dispatchEvent(new Event("click"));
       frame();
       expect(current().transition?.unlocked).toBe(false);
@@ -352,6 +401,7 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
       expect(player.position.equals(spawn)).toBe(false);
       for (let n = 0; n < 1200 && health.value !== "0 / 100"; n++) frame();
       expect(outcome.textContent).toBe("Game over");
+      checkMarket();
       expect(elements["#damageTaken"]).toMatchObject({ textContent: "100" });
       expect(dialog.showModal).toHaveBeenCalledTimes(i);
       expect(health.value).toBe("0 / 100");
@@ -442,6 +492,7 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
       expect(game.state).toBe("Victorious");
       expect(dialog.showModal).toHaveBeenCalledTimes(5 + run);
       expect(outcome.textContent).toBe("Victory");
+      checkMarket();
       expect(game.stats).toMatchObject({ enemiesDefeated: 26, shotsFired: 104, hits: 104,
         roomsCleared: 2, pickups: 8, damageTaken: 0 });
       expect(game.gear.collected).toBe(1); // E near the final wave collected gear before extraction.

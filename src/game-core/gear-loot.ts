@@ -1,3 +1,4 @@
+import type { createResources } from "./resources";
 import type { Location } from "./backpack";
 import type { InventoryItem } from "./inventory";
 import type { createLoadout } from "./loadout";
@@ -27,7 +28,8 @@ export function lootName({ crate, item }: GroundItem) {
   return "instanceId" in item ? item.rarity + " " + name : name + (item.quantity > 1 ? " ×" + item.quantity : "");
 }
 
-export function createGearLoot(loadout: ReturnType<typeof createLoadout>, random: () => number) {
+export function createGearLoot(loadout: ReturnType<typeof createLoadout>, random: () => number,
+  award?: ReturnType<typeof createResources>["award"]) {
   const { bag } = loadout;
   const active = new Set<GroundItem>();
   let collected = 0;
@@ -124,6 +126,7 @@ export function createGearLoot(loadout: ReturnType<typeof createLoadout>, random
     remaining = ticksPerSecond;
     if (entry.crate) {
       entry.crate = false;
+      if ("instanceId" in item) award?.("crate", item.instanceId);
       message = "Crate opened";
       return;
     }
@@ -133,13 +136,20 @@ export function createGearLoot(loadout: ReturnType<typeof createLoadout>, random
     } else {
       const unplaced = bag.pack.add(item);
       if (unplaced) {
-        if ("quantity" in item) item.quantity = unplaced;
+        if ("quantity" in item) {
+          if (item.securedQuantity) item.securedQuantity = Math.max(0, item.securedQuantity - (item.quantity - unplaced));
+          item.quantity = unplaced;
+        }
         message = "Backpack full";
         return;
       }
     }
     active.delete(entry);
-    if (!entry.playerDropped) collected++;
+    if (!entry.playerDropped) {
+      collected++;
+      if ("instanceId" in item && (item.rarity === "rare" || item.rarity === "epic" || item.rarity === "legendary"))
+        award?.("rareLoot", item.instanceId);
+    }
     message = (equip ? "Equipped " : "Collected ") + lootName(entry);
   }
   return {

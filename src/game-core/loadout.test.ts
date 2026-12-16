@@ -1,3 +1,4 @@
+import { damagePlayer } from "./player";
 import { expect, test } from "vitest";
 import { createEncounter } from "./encounter";
 import { switchTicks, type Selection } from "./loadout";
@@ -190,4 +191,71 @@ test("recovering dropped equipment retains attachments, magazine and identity wi
   game.advance(.3, idle, no);
   select(0);
   expect(game.ammo.magazine).toBe(29);
+});
+
+test("gear recalculates caps and regen without refills, stacking or changing sprint rules", ({ onTestFinished }) => {
+  const { game, bag, tick } = setup();
+  onTestFinished(game.dispose);
+  const core = { ...bag.make("energyCore"), attributes: { maxEnergy: 3, energyRegen: 5, maxHealth: 2 } };
+  for (let i = 0; i < 3; i++) {
+    bag.equipped.set(7, core);
+    game.loadout.reconcile();
+    expect(game.energy).toMatchObject({ maximum: 113, current: 100, minimum: 10 });
+    expect(game.player).toMatchObject({ maxHealth: 102, health: 100 });
+    tick();
+    expect(game.energy.current).toBeCloseTo(100 + 20 * dt);
+    game.player.health = 102;
+    bag.equipped.delete(7);
+    game.loadout.reconcile();
+    expect(game.energy).toMatchObject({ maximum: 100, current: 100, regenPerSecond: 15 });
+    expect(game.player).toMatchObject({ maxHealth: 100, health: 100 });
+  }
+  bag.equipped.set(7, core);
+  game.loadout.reconcile();
+  game.setSprint(true);
+  game.advance(dt, { right: 1, up: 0 }, no);
+  expect(game.energy.current).toBeCloseTo(100 - 20 * dt);
+  expect(game.player.speed).toBe(5);
+});
+
+test("installed rolls follow the selected weapon and preserve primary ammo", ({ onTestFinished }) => {
+  const { game, bag, tick, select } = setup();
+  onTestFinished(game.dispose);
+  const rifle = bag.equipped.get(0)!;
+  rifle.attributes = { damage: 3 };
+  rifle.attachments = { chip: { ...bag.make("phaseChip"), attributes: { damage: 2 } } };
+  bag.equipped.set(1, bag.make("rifle"));
+  game.loadout.reconcile();
+  expect(game.weapon.reloadSeconds).toBeCloseTo(1.8 / 1.05);
+  tick(undefined, true);
+  expect([...game.shots][0].damage).toBe(30);
+  select(1);
+  expect(game.weapon.damage).toBe(25);
+  select(0);
+  expect(game.ammo.magazine).toBe(29);
+  tick(undefined, false, true);
+  tick();
+  const progress = game.ammo.reloadRemaining / game.weapon.reloadSeconds;
+  expect(progress).toBeGreaterThan(0);
+  delete rifle.attachments;
+  game.loadout.reconcile();
+  expect(game.ammo.reloadRemaining / game.weapon.reloadSeconds).toBeCloseTo(progress);
+  expect(game.weapon).toMatchObject({ damage: 28, reloadSeconds: 1.8 });
+  expect(game.ammo.magazine).toBe(29);
+});
+
+test("armor reduces incoming damage and accessory critical chance applies to shots", ({ onTestFinished }) => {
+  const { game, bag, tick } = setup();
+  onTestFinished(game.dispose);
+  bag.equipped.set(5, { ...bag.make("vest"), attributes: { armor: 3 } });
+  bag.equipped.set(8, { ...bag.make("relay"), attributes: { criticalChance: 100 } });
+  game.loadout.reconcile();
+  damagePlayer(game.player, 10);
+  expect(game.player.health).toBe(95);
+  tick(undefined, true);
+  expect([...game.shots][0].damage).toBe(50);
+  bag.equipped.delete(5);
+  game.loadout.reconcile();
+  damagePlayer(game.player, 10);
+  expect(game.player.health).toBe(85);
 });

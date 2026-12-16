@@ -50,7 +50,9 @@ export function createProjectiles(
   cap = 64,
   cover: Cover = () => undefined,
   enemies?: ReturnType<typeof createEnemies>,
+  random = Math.random,
 ) {
+  let criticalChance = 0;
   const active = new Set<Projectile>();
   let cooldown = 0;
   const stats = { shotsFired: 0, hits: 0 };
@@ -127,17 +129,24 @@ export function createProjectiles(
     stats.shotsFired++;
     cooldown = 60 / weapon.roundsPerMinute;
     const height = (position.y ?? 0) + weapon.muzzleHeight;
-    if (impactPoint(position, start, height, weapon.damage)) return;
+    const damage = criticalChance && random() * 100 < criticalChance ? weapon.damage * 2 : weapon.damage;
+    if (impactPoint(position, start, height, damage)) return;
     active.add({
       position: start,
       height,
       previous: { ...start },
       velocity: { x: aim.x * weapon.speed, z: aim.z * weapon.speed },
       remaining: weapon.lifetime,
-      damage: weapon.damage,
+      damage,
     });
   }
 
   return { active, stats, step, equip, cancelReload, primaryAmmo, primary,
+    applyStats(stats: { damage: number; reloadSeconds: number; criticalChance: number }) {
+      if (ammo.reloadRemaining && weapon.reloadSeconds !== stats.reloadSeconds)
+        ammo.reloadRemaining *= stats.reloadSeconds / weapon.reloadSeconds;
+      criticalChance = stats.criticalChance;
+      weapon = { ...weapon, damage: stats.damage, reloadSeconds: stats.reloadSeconds };
+    },
     get ammo() { return ammo; }, get weapon() { return weapon; } };
 }

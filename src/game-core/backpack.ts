@@ -1,4 +1,4 @@
-import { createInventory, type Destination, type InventoryItem } from "./inventory";
+import { createInventory, startingBackpack, type Destination, type InventoryItem } from "./inventory";
 import { createEquipmentFactory, itemCatalog, type AttachmentSlot } from "./items";
 import { createFloorRandom, generationVersions } from "./generation";
 
@@ -26,14 +26,43 @@ export function attachmentStatus(host: Gear, slot: AttachmentSlot) {
   return host.attachments?.[slot] ? "occupied" : "available";
 }
 
-export function createBackpack() {
-  const make = createEquipmentFactory();
-  const pack = createInventory(itemCatalog);
+export const backpackSizes = {
+  fieldPack: startingBackpack,
+  cargoPack: { width: 10, height: 7 },
+} as const;
+export type PackItem = Gear & { definition: keyof typeof backpackSizes };
+
+export function createBackpack(make = createEquipmentFactory(),
+  worn: PackItem = { definition: "fieldPack", instanceId: "pack-field" }) {
+  let pack = createInventory(itemCatalog, backpackSizes[worn.definition]);
+
+  function restore(source: { pack: typeof pack; equipped: Map<number, Gear>; worn: PackItem }) {
+    const replacement = createInventory(itemCatalog, backpackSizes[source.worn.definition]);
+    for (const { item, x, y, width } of source.pack.slots) {
+      if (replacement.add(item, { x, y, rotate: width !== definition(item).width }))
+        throw new Error("Invalid secured backpack layout");
+    }
+    pack = replacement;
+    worn = structuredClone(source.worn);
+    equipped.clear();
+    for (const [index, item] of source.equipped) equipped.set(index, structuredClone(item));
+  }
+
+  function changePack(next: PackItem) {
+    const replacement = createInventory(itemCatalog, backpackSizes[next.definition]);
+    for (const { x, y, width, item } of pack.slots) {
+      if (replacement.add(item, { x, y, rotate: width !== definition(item).width }))
+        return "Move items inside the smaller grid or into the stash first";
+    }
+    pack = replacement;
+    worn = next;
+    return "";
+  }
   const equipped = new Map<number, Gear>();
   function compatible(item: InventoryItem) {
     const def = definition(item);
     return sockets.flatMap(([, category], i) =>
-      def.kind === "equipment" && def.category === category ? [i] : []);
+      def?.kind === "equipment" && def.category === category ? [i] : []);
   }
   function hostAt(loc: Location) {
     if (typeof loc === "number") return equipped.get(loc);
@@ -77,18 +106,19 @@ export function createBackpack() {
 
   function transfer(from: Location, target?: number) {
     if (typeof from === "number") return unequip(from);
-    const slot = pack.slots.find(s => s.x === from.x && s.y === from.y);
+    return equipFrom(pack, from, target);
+  }
+
+  function equipFrom(source: typeof pack, from: Cell, target?: number) {
+    const slot = source.slots.find(s => s.x === from.x && s.y === from.y);
     if (!slot || !("instanceId" in slot.item)) return "Cannot equip this item";
     const choices = compatible(slot.item);
     const index = target ?? choices.find(i => !equipped.has(i)) ?? choices[0];
     if (!choices.includes(index)) return "No compatible slot";
     const old = equipped.get(index);
     // Every item in a socket category shares its footprint, including rotated fits.
-    pack.remove(from.x, from.y);
-    if (old && pack.add(old)) {
-      pack.add(slot.item);
-      return "Backpack full";
-    }
+    source.remove(from.x, from.y);
+    if (old) source.add(old, { ...from, rotate: slot.width !== definition(old).width });
     equipped.set(index, slot.item);
     return "";
   }
@@ -101,7 +131,8 @@ export function createBackpack() {
     equipped.set(index, item);
     return true;
   }
-  return { pack, equipped, compatible, transfer, unequip, equipDrop, make, hostAt, install, detach };
+  return { get pack() { return pack; }, get worn() { return worn; }, restore, changePack, equipFrom,
+    equipped, compatible, transfer, unequip, equipDrop, make, hostAt, install, detach };
 }
 
 // Keep the starter loadout independent of the floor loot stream.

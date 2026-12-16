@@ -19,7 +19,7 @@ type EquipmentItem = { readonly definition: string; readonly instanceId: string 
 
 export type InventoryItem =
   | EquipmentItem & { attachments?: Partial<Record<AttachmentSlot, EquipmentItem>> }
-  | { definition: string; quantity: number };
+  | { definition: string; quantity: number; securedQuantity?: number };
 
 type Placement = Size & { x: number; y: number; item: InventoryItem };
 
@@ -67,6 +67,14 @@ export function createInventory(definitions: Readonly<Record<string, ItemDefinit
     if (fits(x, y, w, h)) return { x, y, width: w, height: h };
   }
 
+  function canPlace(item: InventoryItem, destination: Destination) {
+    const def = catalog.get(item.definition);
+    if (!def) return false;
+    if (def.kind === "equipment") return !!equipmentSpot(item, destination);
+    return "quantity" in item && item.quantity <= def.stackLimit &&
+      fits(destination.x, destination.y, def.width, def.height);
+  }
+
   // Return the unplaced quantity. Invalid requests fail before any mutation.
   function add(item: InventoryItem, destination?: Destination): number {
     const def = catalog.get(item.definition);
@@ -81,23 +89,38 @@ export function createInventory(definitions: Readonly<Record<string, ItemDefinit
       slots.push({ ...spot, item: structuredClone(item) });
       return 0;
     }
-    if (destination) throw new RangeError("Only equipment supports directed placement");
     if (!("quantity" in item) || "instanceId" in item || !positive(item.quantity))
       throw new RangeError("Invalid stack quantity");
+    if (destination) {
+      const { x, y } = destination;
+      const { width, height } = def;
+      if (!canPlace(item, destination)) return item.quantity;
+      slots.push({ x, y, width, height, item: { ...item } });
+      return 0;
+    }
     let remaining = item.quantity;
+    // Previously secured units transfer first, including partial pickups and sorting.
+    let secured = item.securedQuantity ?? 0;
+    function addUnits(stack: Extract<InventoryItem, { quantity: number }>, amount: number) {
+      const protectedUnits = Math.min(amount, secured);
+      if (protectedUnits) stack.securedQuantity = (stack.securedQuantity ?? 0) + protectedUnits;
+      stack.quantity += amount;
+      secured -= protectedUnits;
+      remaining -= amount;
+    }
     for (const slot of slots) {
       if (slot.item.definition !== item.definition || !("quantity" in slot.item)) continue;
       const amount = Math.min(remaining, def.stackLimit - slot.item.quantity);
-      slot.item.quantity += amount;
-      remaining -= amount;
+      addUnits(slot.item, amount);
       if (!remaining) return 0;
     }
     while (remaining) {
       const spot = space(def);
       if (!spot) break;
       const quantity = Math.min(remaining, def.stackLimit);
-      slots.push({ ...spot, item: { definition: item.definition, quantity } });
-      remaining -= quantity;
+      const stack = { definition: item.definition, quantity: 0 };
+      addUnits(stack, quantity);
+      slots.push({ ...spot, item: stack });
     }
     return remaining;
   }
@@ -115,8 +138,11 @@ export function createInventory(definitions: Readonly<Record<string, ItemDefinit
     const available = "quantity" in item ? item.quantity : 1;
     if (quantity > available) throw new RangeError("Insufficient quantity");
     if (quantity === available) slots.splice(slots.indexOf(slot), 1);
-    else if ("quantity" in item) item.quantity -= quantity;
-    return "quantity" in item ? { definition: item.definition, quantity } : item;
+    if (!("quantity" in item) || quantity === available) return item;
+    const secured = Math.min(quantity, item.securedQuantity ?? 0);
+    item.quantity -= quantity;
+    if (secured) item.securedQuantity! -= secured;
+    return { definition: item.definition, quantity, ...(secured ? { securedQuantity: secured } : {}) };
   }
 
   function canMove(x: number, y: number, toX: number, toY: number, rotate = false) {
@@ -144,6 +170,14 @@ export function createInventory(definitions: Readonly<Record<string, ItemDefinit
     else delete host.attachments;
   }
 
+  function upgrade(instanceId: string, attribute: string) {
+    const item = slots.find(s => "instanceId" in s.item && s.item.instanceId === instanceId)?.item;
+    if (!item || !("instanceId" in item)) throw new RangeError("Missing upgrade target");
+    item.upgradeLevel = (item.upgradeLevel ?? 0) + 1;
+    item.attributes ??= {};
+    item.attributes[attribute] = (item.attributes[attribute] ?? 0) + 1;
+  }
+
   // Try a compact layout off to the side. A greedy pass may fail on a tight pack.
   function sort(): boolean {
     const next = createInventory(Object.fromEntries(catalog), { width, height });
@@ -154,5 +188,9 @@ export function createInventory(definitions: Readonly<Record<string, ItemDefinit
     return true;
   }
 
-  return { width, height, add, remove, equipmentSpot, canMove, move, sort, setAttachments, get slots() { return structuredClone(slots); } };
+  function protectStacks() {
+    for (const { item } of slots) if ("quantity" in item) item.securedQuantity = item.quantity;
+  }
+
+  return { width, height, protectStacks, add, remove, canPlace, equipmentSpot, canMove, move, sort, upgrade, setAttachments, get slots() { return structuredClone(slots); } };
 }

@@ -1,8 +1,9 @@
+import { rewardText } from "./resource-display";
 import { gearRules, lootName, type GroundItem } from "./game-core/gear-loot";
 import { distance } from "./game-core/navigation";
 import type { createEncounter } from "./game-core/encounter";
 
-type HudState = Pick<ReturnType<typeof createEncounter>, "transition" | "extraction" | "currentRoom" | "waveStatus" | "pickupFeedback" | "player" | "energy" | "ammo" | "weapon" | "loadout" | "gear">;
+type HudState = Pick<ReturnType<typeof createEncounter>, "transition" | "extraction" | "currentRoom" | "waveStatus" | "rewardFeedback" | "pickupFeedback" | "player" | "energy" | "ammo" | "weapon" | "loadout" | "gear">;
 
 export function createHud(root: Document, finalRotation = 0) {
   const padSide = ["east", "north", "west", "south"][finalRotation / 90];
@@ -11,6 +12,7 @@ export function createHud(root: Document, finalRotation = 0) {
   const waves = output("#waves");
   const action = output("#loot-action");
   const nearby = output("#loot-nearby");
+  const reward = output("#reward");
   const pickup = output("#pickup");
   const room = output("#room");
   const extraction = output("#extraction");
@@ -57,6 +59,7 @@ export function createHud(root: Document, finalRotation = 0) {
       .sort((a,b) => distance(player.position, a.position) - distance(player.position, b.position))
       .slice(0, 4).map(entry => lootName(entry) + " · " + distance(player.position, entry.position).toFixed(1) + " m")
       .join("\n") : "");
+    show(reward, rewardText(state.rewardFeedback));
     const gain = state.pickupFeedback;
     show(pickup, gain ? `+${Number(gain.amount.toFixed(1)) || "<0.1"} ${gain.type}` : "");
     const label = wave ? `Wave ${wave.wave}/${wave.total}` : "";
