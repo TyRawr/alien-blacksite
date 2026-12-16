@@ -1,0 +1,143 @@
+import { starterBackpack } from "../game-core/backpack";
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { expect, test } from "vitest";
+import { createRobot } from "./robot";
+import { createScene } from "./scene";
+
+test("robot plants its feet, moves, freezes, jumps and resets without moving the player", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene } = createScene(engine);
+    const anchor = new Mesh("anchor", scene);
+    anchor.position.y = .9;
+    let grounded = true;
+    const model = createRobot(anchor, () => grounded);
+    const boots = scene.transformNodes.filter(node => node.name === "robot-boot");
+    const head = scene.getTransformNodeByName("robot-head")!;
+    const initial = head.rotation.clone();
+    expect(boots).toHaveLength(2);
+    model.update(0,0,.2);
+    scene.render();
+    expect(head.rotation.equals(initial)).toBe(false);
+    model.update(.08,0,.3);
+    scene.render();
+    expect(boots[1].position.y).toBeGreaterThan(boots[0].position.y);
+    const frozen = boots[1].absolutePosition.clone();
+    scene.render();
+    expect(boots[1].absolutePosition.equalsWithEpsilon(frozen)).toBe(true);
+    grounded = false;
+    model.update(0,0,.3);
+    scene.render();
+    for (const boot of boots) expect(boot.position.y).toBeGreaterThan(.2);
+    model.reset();
+    scene.render();
+    for (const boot of boots) expect(boot.position.y).toBeCloseTo(.107);
+    expect(anchor.position.asArray()).toEqual([0,.9,0]);
+    expect(anchor.isVisible).toBe(false);
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("robot aims from the shoulder to the cursor before rendering and releases the prop", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene } = createScene(engine);
+    const anchor = new Mesh("anchor", scene);
+    anchor.position.set(2,.9,3);
+    const model = createRobot(anchor);
+    const bag = starterBackpack();
+    model.setEquipment(bag.equipped, 2);
+    const target = new Vector3(5,0,5);
+    model.aimWeapon(target);
+    model.update(.3,0,.1);
+    scene.render();
+    anchor.rotation.y = .9;
+    const tip = model.weaponTip()!;
+    const shoulder = scene.transformNodes.filter(n => n.name === "robot-shoulder")[1].absolutePosition;
+    const direction = new Vector3(tip.x,tip.y,tip.z).subtract(shoulder).normalize();
+    expect(Vector3.Dot(direction, target.subtract(shoulder).normalize())).toBeCloseTo(1,5);
+    model.setEquipment(bag.equipped, 3);
+    expect(model.weaponTip()).toBeUndefined();
+    expect(scene.getTransformNodeByName("pistol")!.isEnabled()).toBe(false);
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("equipment follows the selected item, quick melee and removal without rebuilding the robot", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene } = createScene(engine);
+    const model = createRobot(new Mesh("player", scene));
+    const { equipped, make } = starterBackpack();
+    const count = scene.meshes.length;
+    const active = (name: string) => scene.getTransformNodeByName("robot-" + name)!.isEnabled();
+    const worn = ["helmet", "vest", "left-boot-armor", "right-boot-armor", "left-cuff", "right-cuff",
+      "energy-core", "relay-1", "relay-2"];
+    model.setEquipment(equipped, 2);
+    for (const name of worn) expect(active(name), name).toBe(false);
+    const items = ["helmet", "vest", "boots", "energyCore", "relay", "relay"] as const;
+    items.forEach((key, i) => equipped.set(4+i, make(key)));
+    equipped.set(0, { ...make("rifle"), attachments: { optic: make("optic"), chip: make("phaseChip") } });
+    equipped.set(1, make("rifle"));
+    equipped.get(2)!.attachments = { optic: make("optic") };
+    model.setEquipment(equipped, 0);
+    for (const name of worn) expect(active(name), name).toBe(true);
+    expect(active("rifle-optic")).toBe(true);
+    expect(active("phase-chip")).toBe(true);
+    expect(active("pistol-optic")).toBe(false);
+    model.setEquipment(equipped, 1);
+    expect(active("rifle")).toBe(true);
+    expect(active("rifle-optic")).toBe(false);
+    expect(active("phase-chip")).toBe(false);
+    model.setEquipment(equipped, 1, "windup");
+    expect(active("blade")).toBe(true);
+    expect(model.weaponTip()).toBeUndefined();
+    model.setEquipment(equipped, 1);
+    expect(active("blade")).toBe(false);
+    expect(active("rifle")).toBe(true);
+    model.setEquipment(equipped, 2);
+    expect(active("pistol-optic")).toBe(true);
+    expect(active("rifle")).toBe(false);
+    delete equipped.get(2)!.attachments!.optic;
+    model.setEquipment(equipped, 2);
+    expect(active("pistol-optic")).toBe(false);
+    equipped.clear();
+    model.reset();
+    model.setEquipment(equipped, -1);
+    for (const name of [...worn, "blade", "rifle", "muzzle"]) expect(active(name), name).toBe(false);
+    expect(scene.meshes).toHaveLength(count);
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("the rifle aligns with both hands and the aim point, then releases the pistol arm", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene } = createScene(engine);
+    const model = createRobot(new Mesh("player", scene));
+    const { equipped, make } = starterBackpack();
+    equipped.set(0, make("rifle"));
+    const target = new Vector3(0,0,5);
+    model.setEquipment(equipped, 0);
+    model.aimWeapon(target);
+    scene.render();
+    const point = (name: string) => scene.getTransformNodeByName("robot-" + name)!.absolutePosition;
+    const hands = scene.transformNodes.filter(n => n.name === "robot-hand");
+    expect(Vector3.Distance(hands[0].absolutePosition, point("rifle-support"))).toBeLessThan(.005);
+    expect(Vector3.Distance(hands[1].absolutePosition, point("rifle-grip"))).toBeLessThan(.005);
+    const tip = model.weaponTip()!;
+    const axis = new Vector3(tip.x,tip.y,tip.z).subtract(point("rifle")).normalize();
+    expect(Vector3.Dot(axis, target.subtract(point("rifle")).normalize())).toBeCloseTo(1,5);
+    model.setEquipment(equipped, 2);
+    const arm = scene.transformNodes.filter(n => n.name === "robot-shoulder")[1];
+    expect(arm.rotationQuaternion).toBeNull();
+    expect(model.weaponTip()).toBeDefined();
+  } finally {
+    engine.dispose();
+  }
+});

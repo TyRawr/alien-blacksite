@@ -1,3 +1,6 @@
+import { createRobot } from "./robot";
+import type { StrikePose } from "./robot-equipment";
+import type { Gear } from "../game-core/backpack";
 import { CreateLines } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import type { Scene } from "@babylonjs/core/scene";
 import { halfArc, melee } from "../game-core/melee";
@@ -22,9 +25,11 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   material.emissiveColor = new Color3(0, 0.26, 0.2);
   mesh.material = material;
 
-  // The capsule remains the aim pivot and a fallback while the asset loads.
+  // The capsule remains the shared pivot and the legacy model's loading fallback.
+  const legacy = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("robot") === "0";
+  const robot = legacy ? undefined : createRobot(mesh, () => player.grounded);
   let model: Awaited<ReturnType<typeof import("./player-model").loadPlayerModel>>;
-  if (scene.getEngine().getRenderingCanvas()) {
+  if (legacy && scene.getEngine().getRenderingCanvas()) {
     import("./player-model").then(module => module.loadPlayerModel(mesh)).then(view => {
       model = view;
     }).catch(error => {
@@ -42,11 +47,13 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   beam.specular = Color3.Black();
   beam.includedOnlyMeshes.push(...surfaces);
 
-  function reset({ position, aim }: Player) {
+  function reset(current: Player) {
+    player = current;
+    const { position, aim } = current;
     mesh.position.set(position.x, playerHeight / 2 + (position.y ?? 0), position.z);
     camera.target.set(position.x, 0, position.z);
     face(aim);
-    model?.reset();
+    (robot ?? model)?.reset();
   }
   reset(player);
 
@@ -66,7 +73,7 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
     mesh.position.x = previous.x + (current.x - previous.x) * alpha;
     mesh.position.y = playerHeight / 2 + (previous.y ?? 0) * (1 - alpha) + (current.y ?? 0) * alpha;
     mesh.position.z = previous.z + (current.z - previous.z) * alpha;
-    model?.update(mesh.position.x - x, mesh.position.z - z, seconds);
+    (robot ?? model)?.update(mesh.position.x - x, mesh.position.z - z, seconds);
     const follow = 1 - Math.exp(-10 * seconds);
     camera.target.x += (mesh.position.x - camera.target.x) * follow;
     camera.target.z += (mesh.position.z - camera.target.z) * follow;
@@ -77,13 +84,19 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   }
 
   return { reset, update, face, beam, position: mesh.position,
-    aimPistol(target?: Required<ActorPosition>) { model?.aimPistol?.(target); },
-    pistolTip(aim: Point) {
+    aimWeapon(target?: Required<ActorPosition>) {
+      robot?.aimWeapon(target);
+      model?.aimPistol?.(target);
+    },
+    weaponTip(aim: Point) {
       // Apply this tick’s turn to the displayed pose before sampling.
       face(aim);
-      return model?.pistolTip?.();
+      return robot?.weaponTip() ?? model?.pistolTip?.();
     },
-    setPistol(enabled: boolean) { model?.setPistol(enabled); },
+    setEquipment(equipped: ReadonlyMap<number, Gear>, selected: number, pose?: StrikePose) {
+      robot?.setEquipment(equipped, selected, pose);
+      model?.setPistol(!pose && equipped.get(selected)?.definition === "pistol");
+    },
   };
 }
 

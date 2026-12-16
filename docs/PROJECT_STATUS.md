@@ -13,17 +13,19 @@ yellow-banded obstacle for optional 15 Energy vaults.
 
 The [collision audit and height revision](tickets/completed/BLACKSITE-AUDIT-001.md)
 are approved. Crawlers, walls and gates reach 1.20 units above the floor.
-The pistol prototype samples the posed muzzle and aims at the cursor surface.
+The robot samples the held pistol or rifle muzzle and aims at the cursor surface.
 Review the feel before revising the aiming requirements.
 
-## Player model preview
+## Player model
 
-The Meshy player faces the mouse while idle and moving. Forward travel uses
-the Running clip. Side steps and backward jogging adapt the legs to travel
-relative to aim. Check foot contact and transitions during sprint and turns.
-The capsule remains the loading fallback.
+[ART-001](tickets/completed/BLACKSITE-ART-001.md) is approved.
+[ART-002](tickets/in-progress/BLACKSITE-ART-002.md) awaits human validation.
+The default robot shows worn gear and the selected weapon. Check grip
+alignment, quick melee, switching and armor during movement. Use `?robot=0`
+for the original Meshy comparison.
 
 ## Handoff
+[INV-015](tickets/in-progress/BLACKSITE-INV-015.md) awaits human validation of the full backpack cheat (`?cheat=1`).
 
 Phase 1A.6 is complete. [PHYS-010](tickets/completed/BLACKSITE-PHYS-010.md)
 and [Enemy Attacks](tickets/completed/BLACKSITE-010.md) have human approval.
@@ -59,7 +61,7 @@ The phase chip is available at the market. Loot tuning is provisional.
 
 Equipment bonuses apply in play. Accuracy and legendary effects remain inactive.
 
-All 410 tests and both production and physics builds passed. Earlier default
+All 415 tests and both production and physics builds passed. Earlier default
 parallel runs timed out in main.test.ts.
 No gameplay blocker recorded. Player shots sample enemies once per tick.
 Vite flags the main game chunk at 1.77 MB gzipped. Check startup on target devices.

@@ -149,7 +149,7 @@ test("the small pistol streak stays on the collision line as the hand turns", as
     player.aim = { x: 0, z: 1 };
     scene.render();
     rig.aimPistol!({ x: 0, y: 0, z: 5 });
-    player.pistolTip = rig.pistolTip!()!;
+    player.shotOrigin = rig.pistolTip!()!;
     const tip = scene.getTransformNodeByName("pistol-muzzle")!.absolutePosition.clone();
     player.shotTarget = { x: 0, y: 0, z: 5 };
     const shots = createProjectiles(sidearm, 64, testCover([]));
@@ -170,8 +170,8 @@ test("the small pistol streak stays on the collision line as the hand turns", as
     anchor.rotation.y = Math.PI;
     rig.aimPistol!({ x: 0, y: 0, z: -5 });
     scene.render();
-    player.pistolTip = rig.pistolTip!();
-    expect(player.pistolTip!.z).toBeLessThan(0);
+    player.shotOrigin = rig.pistolTip!();
+    expect(player.shotOrigin!.z).toBeLessThan(0);
     for (let i = 0; i < 20 && shots.active.size; i++) {
       shots.step(player, false, 1 / 60);
       sync(shots.active, 1, shots.impact);

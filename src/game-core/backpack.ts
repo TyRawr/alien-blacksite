@@ -142,3 +142,21 @@ export function starterBackpack() {
   bag.equipped.set(3, make("blade"));
   return bag;
 }
+
+// Fill the 8×6 pack once, before preparation. Fixed rolls leave floor loot untouched.
+export function cheatBackpack() {
+  const bag = starterBackpack();
+  const { make } = bag;
+  const epic = () => .997;
+  const items: InventoryItem[] = [
+    make("rifle"), make("rifle", epic), make("vest"), make("vest", epic),
+    make("helmet"), make("boots"), make("pistol"), make("blade"),
+    make("relay"), make("relay"), make("energyCore"), make("optic"), make("optic"), make("phaseChip"),
+    { definition: "fieldKit", quantity: itemCatalog.fieldKit.stackLimit },
+    { definition: "scrap", quantity: itemCatalog.scrap.stackLimit },
+  ];
+  for (const item of items) {
+    if (bag.pack.add(item)) throw new Error("Cheat equipment exceeds backpack capacity");
+  }
+  return bag;
+}

@@ -20,7 +20,7 @@ export interface Player {
   health: number;
   position: ActorPosition;
   aim: Point;
-  pistolTip?: Required<ActorPosition>;
+  shotOrigin?: Required<ActorPosition>;
   shotTarget?: Required<ActorPosition>;
   speed: number;
   radius: number;

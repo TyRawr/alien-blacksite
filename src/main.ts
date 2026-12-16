@@ -2,6 +2,7 @@
 import { pistolAudio } from "./pistol-audio";
 import { bindPreparation } from "./preparation-panel";
 import { createMarket } from "./game-core/market";
+import { cheatBackpack } from "./game-core/backpack";
 import { bindMarket } from "./market-panel";
 import { createGearView } from "./renderer/gear";
 import { outcomeText } from "./resource-display";
@@ -27,7 +28,8 @@ const canvas = document.querySelector<HTMLCanvasElement>("#viewport")!;
 const snap = pistolAudio(canvas);
 const results = document.querySelector<HTMLDialogElement>("#results")!;
 const restart = document.querySelector<HTMLButtonElement>("#restart")!;
-const market = createMarket();
+const cheat = new URLSearchParams(window.location.search).get("cheat") === "1";
+const market = createMarket(cheat ? cheatBackpack() : undefined);
 const marketDialog = document.querySelector<HTMLDialogElement>("#market")!;
 const openMarket = bindMarket(marketDialog, market);
 const preparation = document.querySelector<HTMLDialogElement>("#preparation")!;
@@ -214,10 +216,11 @@ engine.runRenderLoop(() => {
       const floor = projectPointer(camera, rect, cursor);
       const target = top && floor && encounter.targetUnderPointer(top, floor);
       aimAt(player, target, firingTick ? player.position : view.position);
-      if (encounter.weapon.pistol) view.aimPistol(target);
+      view.aimWeapon(target);
       if (firingTick) {
         player.shotTarget = target;
-        player.pistolTip = encounter.weapon.pistol ? view.pistolTip(player.aim) : undefined;
+        view.setEquipment(encounter.loadout.bag.equipped, encounter.loadout.selected);
+        player.shotOrigin = view.weaponTip(player.aim);
       }
     };
     const shotsBefore = encounter.pistolFeedback.shots;
@@ -245,7 +248,8 @@ engine.runRenderLoop(() => {
     updateEnemies(encounter.enemies, seconds, alpha);
     updateHud(encounter, target, movement.highlighting);
   }
-  view.setPistol(encounter.loadout.selected === 2 && !encounter.meleeArc && !encounter.windingUp);
+  view.setEquipment(encounter.loadout.bag.equipped, encounter.loadout.selected,
+    encounter.windingUp ? "windup" : encounter.meleeArc ? "strike" : undefined);
   canvas.toggleAttribute("data-playing", encounter.state === "Playing");
   canvas.toggleAttribute("data-hit", encounter.state === "Playing" && encounter.pistolFeedback.hitTicks > 0);
   updateMelee(encounter.meleeArc);

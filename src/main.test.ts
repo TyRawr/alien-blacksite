@@ -4,7 +4,7 @@ import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { expect, test, vi } from "vitest";
 
-test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts with one scene and loop %s", async search => {
+test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts with one scene and loop %s", async search => {
   vi.resetModules();
   const engine = new NullEngine();
   const loop = vi.spyOn(engine, "runRenderLoop").mockImplementation(() => {});
@@ -107,7 +107,24 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
     expect(game.state).toBe("Paused");
     window.dispatchEvent(new Event("focus"));
     expect(game.state).toBe("Paused");
+    if (search === "?fixed=1&cheat=1") {
+      const bag = factory.mock.calls[0][7]!.bag;
+      expect(bag.pack.slots.reduce((cells, s) => cells + s.width * s.height, 0)).toBe(48);
+      const rifles = bag.pack.slots.filter(s => s.item.definition === "rifle");
+      expect(rifles).toHaveLength(2);
+      expect(bag.transfer(rifles[0], 0)).toBe("");
+      deploy.dispatchEvent(new Event("click"));
+      expect(game.loadout.bag.equipped.get(0)).toEqual(rifles[0].item);
+      expect(game.loadout.bag.pack.slots.filter(s => s.item.definition === "rifle")).toHaveLength(1);
+      expect(game.loadout.bag.pack.slots.map(s => s.item.definition)).toEqual(expect.arrayContaining([
+        "helmet", "vest", "boots", "optic", "phaseChip", "energyCore", "relay", "fieldKit", "scrap", "blade", "pistol",
+      ]));
+      restart.dispatchEvent(new Event("click"));
+      expect(game.loadout.bag.pack.slots).toHaveLength(15);
+      return;
+    }
     if (search === "?fixed=1") {
+      expect(factory.mock.calls[0][7]!.bag.pack.slots).toHaveLength(0);
       // The fixed-map combat regression exercises rifle timing and finite reserves.
       const bag = factory.mock.calls[0][7]!.bag;
       bag.equipped.set(0, bag.make("rifle"));
@@ -347,6 +364,8 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
     expect(arc.isEnabled()).toBe(false);
     frame();
     expect(arc.isEnabled()).toBe(true);
+    expect(scene.getTransformNodeByName("robot-blade")!.isEnabled()).toBe(true);
+    expect(scene.getTransformNodeByName("robot-rifle")!.isEnabled()).toBe(false);
     expect(game.meleeArc).toBeDefined();
     expect(game.stats.shotsFired).toBe(0);
     for (let i = 0; i < 9; i++) frame();
@@ -544,7 +563,11 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
     const dz = targetPoint.z - shot.position.z;
     expect(dx * shot.velocity.z - dz * shot.velocity.x).toBeCloseTo(0, 3);
     expect(dx * shot.velocity.x + dz * shot.velocity.z).toBeGreaterThan(0);
-    expect(shot.height).toBeCloseTo(1.65, 3);
+    const muzzle = scene.getTransformNodeByName("robot-muzzle")!.absolutePosition;
+    expect(shot.height).toBeCloseTo(muzzle.y, 4);
+    expect(shot.position.x).toBeCloseTo(muzzle.x, 4);
+    expect(shot.position.z).toBeCloseTo(muzzle.z, 4);
+    expect(dz * shot.velocity.y! - (targetPoint.y - shot.height) * shot.velocity.z).toBeCloseTo(0, 3);
     expect(shot.velocity.y).toBeLessThan(0);
     restart.dispatchEvent(new Event("click"));
     expect(game.player.lastGroundedY).toBe(0);

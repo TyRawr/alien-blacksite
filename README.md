@@ -16,6 +16,9 @@ in development and production. Select your gear and press **Deploy**.
 Clear the required fights, stand on the blue lift ring and press E.
 On floor two, clear the route and Final, then press E on the green ring.
 
+- `?cheat=1` fills the backpack before preparation with weapons, armor, attachments
+  and supplies. Equip gear to free space. Combine with other options using
+  `&cheat=1`, for example `?fixed=1&cheat=1`. Reload without it for a normal kit.
 - `?seed=3` has a short first floor with one required fight.
 - `?seed=11&floors=1` replays the six-room single-floor expedition.
 - `?seed=42` and `?seed=12345` load different expeditions.
@@ -61,13 +64,19 @@ comment describing the defect.
 
 ## Player model
 
-The renderer loads `src/assets/player.glb` on demand. This runtime copy keeps
+The [robot](docs/previews/robot.webp) is the default player. Its animated
+mounts show the current weapon, installed optic and phase chip, helmet,
+vest, boots, core and relays. Switch weapons with 1–4 or use F for quick
+melee. Tab opens the backpack. See the [equipped robot](docs/previews/robot-rifle.png).
+
+Use `?robot=0` for the original Meshy comparison model with pistol support.
+This option loads `src/assets/player.glb` on demand. This runtime copy keeps
 the supplied Meshy rig and clips with embedded textures limited to 1024 px.
 To regenerate it from the original local `player.glb`, use
 `npx @gltf-transform/cli@4.5.1 resize player.glb src/assets/player.glb --width 1024 --height 1024`.
 The original file is unnecessary for normal builds.
 
-The renderer blends the in-place Idle and Running clips. The stride in
+The Meshy renderer blends the in-place Idle and Running clips. The stride in
 `src/renderer/player-model.ts` controls world units per running cycle without
 changing movement speed. The character and yellow indicator face the pointer even
 while moving. The renderer blends the forward run with sideways steps

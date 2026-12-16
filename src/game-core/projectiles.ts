@@ -137,7 +137,7 @@ export function createProjectiles(
     const range = shotTarget ? Math.hypot(shotTarget.x - position.x, shotTarget.z - position.z) : Infinity;
     // Pull the origin back for close clicks so shots never reverse past the cursor.
     const offset = Math.min(weapon.spawnOffset, range * 0.9);
-    const tip = weapon.pistol ? player.pistolTip : undefined;
+    const tip = player.shotOrigin;
     const start = tip ? { x: tip.x, z: tip.z } : {
       x: position.x + aim.x * offset,
       z: position.z + aim.z * offset,

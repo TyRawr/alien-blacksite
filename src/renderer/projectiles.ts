@@ -33,7 +33,7 @@ export function createProjectileView(scene: Scene, hostile = false) {
       }
     }
     for (const shot of active) {
-      const scale = shot.pistol ? 1 / 3 : 1;
+      const scale = hostile ? 1 : shot.pistol ? 1 / 3 : 0.5;
       const length = .65 * scale;
       let mesh = meshes.get(shot);
       if (!mesh) {

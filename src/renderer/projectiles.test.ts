@@ -49,6 +49,10 @@ test("the streak ends at the simulated tip and is disposed on impact", () => {
     sync(shots.active, 1);
     const [mesh] = scene.meshes;
     expect(mesh.position.y).toBeCloseTo(0.75);
+    const halfSize = mesh.getBoundingInfo().boundingBox.extendSize;
+    expect(halfSize.x * 2).toBeCloseTo(0.09, 5);
+    expect(halfSize.y * 2).toBeCloseTo(0.09, 5);
+    expect(halfSize.z * 2).toBeCloseTo(0.325, 5);
     mesh.computeWorldMatrix(true);
     expect(mesh.getBoundingInfo().boundingBox.maximumWorld.z).toBeCloseTo(0.8);
     shots.step(player, false, 1 / 60);

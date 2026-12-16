@@ -144,6 +144,15 @@ provisional. See [equipment stats](#equipment-stats-inv-008) for stacking
 and the [attachment decisions](../ROADMAP.md#weapon-attachment-decisions)
 for planned slots, including the visual-only laser.
 
+### Robot equipment display
+
+The robot wears equipped helmets, vests and boots. Its back carries an
+energy core and one relay per occupied accessory slot. The active pistol
+or rifle displays its installed optic. The rifle also displays its phase
+chip. Selecting the blade or performing quick melee shows the blade.
+Quick melee returns to the selected item after the strike. Removing an
+item clears its mount. Packed and inactive weapons stay hidden.
+
 ### Ground loot and supply crates
 
 Each floor has one nonblocking supply crate near arrival. E opens it once
