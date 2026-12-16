@@ -257,7 +257,7 @@
 #preparation li small { min-width: 7em; font-size: 10px; }
 #preparation strong { color: white; text-transform: capitalize; }
 #preparation svg { width: 48px; color: var(--ice); }
-#preparation li svg { width: 34px; }
+#preparation li svg { width: 34px; color: var(--tone, var(--ice)); }
 #preparation nav { gap: 4px; }
 #preparation li nav { margin-left: auto; }
 #preparation nav button { font: bold 11px ui-monospace, monospace; padding: 4px 6px; }

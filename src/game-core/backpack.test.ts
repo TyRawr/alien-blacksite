@@ -1,9 +1,10 @@
+import { rifleKit } from "./test-kit";
 import { expect, test } from "vitest";
-import { createBackpack, starterBackpack } from "./backpack";
+import { createBackpack } from "./backpack";
 import { createEquipmentFactory } from "./items";
 
 test("valid previews, rotation, sorting and transfers conserve every item and roll", () => {
-  const bag = starterBackpack();
+  const bag = rifleKit();
   const { pack, equipped, transfer } = bag;
   const contents = () => [...pack.slots.map(s => s.item), ...equipped.values()]
     .map(item => JSON.stringify(item)).sort();
@@ -20,7 +21,7 @@ test("valid previews, rotation, sorting and transfers conserve every item and ro
   expect(pack.move(2, 2, 6, 3, true)).toBe(true);
   expect(transfer({ x: 0, y: 0 }, 4)).toBeTruthy();
   expect(transfer({ x: 0, y: 0 })).toBe("");
-  expect(equipped.get(1)?.rarity).toBe("epic");
+  expect(equipped.get(1)?.rarity).toBe("common");
   expect(transfer(1)).toBe("");
   expect(transfer({ x: 0, y: 0 }, 0)).toBe("");
   expect(pack.sort()).toBe(true);
@@ -69,7 +70,7 @@ test("incompatible attachments, occupied slots and stale selections preserve bot
   const { make, equipped, pack } = bag;
   equipped.set(2, make("pistol"));
   equipped.set(3, make("blade"));
-  const optic = make("optic", () => .9);
+  const optic = make("optic", () => .985);
   const spare = make("optic");
   const chip = make("phaseChip");
   const helmet = make("helmet");
@@ -94,7 +95,7 @@ test("incompatible attachments, occupied slots and stale selections preserve bot
 test("full pack blocks removal and host transfer until space opens", () => {
   const bag = createBackpack();
   const host = bag.make("rifle");
-  const optic = bag.make("optic", () => .99);
+  const optic = bag.make("optic", () => .9999);
   bag.equipped.set(0, host);
   bag.pack.add(optic);
   expect(bag.install(0, "optic", optic.instanceId)).toBe("");
@@ -115,8 +116,8 @@ test("attachments follow the host instance through a swap, sort and re-equip", (
   const bag = createBackpack();
   const first = bag.make("rifle");
   const second = bag.make("rifle");
-  const optic = bag.make("optic", () => .85);
-  const chip = bag.make("phaseChip", () => .95);
+  const optic = bag.make("optic", () => .985);
+  const chip = bag.make("phaseChip", () => .997);
   bag.equipped.set(0, first);
   bag.pack.add(second);
   bag.pack.add(optic);
@@ -134,8 +135,8 @@ test("attachments follow the host instance through a swap, sort and re-equip", (
 test("a packed host retains its rotated footprint and ID during install and removal", () => {
   const bag = createBackpack();
   const host = bag.make("rifle");
-  const optic = bag.make("optic", () => .99);
-  const chip = bag.make("phaseChip", () => .85);
+  const optic = bag.make("optic", () => .9999);
+  const chip = bag.make("phaseChip", () => .985);
   bag.pack.add(optic);
   bag.pack.add(host);
   bag.pack.add(chip);
@@ -156,7 +157,7 @@ test("incompatible, occupied and stale packed drops preserve every cell and roll
   const bag = createBackpack();
   const pistol = bag.make("pistol");
   const optic = bag.make("optic");
-  const spare = bag.make("optic", () => .99);
+  const spare = bag.make("optic", () => .9999);
   const chip = bag.make("phaseChip");
   for (const item of [pistol, optic, spare, chip]) bag.pack.add(item);
   const loc = { x: 0, y: 0 };
@@ -174,8 +175,10 @@ test("incompatible, occupied and stale packed drops preserve every cell and roll
 });
 
 test("explicit Primary II drop preserves the epic rifle and leaves Primary I alone", () => {
-  const bag = starterBackpack();
+  const bag = rifleKit();
   const first = bag.equipped.get(0);
+  bag.pack.remove(0, 0);
+  bag.pack.add(bag.make("rifle", () => .997));
   const epic = bag.pack.slots.find(s => s.item.definition === "rifle")!;
   expect(epic.item).toMatchObject({ rarity: "epic" });
   const before = bag.pack.slots;
@@ -189,8 +192,8 @@ test("explicit Primary II drop preserves the epic rifle and leaves Primary I alo
 
 test("dragging from equipment places the intact item only at the previewed footprint", () => {
   const bag = createBackpack();
-  const host = bag.make("rifle", () => .98);
-  const optic = bag.make("optic", () => .87);
+  const host = bag.make("rifle", () => .997);
+  const optic = bag.make("optic", () => .985);
   bag.equipped.set(1, host);
   bag.pack.add(optic);
   expect(bag.install(1, "optic", optic.instanceId)).toBe("");

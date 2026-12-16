@@ -36,7 +36,7 @@ reload without transferring rounds. Quick melee leaves the selection and
 reload intact. Switch requests during a strike or switch are ignored.
 Empty slots are skipped. Removing the active item selects the first occupied
 weapon slot if available. Each instance retains its magazine.
-Share reserves by ammo category. Sidearm reserves are unlimited but reloads
+Share reserves by ammo category. Sidearms share 36 reserve rounds per deployment. Reloads
 are required. Reserve Z/X for consumables, M for map and C for character.
 
 Tab opens equipment, backpack and details side by side. Pause the entire
@@ -92,11 +92,11 @@ mutation. Any occupied cell selects the item. Blocked moves return false.
 Sort tries larger items first and preserves the original layout if repacking fails.
 
 Tab opens the paused backpack. Esc dismisses a drag or context menu first,
-then closes the panel. Esc during gameplay opens a pause dialog. The starter
-set supports inspection, comparison and equipment transfers across floors.
-Restart restores the prepared session kit. The encounter owns the backpack and equipped gear.
-The starter rifle and blade occupy slots 1 and 4. Equip the spare rifle
-and pistol from the backpack to fill slots 2 and 3. The HUD brackets the
+then closes the panel. Esc during gameplay opens a pause dialog. A fresh session starts
+with only a common pistol in slot 3 and a common knife (blade) in slot 4.
+The pistol is selected. Both primary slots and the worn backpack are empty.
+Restart restores the prepared session kit.
+The HUD brackets the
 selected slot. Floor transitions retain selection, gear, magazines and
 reserves.
 
@@ -129,8 +129,8 @@ the right-hand list onto its matching slot or the large image on the left.
 Drag an installed card back to the right-hand panel to remove it. Esc
 cancels a drag. The Install and Remove buttons remain available.
 
-The initial rifle supports optic and chip slots. The sidearm
-supports an optic. The 1×1 phase chip is currently starter-only. Occupied
+The rifle supports optic and chip slots. The sidearm
+supports an optic. The 1×1 phase chip is available at the market. Occupied
 slots require removal before replacement. A full pack blocks removal.
 
 Installed attachments travel inside their host through swaps, sorting
@@ -138,12 +138,18 @@ and floor changes. They keep their IDs and rolls and occupy no separate
 backpack cells. Remove them before discarding the host. Esc returns to
 inventory and Tab resumes play.
 
+The optic adds 2 percentage points of critical chance to the equipped
+weapon. The rifle phase chip adds 5% reload speed. These base bonuses are
+provisional. See [equipment stats](#equipment-stats-inv-008) for stacking
+and the [attachment decisions](../ROADMAP.md#weapon-attachment-decisions)
+for planned slots, including the visual-only laser.
+
 ### Ground loot and supply crates
 
 Each floor has one nonblocking supply crate near arrival. E opens it once
 and reveals a rolled item. Optional rooms add guaranteed equipment at the
 existing reward point while preserving the proximity pickup. Ordinary
-enemy defeats have a separate provisional 20% chance to drop equipment,
+enemy defeats have a separate provisional 10% chance to drop equipment,
 an attachment or a field kit on reachable ground. Gear uses a dedicated
 seeded stream and shares the backpack instance ID sequence across floors.
 
@@ -172,8 +178,11 @@ See [Combat](COMBAT.md#enemy-drops) for values and limits.
 ### Equipment rolls
 
 The factory creates common gear by default. Pass a random source returning
-values in [0, 1) as the second argument to roll gear. Provisional chances
-from common through legendary are 60%, 25%, 10%, 4% and 1%. Select 0, 1,
+values in [0, 1) as the second argument to roll gear. Crawler equipment,
+supply crates and optional room gear use the same distribution. Common
+is 92.46%, uncommon 5%, rare 2%, epic 0.5% and legendary 0.04%.
+These chances apply after an equipment drop is selected. Field kits
+have no rarity. The starting pistol is always common. Select 0, 1,
 2, 3 or 3 distinct category-compatible bonuses respectively, each worth
 1–5 points. Legendary gear also stores a category-specific effect.
 Transfers preserve the roll. The panel shows combined bonuses.
@@ -189,7 +198,7 @@ remain unchanged.
 
 Provisional base bonuses are 1 armor for helmets, 2 armor for vests, 5 health
 capacity for boots, 10 Energy capacity for cores, 1 Energy/s for relays,
-2 percentage points of critical chance for optics and 5% reload speed for chips.
+and the [attachment bonuses](#customization) listed above.
 Add rolls and installed mods to these values. Armor subtracts flat damage
 with a minimum of one for hits of at least one. Damage, capacity and regen
 use flat points. Critical hits deal double damage. Reach and speed use
@@ -208,15 +217,15 @@ are defined in `src/game-core/resources.ts`.
 | Event | Pending reward |
 | --- | --- |
 | Open a supply crate | 3 scrap |
-| Enter an optional loot room for the first time | 5 scrap |
+| Enter an optional loot room for the first time | 6 scrap |
 | Clear a required encounter | 25 credits |
 | Clear a multi-wave encounter | 1 upgrade core |
 | Successfully collect or directly equip rare, epic or legendary ground loot | 1 upgrade core |
 | Extract successfully | 50 credits and 1 upgrade core |
 
 Required multi-wave clears earn both rewards. Each source pays once per
-floor and room or item ID. Player drops never qualify. The original scrap
-stack remains a backpack material, separate from resource balances.
+floor and room or item ID. Player drops never qualify. Stackable scrap
+is a backpack material, separate from resource balances.
 Balances and event history carry to the next floor. Restart clears the run.
 Secured funds start at zero. Extraction adds the run payout to these balances.
 
@@ -237,7 +246,7 @@ Legendary salvage also returns one upgrade core.
 
 Each upgrade adds one point to the displayed attribute, preserving the item's
 identity, rarity and other rolls. The first two levels cost 2 and 4 scrap.
-The third and final level costs 6 scrap and one upgrade core. An upgrade
+The third and final level costs 12 scrap and 4 upgrade cores. An upgrade
 requires no additional pack space.
 
 ### Session stash and preparation (INV-011)

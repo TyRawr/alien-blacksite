@@ -22,6 +22,16 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   material.emissiveColor = new Color3(0, 0.26, 0.2);
   mesh.material = material;
 
+  // The capsule remains the aim pivot and a fallback while the asset loads.
+  let model: Awaited<ReturnType<typeof import("./player-model").loadPlayerModel>>;
+  if (scene.getEngine().getRenderingCanvas()) {
+    import("./player-model").then(module => module.loadPlayerModel(mesh)).then(view => {
+      model = view;
+    }).catch(error => {
+      if (!scene.isDisposed) console.warn("Player model unavailable, keeping capsule", error);
+    });
+  }
+
   // Local +Z is the arrow's forward axis. Pitch only the light toward the floor.
   const beam = new SpotLight("flashlight", new Vector3(0, 0.45, 0),
     new Vector3(0, -0.3, 1).normalize(), flashlight.angle, flashlight.exponent, scene);
@@ -36,24 +46,27 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
     mesh.position.set(position.x, playerHeight / 2 + (position.y ?? 0), position.z);
     camera.target.set(position.x, 0, position.z);
     face(aim);
+    model?.reset();
   }
   reset(player);
 
   const arrow = CreateCylinder("aim", {
-    diameterTop: 0, diameterBottom: 0.55, height: 1.1, tessellation: 12,
+    diameterTop: 0, diameterBottom: 0.1375, height: 0.275, tessellation: 12,
   }, scene);
   arrow.parent = mesh;
   arrow.rotation.x = Math.PI / 2;
-  arrow.position.set(0, -0.6, 1.55);
+  arrow.position.set(0, -0.6, 0.775);
   const yellow = new StandardMaterial("aim", scene);
   yellow.emissiveColor = new Color3(1, 0.85, 0.1);
   yellow.disableLighting = true;
   arrow.material = yellow;
 
   function update(previous: ActorPosition, current: ActorPosition, alpha: number, seconds: number) {
+    const { x, z } = mesh.position;
     mesh.position.x = previous.x + (current.x - previous.x) * alpha;
     mesh.position.y = playerHeight / 2 + (previous.y ?? 0) * (1 - alpha) + (current.y ?? 0) * alpha;
     mesh.position.z = previous.z + (current.z - previous.z) * alpha;
+    model?.update(mesh.position.x - x, mesh.position.z - z, seconds);
     const follow = 1 - Math.exp(-10 * seconds);
     camera.target.x += (mesh.position.x - camera.target.x) * follow;
     camera.target.z += (mesh.position.z - camera.target.z) * follow;
@@ -63,7 +76,15 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
     mesh.rotation.y = Math.atan2(aim.x, aim.z);
   }
 
-  return { reset, update, face, beam, position: mesh.position };
+  return { reset, update, face, beam, position: mesh.position,
+    aimPistol(target?: Required<ActorPosition>) { model?.aimPistol?.(target); },
+    pistolTip(aim: Point) {
+      // Apply this tick’s turn to the displayed pose before sampling.
+      face(aim);
+      return model?.pistolTip?.();
+    },
+    setPistol(enabled: boolean) { model?.setPistol(enabled); },
+  };
 }
 
 export function createMeleeView(scene: Scene) {

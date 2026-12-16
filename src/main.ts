@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { pistolAudio } from "./pistol-audio";
 import { bindPreparation } from "./preparation-panel";
 import { createMarket } from "./game-core/market";
 import { bindMarket } from "./market-panel";
@@ -23,6 +24,7 @@ const seedLabel = document.querySelector<HTMLOutputElement>("#seed")!;
 if (initial.notice) seedLabel.value = initial.notice;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#viewport")!;
+const snap = pistolAudio(canvas);
 const results = document.querySelector<HTMLDialogElement>("#results")!;
 const restart = document.querySelector<HTMLButtonElement>("#restart")!;
 const market = createMarket();
@@ -201,23 +203,39 @@ engine.runRenderLoop(() => {
     const rect = canvas.getBoundingClientRect();
     const cursor = pointer.read();
     const player = encounter.player;
-    const updateAim = () => {
-      aimAt(player, projectPointer(camera, rect, cursor, player.lastGroundedY), view.position);
+    const updateAim = (firingTick = false) => {
+      const ranged = encounter.loadout.ranged && !encounter.windingUp;
+      if (!ranged) {
+        aimAt(player, projectPointer(camera, rect, cursor, player.lastGroundedY), view.position);
+        return;
+      }
+      // Trace the cursor through the playable elevations, ignoring the player and effects.
+      const top = projectPointer(camera, rect, cursor, 8);
+      const floor = projectPointer(camera, rect, cursor);
+      const target = top && floor && encounter.targetUnderPointer(top, floor);
+      aimAt(player, target, firingTick ? player.position : view.position);
+      if (encounter.weapon.pistol) view.aimPistol(target);
+      if (firingTick) {
+        player.shotTarget = target;
+        player.pistolTip = encounter.weapon.pistol ? view.pistolTip(player.aim) : undefined;
+      }
     };
+    const shotsBefore = encounter.pistolFeedback.shots;
     const alpha = encounter.advance(seconds, movement.input, () => {
-      // Each firing tick sees its own support height, including a landing mid-frame.
+      // Each firing tick sees its own launch height, including a landing mid-frame.
       const fire = pointer.consumeFire();
-      if (fire || encounter.windingUp) updateAim();
+      if (fire || encounter.windingUp) updateAim(true);
       return fire;
     }, movement.consumeReload, movement.consumeJump, movement.consumeMelee, () => {
       const key = movement.consumeSelection();
       const wheel = pointer.consumeCycle();
       return key ?? wheel;
     });
+    if (encounter.pistolFeedback.shots !== shotsBefore) snap();
     view.update(encounter.previous, player.position, alpha, seconds);
     updateAim();
     view.face(player.aim);
-    updateShots(encounter.shots, alpha);
+    updateShots(encounter.shots, alpha, encounter.impact);
     updateEnemyShots(encounter.enemyShots, alpha);
     updateBarriers(encounter.barriers);
     updateExtraction((encounter.transition ?? encounter.extraction)?.unlocked);
@@ -227,6 +245,9 @@ engine.runRenderLoop(() => {
     updateEnemies(encounter.enemies, seconds, alpha);
     updateHud(encounter, target, movement.highlighting);
   }
+  view.setPistol(encounter.loadout.selected === 2 && !encounter.meleeArc && !encounter.windingUp);
+  canvas.toggleAttribute("data-playing", encounter.state === "Playing");
+  canvas.toggleAttribute("data-hit", encounter.state === "Playing" && encounter.pistolFeedback.hitTicks > 0);
   updateMelee(encounter.meleeArc);
   scene.render();
 });

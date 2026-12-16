@@ -1,7 +1,7 @@
+import { rifleEncounter } from "./test-kit";
 import { testCover } from "../physics/test-movement";
 import { expect, test, vi } from "vitest";
 import { createMovement } from "../physics/movement";
-import { createEncounter } from "./encounter";
 import { createEnemies, rangedCrawler } from "./enemies";
 import { createEnemyShots } from "./enemy-shots";
 import { createFacility } from "./facility";
@@ -14,7 +14,7 @@ const no = () => false;
 function combat() {
   const [entry, room, final] = createFacility();
   const death = vi.fn();
-  const game = createEncounter(entry, death, [room, final]);
+  const game = rifleEncounter(entry, death, [room, final]);
   game.player.position = { x: 9, z: 0 };
   game.advance(tickSeconds, idle, no);
   const [shooter] = game.enemies;

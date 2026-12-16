@@ -8,7 +8,7 @@ export interface Balance {
 
 export const rewards = {
   crate: { scrap: 3 },
-  exploration: { scrap: 5 },
+  exploration: { scrap: 6 },
   objective: { credits: 25 },
   difficult: { cores: 1 },
   rareLoot: { cores: 1 },

@@ -89,7 +89,7 @@ export function createHud(root: Document, finalRotation = 0) {
       return;
     }
     show(magazine, String(ammo.magazine));
-    show(reserve, ammo.reserve === Infinity ? "∞" : String(ammo.reserve));
+    show(reserve, String(ammo.reserve));
     const remaining = ammo.reloadRemaining;
     const reloading = remaining > 0;
     if (reloadBar.hidden === reloading) reloadBar.hidden = !reloading;

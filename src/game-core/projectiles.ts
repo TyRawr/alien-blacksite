@@ -1,10 +1,11 @@
 import type { Player } from "./player";
 import type { createEnemies } from "./enemies";
 import { projectileHit, type Cover } from "../physics/hits";
-import type { Point } from "./room";
+import type { ActorPosition, Point } from "./room";
 
 export interface Weapon {
   name: string;
+  pistol?: boolean;
   damage: number;
   roundsPerMinute: number;
   speed: number;
@@ -32,14 +33,17 @@ export const assaultRifle: Readonly<Weapon> = {
 };
 
 export const sidearm: Readonly<Weapon> = {
-  ...assaultRifle, name: "Sidearm", magazineCapacity: 12, reloadSeconds: 1.2,
-  initialReserve: Infinity, maxReserve: Infinity, roundsPerMinute: 300, damage: 20,
+  ...assaultRifle, name: "Sidearm", pistol: true, magazineCapacity: 12, reloadSeconds: 1.2,
+  initialReserve: 36, maxReserve: 36, roundsPerMinute: 225, spawnOffset: 1.06, damage: 20,
 };
 
 export interface Projectile {
+  pistol?: boolean;
   position: Point;
   previous: Point;
-  velocity: Point;
+  velocity: ActorPosition;
+  previousHeight?: number;
+  origin?: Required<ActorPosition>;
   height: number;
   remaining: number;
   damage: number;
@@ -55,19 +59,19 @@ export function createProjectiles(
   let criticalChance = 0;
   const active = new Set<Projectile>();
   let cooldown = 0;
+  const pistolFeedback = { shots: 0, hitTicks: 0 };
   const stats = { shotsFired: 0, hits: 0 };
-  const primary = weapon;
-  const primaryAmmo = {
-    magazine: weapon.magazineCapacity,
-    reserve: weapon.initialReserve,
-    reloadRemaining: 0,
-  };
-
-  let ammo = primaryAmmo;
+  const primary = weapon.pistol ? assaultRifle : weapon;
+  function initialAmmo(config: Readonly<Weapon>) {
+    return { magazine: config.magazineCapacity, reserve: config.initialReserve, reloadRemaining: 0 };
+  }
+  const primaryAmmo = initialAmmo(primary);
+  const pistolAmmo = initialAmmo(weapon.pistol ? weapon : sidearm);
+  let ammo = weapon.pistol ? pistolAmmo : primaryAmmo;
   function equip(next: Readonly<Weapon>, magazine: number) {
     cancelReload();
     weapon = next;
-    ammo = next === primary ? primaryAmmo : { magazine, reserve: next.initialReserve, reloadRemaining: 0 };
+    ammo = next.pistol ? pistolAmmo : primaryAmmo;
     ammo.magazine = magazine;
   }
 
@@ -75,16 +79,23 @@ export function createProjectiles(
     ammo.reloadRemaining = 0;
   }
 
-  function impactPoint(start: Point, end: Point, height: number, damage: number) {
-    const hit = projectileHit(start, end, height, cover, enemies?.active ?? []);
+  let impact: { point: Required<ActorPosition>; ticks: number } | undefined;
+
+  function impactPoint(start: Point, end: Point, height: number, damage: number, pistol?: boolean, endY = height) {
+    const hit = projectileHit(start, end, height, cover, enemies?.active ?? [], endY);
+    if (hit && !hit.victim) impact = { point: hit.point, ticks: 5 };
     if (hit?.victim && enemies) {
       stats.hits++;
+      const before = hit.victim.health;
       enemies.damage(hit.victim, damage, "player");
+      if (pistol && hit.victim.health < before) pistolFeedback.hitTicks = 6;
     }
     return hit?.point;
   }
 
   function step(player: Player, firing: boolean, seconds: number, reload = false) {
+    if (impact && --impact.ticks <= 0) impact = undefined;
+    if (pistolFeedback.hitTicks) pistolFeedback.hitTicks--;
     for (const shot of active) {
       shot.remaining -= seconds;
       if (shot.remaining <= 1e-10) {
@@ -94,9 +105,12 @@ export function createProjectiles(
       Object.assign(shot.previous, shot.position);
       shot.position.x += shot.velocity.x * seconds;
       shot.position.z += shot.velocity.z * seconds;
-      const impact = impactPoint(shot.previous, shot.position, shot.height, shot.damage);
+      shot.previousHeight = shot.height;
+      shot.height += (shot.velocity.y ?? 0) * seconds;
+      const impact = impactPoint(shot.previous, shot.position, shot.previousHeight, shot.damage, shot.pistol, shot.height);
       if (impact) {
-        shot.position = impact;
+        shot.position = { x: impact.x, z: impact.z };
+        shot.height = impact.y;
         active.delete(shot);
       }
     }
@@ -119,34 +133,54 @@ export function createProjectiles(
       return;
     }
     if (!firing || ammo.magazine === 0 || cooldown > 1e-10 || active.size >= cap) return;
-    const { aim, position } = player;
-    const start = {
-      x: position.x + aim.x * weapon.spawnOffset,
-      z: position.z + aim.z * weapon.spawnOffset,
+    const { aim, position, shotTarget } = player;
+    const range = shotTarget ? Math.hypot(shotTarget.x - position.x, shotTarget.z - position.z) : Infinity;
+    // Pull the origin back for close clicks so shots never reverse past the cursor.
+    const offset = Math.min(weapon.spawnOffset, range * 0.9);
+    const tip = weapon.pistol ? player.pistolTip : undefined;
+    const start = tip ? { x: tip.x, z: tip.z } : {
+      x: position.x + aim.x * offset,
+      z: position.z + aim.z * offset,
     };
     // A shot that hits during the spawn segment still counts.
     ammo.magazine--;
     stats.shotsFired++;
+    if (weapon.pistol) pistolFeedback.shots++;
     cooldown = 60 / weapon.roundsPerMinute;
-    const height = (position.y ?? 0) + weapon.muzzleHeight;
+    const baseHeight = (position.y ?? 0) + weapon.muzzleHeight;
+    const height = tip?.y ?? baseHeight;
     const damage = criticalChance && random() * 100 < criticalChance ? weapon.damage * 2 : weapon.damage;
-    if (impactPoint(position, start, height, damage)) return;
+    if (impactPoint(position, start, baseHeight, damage, weapon.pistol, height)) return;
+    const velocity: ActorPosition = { x: aim.x * weapon.speed, z: aim.z * weapon.speed };
+    if (shotTarget) {
+      const dx = shotTarget.x - start.x, dy = shotTarget.y - height, dz = shotTarget.z - start.z;
+      const distance = Math.hypot(dx, dy, dz);
+      if (distance > 1e-6) {
+        const scale = weapon.speed / distance;
+        velocity.x = dx * scale;
+        velocity.y = dy * scale;
+        velocity.z = dz * scale;
+      }
+    }
     active.add({
+      pistol: weapon.pistol,
+      origin: tip,
       position: start,
       height,
       previous: { ...start },
-      velocity: { x: aim.x * weapon.speed, z: aim.z * weapon.speed },
+      velocity,
       remaining: weapon.lifetime,
       damage,
     });
   }
 
-  return { active, stats, step, equip, cancelReload, primaryAmmo, primary,
+  return { active, stats, pistolFeedback, step, equip, cancelReload, primaryAmmo, pistolAmmo, primary,
     applyStats(stats: { damage: number; reloadSeconds: number; criticalChance: number }) {
       if (ammo.reloadRemaining && weapon.reloadSeconds !== stats.reloadSeconds)
         ammo.reloadRemaining *= stats.reloadSeconds / weapon.reloadSeconds;
       criticalChance = stats.criticalChance;
       weapon = { ...weapon, damage: stats.damage, reloadSeconds: stats.reloadSeconds };
     },
+    get impact() { return impact; },
     get ammo() { return ammo; }, get weapon() { return weapon; } };
 }

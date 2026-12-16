@@ -1,3 +1,4 @@
+import { rifleEncounter } from "./test-kit";
 import { createFacility } from "./facility";
 import { testMovement } from "../physics/test-movement";
 import { expect, test } from "vitest";
@@ -13,7 +14,7 @@ const yes = () => true;
 const arena = { ...testRoom, obstacles: [], playerSpawn: { x: 0, z: 0 }, enemySpawns: [] };
 
 test.each([30, 60, 120])("shared tick movement, pursuit and firing at %i fps", fps => {
-  const game = createEncounter({ ...arena, enemySpawns: [{ x: -6, z: 0 }] }, no);
+  const game = rifleEncounter({ ...arena, enemySpawns: [{ x: -6, z: 0 }] }, no);
   aimAt(game.player, { x: 8, z: 0 });
   for (let i = 0; i < fps; i++) game.advance(1 / fps, east, yes);
   expect(game.player.position.x).toBeCloseTo(5);
@@ -35,7 +36,7 @@ test("fractional ticks interpolate and reset discards remainder", () => {
 });
 
 test("sprint leaves shots, cooldowns, projectile speed and reload unchanged", () => {
-  const game = createEncounter(arena, no);
+  const game = rifleEncounter(arena, no);
   aimAt(game.player, { x: 8, z: 0 });
   game.advance(dt, idle, yes);
   const [shot] = game.shots;

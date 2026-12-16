@@ -1,3 +1,4 @@
+import { rifleEncounter } from "./test-kit";
 import { damagePlayer } from "./player";
 import { expect, test } from "vitest";
 import { createEncounter } from "./encounter";
@@ -8,7 +9,7 @@ import { tickSeconds as dt } from "./time";
 const idle = { right: 0, up: 0 };
 const no = () => false;
 function setup() {
-  const game = createEncounter({ ...testRoom, enemySpawns: [], obstacles: [] }, () => {});
+  const game = rifleEncounter({ ...testRoom, enemySpawns: [], obstacles: [] }, () => {});
   const bag = game.loadout.bag;
   function equip(name: string, slot: number) {
     const item = bag.pack.slots.find(s => s.item.definition === name)!;
@@ -62,11 +63,12 @@ test("sidearm reloads take time and never use the shared primary reserve", ({ on
   expect(game.ammo.magazine).toBe(0);
   expect(game.ammo.reloadRemaining).toBeGreaterThan(0);
   game.advance(1.3, idle, no);
-  expect(game.ammo).toEqual({ magazine: 12, reserve: Infinity, reloadRemaining: 0 });
+  expect(game.ammo).toEqual({ magazine: 12, reserve: 24, reloadRemaining: 0 });
   tick(undefined, true);
   select(0);
   expect(game.ammo.reserve).toBe(7);
   select(2);
+  expect(game.ammo.reserve).toBe(24);
   expect(game.ammo.magazine).toBe(11);
 });
 
@@ -117,7 +119,7 @@ test("replacing active gear preserves magazines by instance and allows an empty 
 test("floor carry preserves selection, both magazines and pickups collected with sidearm active", ({ onTestFinished }) => {
   const room = { ...testRoom, enemySpawns: [], obstacles: [], encounter: undefined, extraction: undefined,
     transition: { ...testRoom.playerSpawn, radius: 2 } };
-  const game = createEncounter(room, no);
+  const game = rifleEncounter(room, no);
   onTestFinished(game.dispose);
   const { bag } = game.loadout;
   const pistol = bag.pack.slots.find(s => s.item.definition === "pistol")!;
@@ -128,6 +130,7 @@ test("floor carry preserves selection, both magazines and pickups collected with
   game.advance(dt, idle, () => true);
   game.advance(dt, idle, no, no, no, no, () => 2);
   game.advance(switchTicks * dt, idle, no);
+  game.ammo.reserve = 9;
   game.pickups.add({ definition: { type: "ammo", amount: 30 }, position: { ...room.playerSpawn } });
   game.advance(dt, idle, () => true);
   game.advance(dt, idle, no, () => true);
@@ -139,7 +142,7 @@ test("floor carry preserves selection, both magazines and pickups collected with
   expect(next.loadout.selected).toBe(2);
   expect(next.loadout.bag.equipped.get(2)?.attachments?.optic).toEqual(optic);
   expect(next.loadout.bag.pack.slots.map(s => s.item)).not.toContainEqual(optic);
-  expect(next.ammo).toEqual({ magazine: 11, reserve: Infinity, reloadRemaining: 0 });
+  expect(next.ammo).toEqual({ magazine: 11, reserve: 9, reloadRemaining: 0 });
   next.advance(dt, idle, no, no, no, no, () => "previous");
   expect(next.loadout.selected).toBe(0);
   expect(next.ammo).toEqual({ magazine: 29, reserve: 150, reloadRemaining: 0 });
@@ -258,4 +261,23 @@ test("armor reduces incoming damage and accessory critical chance applies to sho
   game.loadout.reconcile();
   damagePlayer(game.player, 10);
   expect(game.player.health).toBe(85);
+});
+
+test("a fresh deployment and restart have only the pistol and knife", ({ onTestFinished }) => {
+  const game = createEncounter(testRoom, no);
+  onTestFinished(game.dispose);
+  function checkKit() {
+    const { bag, selected } = game.loadout;
+    expect(selected).toBe(2);
+    expect(game.ammo).toMatchObject({ magazine: 12, reserve: 36 });
+    expect([...bag.equipped.values()].map(item => item.definition)).toEqual(["pistol", "blade"]);
+    expect(bag.equipped.get(2)).toMatchObject({ rarity: "common", attributes: {} });
+    expect(bag.pack.slots).toHaveLength(0);
+  }
+  checkKit();
+  game.advance(dt, idle, () => true);
+  expect(game.ammo.magazine).toBe(11);
+  game.loadout.bag.pack.add(game.loadout.bag.make("rifle"));
+  game.reset();
+  checkKit();
 });

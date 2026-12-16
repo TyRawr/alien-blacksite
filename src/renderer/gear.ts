@@ -1,3 +1,4 @@
+import { createPistol } from "./pistol";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
@@ -41,8 +42,15 @@ export function createGearView(scene: Scene) {
     } else {
       box(.55, .18, .44, .12, shell);
       box(.58, .05, .47, .2, color);
-      const gem = box(.24, .24, .24, .55, color);
-      gem.rotation.set(.78, 0, .78);
+      if (item.definition === "pistol") {
+        const pistol = createPistol(node);
+        pistol.position.set(-.12, .53, 0);
+        pistol.scaling.scaleInPlace(1.8);
+        pistol.rotation.x = -.6;
+      } else {
+        const gem = box(.24, .24, .24, .55, color);
+        gem.rotation.set(.78, 0, .78);
+      }
     }
     const beam = box(.045, 1.25, .045, 1.35, color);
     return { node, beam, crate };

@@ -32,8 +32,8 @@ shots and melee reach. [Traversal](TRAVERSAL.md) changes actual player height.
 Movement is available independently of combat. The player starts at
 the room spawn and moves at 5 world units per second by default.
 `createPlayer` accepts a custom speed. Mouse aiming is independent of WASD.
-The initial direction is screen up. Aim uses the last grounded
-height. Targets closer than 0.01 world units, non-finite inputs
+The initial direction is screen up. Ranged aim projects the cursor at launch height.
+Melee uses the last grounded height. Targets closer than 0.01 world units, non-finite inputs
 and missing pointers preserve the last valid direction. Leaving the
 canvas or losing focus clears the pointer.
 
@@ -65,12 +65,22 @@ initial velocity until impact or expiry. Cooldowns, reloads, projectile
 movement and lifetime advance by the same interval each tick.
 Configured intervals round up to the next 60 Hz tick.
 
+The pistol fires at 225 rounds per minute (16 ticks apart). Its initial
+point is 1.06 units forward. The visible streak is one third of the rifle
+streak in each dimension. It starts at the animated pistol and blends onto
+the collision path over 1.5 units of travel. Collision height remains 0.9.
+
+The selected pistol appears in the animated right hand. A fired pistol
+shot triggers a short electronic snap. Confirmed pistol damage flashes
+a white cross at the cursor for six simulation ticks, even if the player
+has since switched weapons. The visible pose does not change gameplay aim.
+
 ### Ammunition and reloading
 
-The starter rifle has 30 rounds loaded and 120 in reserve. Both primary
+A newly equipped rifle has 30 rounds loaded and 120 in reserve. Both primary
 slots share reserves and ammo pickups replenish that pool even while the
-sidearm or blade is selected. The sidearm starts with 12 rounds and takes
-1.2 seconds to reload from unlimited reserves. See [loadout controls](INVENTORY.md#controls-and-feedback)
+sidearm or blade is selected. The sidearm starts with 12 rounds loaded and 36 in reserve.
+A reload takes 1.2 seconds. See [loadout controls](INVENTORY.md#controls-and-feedback)
 for switching and interruption rules. Each
 shot costs one round, including an immediate impact. Cooldown and cap
 rejections cost nothing. Press R for a partial reload or attempt to fire

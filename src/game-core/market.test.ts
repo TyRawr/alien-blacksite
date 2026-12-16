@@ -1,3 +1,4 @@
+import { rifleKit } from "./test-kit";
 import { expect, test } from "vitest";
 import { createBackpack } from "./backpack";
 import { createMarket, prices, quote } from "./market";
@@ -48,8 +49,8 @@ test("invalid, equipped and modified items cannot be destroyed", () => {
 test("salvage and upgrades use shown prices, enforce caps and preserve identity and rolls", () => {
   const bag = createBackpack();
   const shop = createMarket(bag);
-  const rifle = bag.make("rifle", () => .65);
-  const spare = bag.make("pistol", () => .99);
+  const rifle = bag.make("rifle", () => .95);
+  const spare = bag.make("pistol", () => .9999);
   bag.pack.add(rifle, { x: 0, y: 0, rotate: true });
   bag.pack.add(spare);
   const upgrade = () => shop.trade("upgrade", rifle.instanceId);
@@ -62,11 +63,11 @@ test("salvage and upgrades use shown prices, enforce caps and preserve identity 
   expect(upgrade()).toBe("");
   expect(upgrade()).toBe("");
   expect(shop.funds.scrap).toBe(4);
-  shop.funds.scrap = 6;
+  shop.funds.scrap = 12;
   shop.funds.cores = 0;
   expect(upgrade()).toBe("Insufficient upgrade cores");
-  expect(shop.funds.scrap).toBe(6);
-  shop.funds.cores = 1;
+  expect(shop.funds.scrap).toBe(12);
+  shop.funds.cores = 4;
   expect(upgrade()).toBe("");
   expect(upgrade()).toBe("Maximum level reached");
   expect(shop.funds).toEqual({ credits: 0, scrap: 0, cores: 0 });
@@ -75,7 +76,7 @@ test("salvage and upgrades use shown prices, enforce caps and preserve identity 
 });
 
 test("restarting deploys the traded kit without spending pending rewards or duplicating stock", ({ onTestFinished }) => {
-  const shop = createMarket();
+  const shop = createMarket(rifleKit());
   const game = createEncounter(testRoom, () => {}, [], undefined, undefined, undefined, undefined, shop);
   onTestFinished(game.dispose);
   game.resources.pending.credits = 100;

@@ -10,8 +10,8 @@ const identity = RAPIER.RotationOps.identity();
 // Ray displacement spans one segment. A miss has no impact fraction.
 export type Cover = (ray: RAPIER.Ray) => number | undefined;
 
-export function projectileHit(start: Point, end: Point, y: number, cover: Cover, enemies: Iterable<Enemy>) {
-  const ray = new RAPIER.Ray({ ...start, y }, { x: end.x - start.x, y: 0, z: end.z - start.z });
+export function projectileHit(start: Point, end: Point, y: number, cover: Cover, enemies: Iterable<Enemy>, endY = y) {
+  const ray = new RAPIER.Ray({ ...start, y }, { x: end.x - start.x, y: endY - y, z: end.z - start.z });
   let first = cover(ray) ?? Infinity;
   let victim: Enemy | undefined;
   for (const enemy of enemies) {
@@ -27,8 +27,7 @@ export function projectileHit(start: Point, end: Point, y: number, cover: Cover,
     }
   }
   if (!Number.isFinite(first)) return;
-  const { x, z } = ray.pointAt(first);
-  return { point: { x, z }, victim };
+  return { point: ray.pointAt(first), victim };
 }
 
 export function meleeReach(enemy: Enemy, target: ActorPosition, cover: Cover) {

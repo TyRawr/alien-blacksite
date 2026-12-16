@@ -104,13 +104,84 @@ transition and extraction point. See [floor generation](systems/FLOOR_GENERATION
 - [x] [BLACKSITE-INV-005 — Equipment slots and loadouts](tickets/completed/BLACKSITE-INV-005.md)
 - [x] [BLACKSITE-INV-006 — Equipment drops and supply crates](tickets/completed/BLACKSITE-INV-006.md)
 - [x] [BLACKSITE-INV-007 — Weapon customization and attachments](tickets/completed/BLACKSITE-INV-007.md)
-- [ ] [BLACKSITE-INV-008 — Equipment stat bonuses](tickets/backlog/BLACKSITE-INV-008.md)
-- [ ] [BLACKSITE-INV-009 — Credits, scrap and upgrade cores](tickets/backlog/BLACKSITE-INV-009.md)
-- [ ] [BLACKSITE-INV-010 — Selling, dismantling and upgrading](tickets/backlog/BLACKSITE-INV-010.md)
-- [ ] [BLACKSITE-INV-011 — Stash and expedition preparation](tickets/backlog/BLACKSITE-INV-011.md)
-- [ ] [BLACKSITE-INV-012 — Extraction rewards and death penalties](tickets/backlog/BLACKSITE-INV-012.md)
-- [ ] [BLACKSITE-INV-013 — Loot distribution and economy balancing](tickets/backlog/BLACKSITE-INV-013.md)
+- [x] [BLACKSITE-INV-008 — Equipment stat bonuses](tickets/completed/BLACKSITE-INV-008.md)
+- [x] [BLACKSITE-INV-009 — Credits, scrap and upgrade cores](tickets/completed/BLACKSITE-INV-009.md)
+- [x] [BLACKSITE-INV-010 — Selling, dismantling and upgrading](tickets/completed/BLACKSITE-INV-010.md)
+- [x] [BLACKSITE-INV-011 — Stash and expedition preparation](tickets/completed/BLACKSITE-INV-011.md)
+- [ ] [BLACKSITE-INV-012 — Extraction rewards and death penalties](tickets/in-progress/BLACKSITE-INV-012.md)
+- [ ] [BLACKSITE-INV-013 — Loot distribution and economy balancing](tickets/in-progress/BLACKSITE-INV-013.md)
 - [ ] [BLACKSITE-INV-014 — Expedition lifecycle validation](tickets/backlog/BLACKSITE-INV-014.md)
+
+## Phase 3A — Weapons and hit feedback
+
+Plan five playable weapons before persistent progression. Review the proposed
+art, firing sounds, hit markers and base stats in each ticket before implementation.
+Keep the common pistol and knife as the starting kit. Broader audio and content
+work remains in Phase 5.
+
+- [ ] [BLACKSITE-WPN-001 — Pistol](tickets/in-progress/BLACKSITE-WPN-001.md)
+- [ ] [BLACKSITE-WPN-002 — Assault rifle](tickets/backlog/BLACKSITE-WPN-002.md)
+- [ ] [BLACKSITE-WPN-003 — Grenade launcher](tickets/backlog/BLACKSITE-WPN-003.md)
+- [ ] [BLACKSITE-WPN-004 — Flamethrower](tickets/backlog/BLACKSITE-WPN-004.md)
+- [ ] [BLACKSITE-WPN-005 — Sniper rifle with enemy penetration](tickets/backlog/BLACKSITE-WPN-005.md)
+
+Sniper rounds pass through enemies and stop at solid scenery. Chance-based
+penetration for other firearms remains a proposal for review.
+
+### Explosions and throwables
+
+- [ ] [BLACKSITE-WPN-006 — Shared explosion physics](tickets/backlog/BLACKSITE-WPN-006.md)
+- [ ] [BLACKSITE-WPN-007 — Throwable grenade](tickets/backlog/BLACKSITE-WPN-007.md)
+
+### Weapon attachment decisions
+
+Phase 3A plans seven attachment slots for each of the five preliminary
+weapons. The existing rifle phase chip stays compatible alongside these
+slots. See [current customization rules](systems/INVENTORY.md#customization)
+for what players can equip today.
+
+Players aim with the cursor and have no separate aim-down-sights mode.
+Optics reward precision through critical hit chance without changing the
+camera. The laser answers a different question — where will this shot land?
+It provides visual information only. Players can use both together.
+
+| Slot | Intended role | Design considerations |
+| --- | --- | --- |
+| Optic | Critical hit chance | Keep the existing pistol and rifle bonus. Review how bursts, pulses and piercing shots roll critical hits. |
+| Barrel | Damage and projectile speed | For the flamethrower, evaluate reach and damage per pulse. |
+| Muzzle | Recoil and spread | Evaluate the initial disturbance from firing. |
+| Grip | Accuracy while moving | Compare moving fire with stationary fire, including strafing. |
+| Magazine | Capacity and reload speed | Use fuel capacity and refill time for the flamethrower. Preserve ammunition when changing capacity. |
+| Stock | Recoil recovery | Evaluate how quickly aim settles between shots without changing firing cadence. |
+| Laser | Visible trajectory and impact point | No stat bonus, target assistance or change to collision rules. |
+
+The planned laser follows the animated weapon with a thin, translucent red
+beam and a small dot at the predicted contact. Update it while moving and
+turning, including across elevation changes. Respect cover and each weapon’s
+hit rules. A sniper beam continues through enemies to the terminal surface.
+A launcher shows the orb’s first contact. A flamethrower shows only the
+centerline of the stream. Hide the laser on unequip or pause.
+
+These roles guide playtesting. Bonus values and weapon-specific exceptions
+remain open for review. Accuracy currently has no spread model. The slot
+tickets do not authorize adding random deviation, recoil or aim lag.
+Keep the existing straight projectile path unless a separate change is approved.
+
+### Weapon attachment tickets
+
+Each cell tracks one weapon and slot. The two existing optic slots need
+compatibility checks. New slots reuse the current customization controls,
+item identity and floor transfer rules.
+
+| Slot | Pistol | Assault rifle | Grenade launcher | Flamethrower | Sniper rifle |
+| --- | --- | --- | --- | --- | --- |
+| Optic | [ATT-001](tickets/backlog/BLACKSITE-ATT-001.md) | [ATT-002](tickets/backlog/BLACKSITE-ATT-002.md) | [ATT-003](tickets/backlog/BLACKSITE-ATT-003.md) | [ATT-004](tickets/backlog/BLACKSITE-ATT-004.md) | [ATT-005](tickets/backlog/BLACKSITE-ATT-005.md) |
+| Barrel | [ATT-006](tickets/backlog/BLACKSITE-ATT-006.md) | [ATT-007](tickets/backlog/BLACKSITE-ATT-007.md) | [ATT-008](tickets/backlog/BLACKSITE-ATT-008.md) | [ATT-009](tickets/backlog/BLACKSITE-ATT-009.md) | [ATT-010](tickets/backlog/BLACKSITE-ATT-010.md) |
+| Muzzle | [ATT-011](tickets/backlog/BLACKSITE-ATT-011.md) | [ATT-012](tickets/backlog/BLACKSITE-ATT-012.md) | [ATT-013](tickets/backlog/BLACKSITE-ATT-013.md) | [ATT-014](tickets/backlog/BLACKSITE-ATT-014.md) | [ATT-015](tickets/backlog/BLACKSITE-ATT-015.md) |
+| Grip | [ATT-016](tickets/backlog/BLACKSITE-ATT-016.md) | [ATT-017](tickets/backlog/BLACKSITE-ATT-017.md) | [ATT-018](tickets/backlog/BLACKSITE-ATT-018.md) | [ATT-019](tickets/backlog/BLACKSITE-ATT-019.md) | [ATT-020](tickets/backlog/BLACKSITE-ATT-020.md) |
+| Magazine | [ATT-021](tickets/backlog/BLACKSITE-ATT-021.md) | [ATT-022](tickets/backlog/BLACKSITE-ATT-022.md) | [ATT-023](tickets/backlog/BLACKSITE-ATT-023.md) | [ATT-024](tickets/backlog/BLACKSITE-ATT-024.md) | [ATT-025](tickets/backlog/BLACKSITE-ATT-025.md) |
+| Stock | [ATT-026](tickets/backlog/BLACKSITE-ATT-026.md) | [ATT-027](tickets/backlog/BLACKSITE-ATT-027.md) | [ATT-028](tickets/backlog/BLACKSITE-ATT-028.md) | [ATT-029](tickets/backlog/BLACKSITE-ATT-029.md) | [ATT-030](tickets/backlog/BLACKSITE-ATT-030.md) |
+| Laser | [ATT-031](tickets/backlog/BLACKSITE-ATT-031.md) | [ATT-032](tickets/backlog/BLACKSITE-ATT-032.md) | [ATT-033](tickets/backlog/BLACKSITE-ATT-033.md) | [ATT-034](tickets/backlog/BLACKSITE-ATT-034.md) | [ATT-035](tickets/backlog/BLACKSITE-ATT-035.md) |
 
 ## Phase 4 — Persistent RPG progression
 

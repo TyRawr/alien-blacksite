@@ -5,7 +5,7 @@ import { ticksPerSecond } from "./time";
 export type Selection = number | "previous" | "next" | "back";
 export const switchTicks = Math.round(0.2 * ticksPerSecond);
 
-export function initialLoadout(bag = starterBackpack(), selected = 0) {
+export function initialLoadout(bag = starterBackpack(), selected = [0, 1, 2, 3].find(i => bag.equipped.has(i)) ?? -1) {
   return { bag, selected, previous: -1, magazines: new Map<string, number>() };
 }
 

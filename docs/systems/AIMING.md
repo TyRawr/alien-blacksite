@@ -50,15 +50,15 @@ or rendering objects.
 
 ## Airborne Aiming
 
-The simulation records the player's foot height at the end of each
-grounded movement tick. The pointer plane follows this height on ramps,
-steps and platforms. Jumps, falls and vaults retain the last value until
-landing. A shot on the landing tick uses the new value immediately.
-A stationary jump leaves the horizontal direction unchanged for a fixed
-camera and cursor. The tracer remains at its launch height.
+For ranged fire, intersect the pointer ray with the horizontal plane at
+the current foot height plus the equipped weapon’s muzzle height. Use the
+simulation position on each firing tick, including jumps and landings.
+The displayed pose uses the interpolated player position for facing.
+Melee retains the last grounded plane.
 
-Camera movement may still affect the projected point,
-so additional stabilization may be required.
+The shot travels through the world point under the cursor at release
+unless blocked or out of range. Camera motion and later pointer movement
+do not redirect it. Empty space does not stop a shot.
 
 ## Projectile Origin
 

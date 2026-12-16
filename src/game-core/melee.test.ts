@@ -1,7 +1,7 @@
+import { rifleEncounter } from "./test-kit";
 import { expect, test } from "vitest";
 import { strikeHits } from "../physics/hits";
 import { createMovement } from "../physics/movement";
-import { createEncounter } from "./encounter";
 import { createEnemies } from "./enemies";
 import { createFacility } from "./facility";
 import { createMelee, halfArc, melee } from "./melee";
@@ -15,7 +15,7 @@ const no = () => false;
 const clear = () => undefined;
 
 function setup() {
-  const game = createEncounter({ ...testRoom, enemySpawns: [{ x: 8, z: -7 }] }, no);
+  const game = rifleEncounter({ ...testRoom, enemySpawns: [{ x: 8, z: -7 }] }, no);
   game.player.aim = { x: 1, z: 0 };
   return game;
 }
@@ -36,7 +36,7 @@ test("overlap includes hurtbox edges, excludes rear, distant and vertically sepa
 });
 
 test("a group takes one hit each, aggro and radial knockback even without ammo or Energy", ({ onTestFinished }) => {
-  const game = createEncounter({ ...testRoom, enemySpawns: [{ x: 8, z: -7 }, { x: 7, z: -8 }] }, no);
+  const game = rifleEncounter({ ...testRoom, enemySpawns: [{ x: 8, z: -7 }, { x: 7, z: -8 }] }, no);
   onTestFinished(game.dispose);
   game.ammo.magazine = game.ammo.reserve = game.energy.current = 0;
   game.energy.delay = 1;

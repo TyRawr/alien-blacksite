@@ -1,6 +1,5 @@
 import { createInventory, startingBackpack, type Destination, type InventoryItem } from "./inventory";
 import { createEquipmentFactory, itemCatalog, type AttachmentSlot } from "./items";
-import { createFloorRandom, generationVersions } from "./generation";
 
 export const sockets = [
   ["Primary I", "largeWeapon"], ["Primary II", "largeWeapon"],
@@ -139,21 +138,7 @@ export function createBackpack(make = createEquipmentFactory(),
 export function starterBackpack() {
   const bag = createBackpack();
   const { make } = bag;
-  const { random } = createFloorRandom({ expeditionSeed: 37, floorIndex: 0, ...generationVersions });
-  bag.equipped.set(0, make("rifle"));
+  bag.equipped.set(2, make("pistol"));
   bag.equipped.set(3, make("blade"));
-  for (const [name, tier] of [["rifle", .97], ["vest", .88], ["helmet", .65],
-    ["boots", .1], ["pistol", .99], ["optic", .85], ["relay", .6]] as const) {
-    let first = true;
-    bag.pack.add(make(name, () => {
-      if (!first) return random();
-      first = false;
-      return tier;
-    }));
-  }
-  bag.pack.add({ definition: "fieldKit", quantity: 3 });
-  bag.pack.add({ definition: "scrap", quantity: 12 });
-  bag.pack.add(make("energyCore"));
-  bag.pack.add(make("phaseChip", random));
   return bag;
 }

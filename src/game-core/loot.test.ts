@@ -1,5 +1,5 @@
+import { rifleEncounter } from "./test-kit";
 import { expect, test, vi } from "vitest";
-import { createEncounter } from "./encounter";
 import { createFacility } from "./facility";
 import { aimAt, damagePlayer } from "./player";
 
@@ -11,7 +11,7 @@ function kill(roll: number) {
   const [entry, combat] = createFacility();
   entry.enemySpawns = [{ x: -4, z: -4 }];
   const random = vi.fn(() => roll);
-  const game = createEncounter(entry, no, [combat], no, random);
+  const game = rifleEncounter(entry, no, [combat], no, random);
   const [enemy] = game.enemies;
   aimAt(game.player, enemy.position);
   game.advance(0.5, idle, () => true);

@@ -162,3 +162,11 @@ kbd {
   width: max-content; max-width: 92vw; text-align: center; color: var(--amber);
   background: #07121cee; border-bottom: 2px solid var(--amber); padding: 7px 13px;
 }
+
+canvas[data-playing] {
+  cursor: url("./assets/reticle.svg") 14 14, crosshair;
+}
+
+canvas[data-hit] {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cpath stroke='%23071420' stroke-width='4' d='M3 3l15 15M3 18L18 3'/%3E%3Cpath stroke='white' stroke-width='2' d='M3 3l15 15M3 18L18 3'/%3E%3C/svg%3E") 10 10, crosshair;
+}

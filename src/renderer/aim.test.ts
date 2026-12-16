@@ -17,6 +17,10 @@ test.for([0, 0.25, 0.75])("rays and aim track the cursor at Y=%s through camera 
     const view = createPlayerView(camera, player, flashlightSurfaces);
     const beam = scene.getLightByName("flashlight") as SpotLight;
     const arrow = scene.getMeshByName("aim")!;
+    expect(arrow.position.z).toBeCloseTo(0.775);
+    const halfSize = arrow.getBoundingInfo().boundingBox.extendSize;
+    expect(halfSize.x * 2).toBeCloseTo(0.1375, 5);
+    expect(halfSize.y * 2).toBeCloseTo(0.275, 5);
     scene.render();
     for (const [width, height] of [[900, 500], [300, 600]]) {
       vi.spyOn(engine, "getRenderWidth").mockReturnValue(2 * width);

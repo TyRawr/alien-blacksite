@@ -1,7 +1,7 @@
 // Original silhouettes on a shared 80 × 48 grid.
 const shapes: Record<string, string> = {
   rifle: "M2 19H20L24 14H52V18H68V21H79V25H58L53 29H45L48 39H38L35 29H29L24 38H17L20 26L3 31Z M29 8H46V13H29Z",
-  pistol: "M10 10H67V21H42L36 30H29L25 42H11L17 21H10Z M30 22V27H35L38 22Z",
+  pistol: "M8 10L13 5H68L73 10V21L66 28H37L33 43H15L21 26H12L8 22Z",
   blade: "M4 33L26 24L23 17L28 15L31 21L76 5L65 18L35 30L37 36L32 38L29 32L8 41Z",
   vest: "M25 3H33L36 10H44L47 3H55L59 16L55 22V43H25V22L21 16Z M30 16V23H50V16Z M29 29V38H35V29Z M37 29V38H43V29Z M45 29V38H51V29Z",
   helmet: "M19 26Q19 4 40 4Q61 4 61 26L55 27V38L44 44L32 40L27 29Z M30 21L32 29L51 31L57 21Z",
@@ -17,6 +17,10 @@ const shapes: Record<string, string> = {
 };
 
 export function icon(name: string) {
+  if (name === "pistol") return `<svg viewBox="0 0 80 48" aria-hidden="true">
+    <path fill="#293441" stroke="currentColor" stroke-width="2" d="${shapes.pistol}"/>
+    <path fill="#edf5fa" d="M33 10H65L58 18H26Z"/><path stroke="#293441" stroke-width="2" d="M50 18l6-8M55 18l6-8"/>
+    <path fill="#31f5ff" d="M20 10H26L19 18H13Z"/></svg>`;
   return `<svg viewBox="0 0 80 48" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${shapes[name]}"/>
     <path stroke="#091820" opacity=".45" stroke-width="2" d="M18 23H25 M28 23H32 M37 23H52"/></svg>`;
 }

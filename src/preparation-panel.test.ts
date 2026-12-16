@@ -6,7 +6,7 @@ import { beginPreparationDrag, preparationRows } from "./preparation-panel";
 function setup() {
   const bag = createBackpack();
   const market = createMarket(bag);
-  const rifle = bag.make("rifle", () => .95);
+  const rifle = bag.make("rifle", () => .997);
   bag.pack.add(rifle);
   const rows = Array.from({ length: 10 }, (_, i) => ({
     dataset: { index: String(i) }, classList: { toggle() {} },
@@ -122,4 +122,8 @@ test("pack swaps follow the player into a raid and reject a smaller grid until e
   expect(bag.worn).toEqual(field);
   expect(bag.pack).toMatchObject({ width: 8, height: 6 });
   expect(bag.pack.slots[0].item).toEqual(rifle);
+});
+
+test("the starting pistol uses the common color even when selected", () => {
+  expect(preparationRows(createMarket())).toContain('data-index="2" data-equipped class="common selected"');
 });

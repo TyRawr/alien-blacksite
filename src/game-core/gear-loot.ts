@@ -1,3 +1,4 @@
+import { createFloorRandom, generationVersions } from "./generation";
 import type { createResources } from "./resources";
 import type { Location } from "./backpack";
 import type { InventoryItem } from "./inventory";
@@ -10,9 +11,15 @@ import { ticksPerSecond } from "./time";
 const equipment = ["helmet", "vest", "boots", "energyCore", "relay", "optic", "pistol", "blade", "rifle"] as const;
 export const gearRules = {
   range: 1.8, highlightRange: 8, holdTicks: Math.round(0.5 * ticksPerSecond),
-  enemyChance: 0.2,
+  enemyChance: 0.1,
   enemyTable: [...equipment, "fieldKit"],
 } as const;
+
+export function gearRandom(seed = 0, floorIndex = 0) {
+  return createFloorRandom({
+    ...generationVersions, expeditionSeed: (seed ^ 0x61a84bfd) >>> 0, floorIndex,
+  }).random;
+}
 
 export interface GroundItem {
   position: Point;

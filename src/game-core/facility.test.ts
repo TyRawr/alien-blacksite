@@ -1,6 +1,6 @@
+import { rifleEncounter } from "./test-kit";
 import { expect, test } from "vitest";
 import { canOccupy, segmentBlocked, roomSolids } from "./collision";
-import { createEncounter } from "./encounter";
 import { createFacility, roomAt } from "./facility";
 import { aimAt, damagePlayer } from "./player";
 
@@ -20,7 +20,7 @@ function setup() {
     room.enemySpawns = room.enemySpawns.slice(0, room.encounter!.waves[0].quantity);
     room.encounter = undefined;
   }
-  const game = createEncounter(entry, no, [combat, final]);
+  const game = rifleEncounter(entry, no, [combat, final]);
   return { entry, combat, final, game };
 }
 

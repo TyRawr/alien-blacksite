@@ -82,7 +82,7 @@ test("seed 11 traverses repeated junctions, survives branch restart and extracts
     clear();
     cross(16, -10, south, branch);
     expect(game.barriers).toHaveLength(1);
-    expect(game.resources.pending.scrap).toBe(5);
+    expect(game.resources.pending.scrap).toBe(6);
     expect(game.pickups.size).toBe(1);
     if (run === 0) {
       damagePlayer(game.player, 100);
@@ -113,7 +113,7 @@ test("seed 11 traverses repeated junctions, survives branch restart and extracts
   expect(game.extract()).toBe(true);
   expect(game.extract()).toBe(false);
   const hard = [a, b, final].filter(r => r.encounter!.waves.length > 1);
-  expect(game.resources.secured).toEqual({ credits: 125, scrap: 5, cores: hard.length + 1 });
+  expect(game.resources.secured).toEqual({ credits: 125, scrap: 6, cores: hard.length + 1 });
   expect(game.resources.pending).toEqual({ credits: 0, scrap: 0, cores: 0 });
   expect(game.state).toBe("Victorious");
   checkRestart();

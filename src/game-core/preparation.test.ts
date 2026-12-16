@@ -1,3 +1,4 @@
+import { rifleKit } from "./test-kit";
 import { expect, test } from "vitest";
 import { createBackpack } from "./backpack";
 import { createEncounter } from "./encounter";
@@ -11,8 +12,8 @@ test("equipped gear round trips through stash and pack with its roll, upgrades a
   const bag = createBackpack();
   const session = createMarket(bag);
   const { preparation: prep } = session;
-  const rifle = bag.make("rifle", () => .99);
-  const optic = bag.make("optic", () => .87);
+  const rifle = bag.make("rifle", () => .9999);
+  const optic = bag.make("optic", () => .985);
   bag.pack.add(rifle);
   bag.pack.add(optic);
   expect(bag.install(origin, "optic", optic.instanceId)).toBe("");
@@ -60,7 +61,7 @@ test("full containers reject gear and partial stack transfers conserve quantity"
 });
 
 test("deployment starts with the chosen weapon, full effective caps and isolated session gear", ({ onTestFinished }) => {
-  const session = createMarket();
+  const session = createMarket(rifleKit());
   const { bag, preparation: prep } = session;
   const slot = (name: string) => bag.pack.slots.find(s => s.item.definition === name)!;
   expect(prep.transfer("pack", slot("vest"))).toBe("");
@@ -82,7 +83,7 @@ test("deployment starts with the chosen weapon, full effective caps and isolated
   expect(prep.storeEquipped(2)).toBe("");
   game.reset();
   expect(game.loadout.selected).toBe(0);
-  const other = createMarket();
+  const other = createMarket(rifleKit());
   expect(other.preparation.stash.slots.map(s => s.item.definition)).toEqual(["cargoPack"]);
   expect(other.bag.pack.slots.some(s => s.item.definition === "vest")).toBe(true);
   expect(other.bag.equipped.has(7)).toBe(false);

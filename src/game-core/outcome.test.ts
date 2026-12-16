@@ -23,12 +23,12 @@ function floor(session: Market, carry?: FloorCarry, lift = false, death = vi.fn(
 test.each([true, false])("replaced secured equipment survives both results, extracted=%s", extracted => {
   const session = createMarket(createBackpack(), { credits: 9, scrap: 4, cores: 2 });
   const { bag, preparation } = session;
-  const owned = bag.make("helmet", () => .96);
+  const owned = bag.make("helmet", () => .997);
   bag.equipped.set(4, owned);
   const death = vi.fn();
   const game = floor(session, undefined, false, death);
   const raid = game.loadout.bag;
-  const find = raid.make("helmet", () => .99);
+  const find = raid.make("helmet", () => .9999);
   expect(raid.equipDrop(find)).toBe(true);
   game.setPaused(true);
   expect(game.dropItem(origin)).toContain("Dropped");
@@ -66,7 +66,7 @@ test.each([true, false])("replaced secured equipment survives both results, extr
 test("floor handoff banks once even when the same lift state is retried", () => {
   const session = createMarket(createBackpack());
   const first = floor(session, undefined, true);
-  const find = first.loadout.bag.make("vest", () => .9);
+  const find = first.loadout.bag.make("vest", () => .985);
   first.loadout.bag.pack.add(find);
   first.resources.pending.credits = 25;
   const carry = first.transitionState()!;
@@ -79,7 +79,7 @@ test("floor handoff banks once even when the same lift state is retried", () => 
   expect(session.funds).toEqual({ credits: 75, scrap: 0, cores: 1 });
   expect(session.preparation.stash.slots.filter(s => s.item.definition === "vest")).toHaveLength(1);
   expect(session.buy("helmet")).toBe("");
-  expect(session.funds.credits).toBe(55);
+  expect(session.funds.credits).toBe(39);
   second.reset();
   expect(second.loadout.bag.pack.slots.map(s => s.item.definition)).toEqual(["helmet"]);
   expect(second.resources.pending).toEqual(emptyBalance());
@@ -96,7 +96,7 @@ test("new attachments bank independently of protected hosts and protected mods c
   expect(raid.detach(0, "optic")).toBe("");
   const found = raid.make("rifle");
   raid.equipped.set(1, found);
-  const optic = raid.make("optic", () => .99);
+  const optic = raid.make("optic", () => .9999);
   const chip = raid.make("phaseChip");
   raid.pack.add(optic);
   raid.pack.add(chip);

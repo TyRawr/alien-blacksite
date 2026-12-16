@@ -1,3 +1,4 @@
+import { rifleEncounter } from "./test-kit";
 import { createFacility } from "./facility";
 import { expect, test, vi } from "vitest";
 import { createEncounter } from "./encounter";
@@ -59,7 +60,7 @@ test("five restarts restore fresh entities, input-independent timers and cooldow
 });
 
 test("reload permits movement and aiming, cancels on death and resets on restart", () => {
-  const game = createEncounter(testRoom, vi.fn());
+  const game = rifleEncounter(testRoom, vi.fn());
   game.advance(dt, idle, () => true);
   game.advance(dt, idle, () => false, () => true);
   aimAt(game.player, { x: 9, z: -7 });

@@ -11,6 +11,8 @@ function setup() {
   const loadout = createLoadout(createProjectiles());
   const loot = createGearLoot(loadout, () => 0);
   const bag = loadout.bag;
+  bag.pack.add({ definition: "fieldKit", quantity: 3 });
+  bag.pack.add(bag.make("optic"));
   const entry = { position: { x: 1, z: 0 }, item: bag.make("helmet"), crate: false };
   loot.active.add(entry);
   const step = (count = 1) => {

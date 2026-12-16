@@ -14,6 +14,7 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
   }));
   const window = Object.assign(new EventTarget(), { performance, location: { search } });
   const canvas = Object.assign(new EventTarget(), {
+    toggleAttribute: vi.fn(),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
     ownerDocument: { defaultView: window },
   });
@@ -106,6 +107,11 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
     expect(game.state).toBe("Paused");
     window.dispatchEvent(new Event("focus"));
     expect(game.state).toBe("Paused");
+    if (search === "?fixed=1") {
+      // The fixed-map combat regression exercises rifle timing and finite reserves.
+      const bag = factory.mock.calls[0][7]!.bag;
+      bag.equipped.set(0, bag.make("rifle"));
+    }
     deploy.dispatchEvent(new Event("click"));
     expect(game.state).toBe("Playing");
     expect(preparation.open).toBe(false);
@@ -183,7 +189,7 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
       game.energy.current = 43;
       game.energy.delay = 1;
       game.ammo.magazine = 7;
-      game.ammo.reserve = 19;
+      expect(game.loadout.selected).toBe(2);
       game.advance(1 / 60, idle, () => true);
       game.advance(1 / 60, idle, no, () => true, no, () => true);
       expect(game.ammo.reloadRemaining).toBeGreaterThan(0);
@@ -208,7 +214,7 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
       expect(game.resources.pending.scrap).toBe(3);
       expect(next.player.health).toBe(67);
       expect(next.energy.current).toBe(43);
-      expect(next.ammo).toEqual({ magazine: 6, reserve: 19, reloadRemaining: 0 });
+      expect(next.ammo).toEqual({ magazine: 6, reserve: 36, reloadRemaining: 0 });
       expect(next.enemies.size + next.shots.size + next.enemyShots.size + next.pickups.size).toBe(0);
       expect(next.transition).toBeUndefined();
       expect(next.extraction?.unlocked).toBe(false);
@@ -250,6 +256,7 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
       current().player.health = 0;
       frame();
       expect(current().state).toBe("Defeated");
+      expect(canvas.toggleAttribute).toHaveBeenCalledWith("data-playing", false);
       expect(elements["#earnings"]).toMatchObject({ textContent: expect.stringContaining("Forfeited") });
       expect(current().resources.secured).toEqual(banked);
       restart.dispatchEvent(new Event("click"));
@@ -350,6 +357,7 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
     window.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyD" }));
     frame();
     expect(ability.value).toBe("Sprinting");
+    expect(canvas.toggleAttribute).toHaveBeenCalledWith("data-playing", true);
     expect(hud.toggleAttribute).toHaveBeenLastCalledWith("data-active", true);
     window.dispatchEvent(new Event("blur"));
     expect(hud.toggleAttribute).toHaveBeenLastCalledWith("data-active", false);
@@ -513,7 +521,9 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
       expect(scene.meshes.length).toBe(count);
       expect(room.value).toBe("01 · entry");
     }
-    // First click on the tick we land must see the new plane before camera follow.
+    window.dispatchEvent(Object.assign(new Event("keydown"), { code: "Digit3" }));
+    for (let i = 0; i < 15; i++) frame();
+    // Fire while moving on the landing tick, before camera follow.
     game.player.position = { x: 3.25, z: 4, y: 1 };
     game.player.grounded = false;
     frame();
@@ -522,15 +532,20 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
     game.player.position.y = 0.76;
     game.player.verticalSpeed = -1;
     const click = { clientX: 600, clientY: 300, button: 0 };
-    const point = projectPointer(camera, canvas.getBoundingClientRect(), click, 0.75)!;
-    const yaw = Math.atan2(point.x - player.position.x, point.z - player.position.z);
+    const point = projectPointer(camera, canvas.getBoundingClientRect(), click)!;
+    const targetPoint = game.targetUnderPointer(projectPointer(camera, canvas.getBoundingClientRect(), click, 8)!, point);
+    key();
     canvas.dispatchEvent(Object.assign(new Event("pointerdown"), click));
     frame();
     const [shot] = game.shots;
     expect(game.player.lastGroundedY).toBeCloseTo(0.75, 3);
-    expect(Math.atan2(shot.velocity.x, shot.velocity.z)).toBeCloseTo(yaw, 4);
+    expect(shot.pistol).toBe(true);
+    const dx = targetPoint.x - shot.position.x;
+    const dz = targetPoint.z - shot.position.z;
+    expect(dx * shot.velocity.z - dz * shot.velocity.x).toBeCloseTo(0, 3);
+    expect(dx * shot.velocity.x + dz * shot.velocity.z).toBeGreaterThan(0);
     expect(shot.height).toBeCloseTo(1.65, 3);
-    expect(scene.getMeshByName("projectile")!.position.y).toBe(shot.height);
+    expect(shot.velocity.y).toBeLessThan(0);
     restart.dispatchEvent(new Event("click"));
     expect(game.player.lastGroundedY).toBe(0);
 
@@ -538,7 +553,7 @@ test.each(["?fixed=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots an
     expect(engine.scenes).toHaveLength(1);
     expect(loop).toHaveBeenCalledTimes(1);
     expect(keys.mock.calls.filter(([name]) => name === "keydown")).toHaveLength(1);
-    expect(clicks.mock.calls.filter(([name]) => name === "pointerdown")).toHaveLength(1);
+    expect(clicks.mock.calls.filter(([name]) => name === "pointerdown")).toHaveLength(2);
   } finally {
     draw.mockRestore();
     vi.mocked((await import("./backpack-panel")).createBackpackPanel).mockRestore();

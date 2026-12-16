@@ -1,13 +1,13 @@
+import { rifleEncounter } from "./game-core/test-kit";
 import { createFacility } from "./game-core/facility";
 import { expect, test } from "vitest";
 import html from "../index.html?raw";
-import { createEncounter } from "./game-core/encounter";
 import { damagePlayer } from "./game-core/player";
 import { testRoom } from "./game-core/room";
 import { createHud } from "./hud";
 
 function setup(room = testRoom, random = () => 0) {
-  const game = createEncounter(room, () => {}, [], undefined, random);
+  const game = rifleEncounter(room, () => {}, [], undefined, random);
   const elements = new Map<string, {
     value: string | number;
     textContent: string;
@@ -129,7 +129,7 @@ test("resource feedback reports the actual gain and expires", () => {
   expect(get("pickup").value).toBe("");
 });
 
-test("loadout HUD marks the active slot, switching, unlimited reserve and melee", ({ onTestFinished }) => {
+test("loadout HUD marks the active slot, switching, pistol reserve and melee", ({ onTestFinished }) => {
   const { game, get, sync } = setup({ ...testRoom, enemySpawns: [] });
   onTestFinished(game.dispose);
   const { bag } = game.loadout;
@@ -140,7 +140,7 @@ test("loadout HUD marks the active slot, switching, unlimited reserve and melee"
   sync();
   expect(get("loadout").value).toContain("[3 pistol]");
   expect(get("ammo-status").value).toBe("Switching");
-  expect(get("reserve").value).toBe("∞");
+  expect(get("reserve").value).toBe("36");
   game.advance(0.3, idle, no);
   game.advance(tick, idle, no, no, no, no, () => 3);
   game.advance(0.3, idle, no);

@@ -1,7 +1,8 @@
+import { createEnemies } from "./enemies";
 import { testCover, testMovement } from "../physics/test-movement";
 import { expect, test } from "vitest";
 import { aimAt, createPlayer, createSimulation } from "./player";
-import { assaultRifle, createProjectiles } from "./projectiles";
+import { assaultRifle, sidearm, createProjectiles } from "./projectiles";
 
 const dt = 1 / 60;
 
@@ -115,5 +116,101 @@ test("held fire exhausts exactly 150 rounds and cannot generate more", () => {
   }
   expect(fired).toBe(150);
   expect(shots.active.size).toBe(0);
+  expect(shots.ammo).toEqual({ magazine: 0, reserve: 0, reloadRemaining: 0 });
+});
+
+test.each([30, 60, 120])("pistol fires 12 times at 16-tick intervals at %i fps", fps => {
+  const player = createPlayer({ x: 0, z: 0 });
+  const sim = createSimulation(player, testMovement());
+  const shots = createProjectiles(sidearm);
+  const fired: number[] = [];
+  let tick = 0;
+  for (let frame = 0; frame < fps * 3.2; frame++) {
+    sim.advance(1 / fps, { up: 0, right: 0 }, seconds => {
+      shots.step(player, true, seconds);
+      if (shots.pistolFeedback.shots > fired.length) {
+        fired.push(tick);
+        expect([...shots.active].at(-1)?.damage).toBe(20);
+      }
+      tick++;
+    });
+  }
+  expect(fired).toEqual(Array.from({ length: 12 }, (_, i) => i * 16));
+  expect(shots.ammo.magazine).toBe(0);
+  expect(shots.pistolFeedback.hitTicks).toBe(0);
+});
+
+test("a pistol hit flashes for six ticks even after switching away", () => {
+  const player = createPlayer({ x: 0, z: 0 });
+  aimAt(player, { x: 1, z: 0 });
+  const enemies = createEnemies([{ x: 1.5, z: 0 }]);
+  const [enemy] = enemies.active;
+  const before = enemy.health;
+  const shots = createProjectiles(assaultRifle, 64, undefined, enemies);
+  shots.equip(sidearm, 12);
+  shots.step(player, true, dt);
+  expect(shots.pistolFeedback).toEqual({ shots: 1, hitTicks: 0 });
+  shots.equip(assaultRifle, 30);
+  shots.step(player, false, dt);
+  expect(enemy.health).toBe(before - 20);
+  for (let remaining = 6; remaining > 0; remaining--) {
+    expect(shots.pistolFeedback.hitTicks).toBe(remaining);
+    shots.step(player, false, dt);
+  }
+  expect(shots.pistolFeedback).toEqual({ shots: 1, hitTicks: 0 });
+});
+
+test("the extended pistol spawn checks the entire path for cover", () => {
+  const player = createPlayer({ x: 0, z: 0 });
+  player.aim = { x: 0, z: 1 };
+  const wall = { x: 0, z: .98, width: 2, depth: .1, height: 1.2 };
+  const shots = createProjectiles(sidearm, 64, testCover([wall]));
+  shots.step(player, true, dt);
+  expect(shots.active.size).toBe(0);
+  expect(shots.ammo.magazine).toBe(11);
+});
+
+test.each([0.35, 5])("pistol keeps a straight trajectory to a floor click %s units away", distance => {
+  const player = createPlayer({ x: 0, z: 0 });
+  player.shotTarget = { x: distance, y: 0, z: 0 };
+  aimAt(player, player.shotTarget);
+  const shots = createProjectiles(sidearm, 64, testCover([]));
+  shots.step(player, true, dt);
+  const [shot] = shots.active;
+  const { x, y = 0, z } = shot.velocity;
+  expect(Math.hypot(x, y, z)).toBeCloseTo(sidearm.speed);
+  expect(y).toBeLessThan(0);
+  player.shotTarget = { x: -2, y: 1, z: 1 };
+  aimAt(player, player.shotTarget);
+  for (let i = 0; i < 20 && shots.active.size; i++) {
+    expect(shot.height + (distance - shot.position.x) * y / x).toBeCloseTo(0);
+    shots.step(player, false, dt);
+  }
+  expect(shots.active.size).toBe(0);
+  expect(shots.impact?.point.x).toBeCloseTo(distance);
+  expect(shots.impact?.point.y).toBeCloseTo(0);
+  expect(shots.impact?.point.z).toBeCloseTo(0);
+});
+
+test("low cover intercepts a descending round before the clicked floor", () => {
+  const player = createPlayer({ x: 0, z: 0 });
+  player.shotTarget = { x: 5, y: 0, z: 0 };
+  aimAt(player, player.shotTarget);
+  const shots = createProjectiles(sidearm, 64, testCover([
+    { x: 3, z: 0, width: .2, depth: 2, height: .6 },
+  ]));
+  shots.step(player, true, dt);
+  for (let i = 0; i < 10 && shots.active.size; i++) shots.step(player, false, dt);
+  expect(shots.impact?.point.x).toBeCloseTo(2.9);
+  expect(shots.impact?.point.y).toBeGreaterThan(0);
+});
+
+test("the pistol exhausts four magazines and cannot reload or fire a 49th round", () => {
+  const shots = createProjectiles(sidearm);
+  const player = createPlayer({ x: 0, z: 0 });
+  expect(shots.ammo).toMatchObject({ magazine: 12, reserve: 36 });
+  for (let tick = 0; tick < 1200; tick++) shots.step(player, true, dt);
+  shots.step(player, false, dt, true);
+  expect(shots.stats.shotsFired).toBe(48);
   expect(shots.ammo).toEqual({ magazine: 0, reserve: 0, reloadRemaining: 0 });
 });

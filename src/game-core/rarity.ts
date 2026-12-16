@@ -1,8 +1,8 @@
 const tiers = [
-  { rarity: "common", below: 0.60, bonuses: 0 },
-  { rarity: "uncommon", below: 0.85, bonuses: 1 },
-  { rarity: "rare", below: 0.95, bonuses: 2 },
-  { rarity: "epic", below: 0.99, bonuses: 3 },
+  { rarity: "common", below: 0.9246, bonuses: 0 },
+  { rarity: "uncommon", below: 0.9746, bonuses: 1 },
+  { rarity: "rare", below: 0.9946, bonuses: 2 },
+  { rarity: "epic", below: 0.9996, bonuses: 3 },
   { rarity: "legendary", below: 1, bonuses: 3 },
 ] as const;
 

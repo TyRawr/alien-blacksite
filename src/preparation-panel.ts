@@ -30,7 +30,7 @@ export function preparationRows({ bag, preparation: prep, funds }: Market, selec
   const loadout = sockets.map(([name], index) => {
     const item = bag.equipped.get(index);
     const active = index === prep.selected;
-    return `<li tabindex="-1" data-index="${index}" ${item ? "data-equipped" : ""} class="${active ? "selected" : ""}">
+    return `<li tabindex="-1" data-index="${index}" ${item ? "data-equipped" : ""} class="${item?.rarity ?? ""}${active ? " selected" : ""}">
       <small>${name}</small>${item ? `${icon(item.definition)}<strong title="${item.rarity} · ${item.instanceId}">${label(item.definition)}</strong>
       <nav>${index < 4 ? `<button data-act="select" aria-pressed="${active}">${active ? "Starting" : "Start"}</button>` : ""}
       <button data-act="unequip">Pack</button><button data-act="store">Stash</button></nav>` : "Empty"}</li>`;

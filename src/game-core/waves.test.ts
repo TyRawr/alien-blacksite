@@ -1,6 +1,6 @@
+import { rifleEncounter } from "./test-kit";
 import { expect, test, vi } from "vitest";
 import { canOccupy, roomSolids } from "./collision";
-import { createEncounter } from "./encounter";
 import { createFacility } from "./facility";
 import { distance } from "./navigation";
 import { aimAt, damagePlayer } from "./player";
@@ -12,7 +12,7 @@ const no = () => false;
 function setup() {
   const [entry, combat, final] = createFacility();
   const cleared = vi.fn();
-  const game = createEncounter(entry, no, [combat, final], cleared);
+  const game = rifleEncounter(entry, no, [combat, final], cleared);
   function enter(x: number, z = 0) {
     game.player.position = { x, z };
     game.advance(dt, idle, no);

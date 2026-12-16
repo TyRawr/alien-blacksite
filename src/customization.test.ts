@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { beginCustomizationDrag, customization } from "./customization";
-import { starterBackpack } from "./game-core/backpack";
+import { rifleKit } from "./game-core/test-kit";
 
 function setup() {
-  const bag = starterBackpack();
+  const bag = rifleKit();
   const optic = bag.pack.slots.find(s => s.item.definition === "optic")!.item;
   if (!("instanceId" in optic)) throw new Error("Missing starter optic");
   const { instanceId } = optic;

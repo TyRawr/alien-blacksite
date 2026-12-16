@@ -5,11 +5,11 @@ import { createEquipmentFactory, itemCatalog } from "./items";
 import { rollEquipment } from "./rarity";
 
 test.each([
-  [0, "common", 0], [0.599999, "common", 0],
-  [0.60, "uncommon", 1], [0.849999, "uncommon", 1],
-  [0.85, "rare", 2], [0.949999, "rare", 2],
-  [0.95, "epic", 3], [0.989999, "epic", 3],
-  [0.99, "legendary", 3], [0.999999, "legendary", 3],
+  [0, "common", 0], [0.924599, "common", 0],
+  [0.9246, "uncommon", 1], [0.974599, "uncommon", 1],
+  [0.9746, "rare", 2], [0.994599, "rare", 2],
+  [0.9946, "epic", 3], [0.999599, "epic", 3],
+  [0.9996, "legendary", 3], [0.999999, "legendary", 3],
 ] as const)("tier boundary %s gives %s", (chance, rarity, count) => {
   let first = true;
   const gear = createEquipmentFactory()("rifle", () => {
@@ -34,7 +34,7 @@ test("seeded gear sequences repeat and vary by seed", () => {
 });
 
 test("legendary armor retains compatible bonuses and effect across packs", () => {
-  const gear = createEquipmentFactory()("vest", () => 0.999);
+  const gear = createEquipmentFactory()("vest", () => 0.9999);
   expect(gear.attributes).toEqual({ energyRegen: 5, maxEnergy: 5, maxHealth: 5 });
   expect(gear.effect).toBe("shieldOnLowHealth");
   const a = createInventory(itemCatalog);
@@ -47,7 +47,16 @@ test("legendary armor retains compatible bonuses and effect across packs", () =>
 test("rejects invalid draws including those after the tier draw", () => {
   for (const value of [-1, NaN, 1]) {
     expect(() => rollEquipment("boots", () => value)).toThrow(RangeError);
-    const draws = [0.9, 0, value];
+    const draws = [0.98, 0, value];
     expect(() => rollEquipment("boots", () => draws.shift()!)).toThrow(RangeError);
   }
+});
+
+test("equipment quality probabilities across 10,000 evenly spaced rolls", () => {
+  const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };
+  for (let i = 0; i < 10_000; i++) {
+    const item = rollEquipment("largeWeapon", () => (i + 0.5) / 10_000);
+    counts[item.rarity]++;
+  }
+  expect(counts).toEqual({ common: 9246, uncommon: 500, rare: 200, epic: 50, legendary: 4 });
 });

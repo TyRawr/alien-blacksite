@@ -57,3 +57,18 @@ second generation for replay and the intentional failure fixture.
 For failures, use the reported seed and floor count in the game URL.
 Floor indices start at zero. Keep failing seeds in the routine list with a
 comment describing the defect.
+
+
+## Player model
+
+The renderer loads `src/assets/player.glb` on demand. This runtime copy keeps
+the supplied Meshy rig and clips with embedded textures limited to 1024 px.
+To regenerate it from the original local `player.glb`, use
+`npx @gltf-transform/cli@4.5.1 resize player.glb src/assets/player.glb --width 1024 --height 1024`.
+The original file is unnecessary for normal builds.
+
+The renderer blends the in-place Idle and Running clips. The stride in
+`src/renderer/player-model.ts` controls world units per running cycle without
+changing movement speed. The character and yellow indicator face the pointer even
+while moving. The renderer blends the forward run with sideways steps
+and a backward jog based on travel relative to aim.

@@ -1,3 +1,4 @@
+import { projectileHit } from "../physics/hits";
 import { createRun } from "./outcome";
 import { createMarket, type Market } from "./market";
 import { createResources, type ResourceState } from "./resources";
@@ -8,7 +9,7 @@ import { createMelee } from "./melee";
 import { createMovement } from "../physics/movement";
 import { createEnemyShots } from "./enemy-shots";
 import type { Location } from "./backpack";
-import { createGearLoot } from "./gear-loot";
+import { createGearLoot, gearRandom } from "./gear-loot";
 import { createFloorRandom, generationVersions } from "./generation";
 import { createLoot } from "./loot";
 import { stepAttacks } from "./attacks";
@@ -20,7 +21,7 @@ import { createPlayer, createSimulation, damagePlayer, type Movement } from "./p
 import { createProjectiles } from "./projectiles";
 import { pursue } from "./pursuit";
 import { createWaves } from "./waves";
-import type { Point, Room } from "./room";
+import type { ActorPosition, Point, Room } from "./room";
 
 export interface FloorCarry {
   run: ReturnType<typeof createRun>;
@@ -31,6 +32,7 @@ export interface FloorCarry {
   regenDelay: number;
   loadout: ReturnType<typeof initialLoadout>;
   reserve: number;
+  pistolReserve: number;
   stats: {
     elapsed: number; sprintDuration: number; enemiesDefeated: number; damageTaken: number;
     roomsCleared: number; shotsFired: number; hits: number; pickups: number;
@@ -85,7 +87,10 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     const simulation = createSimulation(player, motion);
     const melee = createMelee(enemies, motion.castCover, motion.moveEnemy, combatRandom);
     const shots = createProjectiles(undefined, undefined, motion.castCover, enemies, combatRandom);
-    if (carry) shots.primaryAmmo.reserve = carry.reserve;
+    if (carry) {
+      shots.primaryAmmo.reserve = carry.reserve;
+      shots.pistolAmmo.reserve = carry.pistolReserve;
+    }
     const saved = carry?.loadout ?? initialLoadout(session.deploy(), session.preparation.selected);
     if (!carry) saved.bag.pack.protectStacks();
     const loadout = createLoadout(shots, saved, selected => {
@@ -101,10 +106,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       melee.applyStats(values.blade);
     });
     // Loot rolls never consume generation or proximity pickup randomness.
-    const gear = createGearLoot(loadout, createFloorRandom({
-      ...generationVersions, expeditionSeed: ((floor?.seed ?? 0) ^ 0x61a84bfd) >>> 0,
-      floorIndex: floor?.floorIndex ?? 0,
-    }).random, resources.award);
+    const gear = createGearLoot(loadout, gearRandom(floor?.seed, floor?.floorIndex), resources.award);
     gear.supply(room, navigation.get(room)!);
     const waves = new Map<Room, ReturnType<typeof createWaves>>();
     function visit(r: Room) {
@@ -251,6 +253,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       return {
         run: world.run, resources: structuredClone(world.resources.state), nextFloor: floorNumber + 1,
         health: world.player.health, energy: energy.current, loadout: world.loadout.snapshot(), reserve,
+        pistolReserve: world.shots.pistolAmmo.reserve,
         regenDelay: energy.active ? sprintConfig.regenDelay : energy.delay, stats: stats(),
       };
     },
@@ -300,6 +303,11 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get weapon() { return world.shots.weapon; },
     get ammo() { return world.shots.ammo; },
     get enemyShots() { return world.enemyShots.active; },
+    get pistolFeedback() { return world.shots.pistolFeedback; },
+    targetUnderPointer(top: Required<ActorPosition>, floor: Required<ActorPosition>) {
+      return projectileHit(top, floor, top.y, motion.castCover, world.enemies.active, floor.y)?.point ?? floor;
+    },
+    get impact() { return world.shots.impact; },
     get shots() { return world.shots.active; },
     advance,
     dispose: motion.dispose,
