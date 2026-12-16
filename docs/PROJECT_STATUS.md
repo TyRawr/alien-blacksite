@@ -1,5 +1,7 @@
 # BLACKSITE - Project Status
 
+[DEPLOY-001](tickets/in-progress/BLACKSITE-DEPLOY-001.md) awaits portfolio validation.
+
 ## Phase 3 — Inventory and weapon customization
 
 The game opens preparation for a generated two-floor expedition. Use ?fixed=1 for the original map.

@@ -70,10 +70,10 @@ vest, boots, core and relays. Switch weapons with 1–4 or use F for quick
 melee. Tab opens the backpack. See the [equipped robot](docs/previews/robot-rifle.png).
 
 Use `?robot=0` for the original Meshy comparison model with pistol support.
-This option loads `src/assets/player.glb` on demand. This runtime copy keeps
+This option loads `src/alien-extract/player.glb` on demand. This runtime copy keeps
 the supplied Meshy rig and clips with embedded textures limited to 1024 px.
 To regenerate it from the original local `player.glb`, use
-`npx @gltf-transform/cli@4.5.1 resize player.glb src/assets/player.glb --width 1024 --height 1024`.
+`npx @gltf-transform/cli@4.5.1 resize player.glb src/alien-extract/player.glb --width 1024 --height 1024`.
 The original file is unnecessary for normal builds.
 
 The Meshy renderer blends the in-place Idle and Running clips. The stride in

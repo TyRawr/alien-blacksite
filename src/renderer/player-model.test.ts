@@ -11,7 +11,7 @@ import { loadPlayerModel } from "./player-model";
 import { playerHeight } from "../game-core/player";
 
 // Use the shipped asset without an HTTP server in the headless renderer.
-vi.mock("../assets/player.glb?url", () => vi.importActual<{ default: string }>("../assets/player.glb?inline&url"));
+vi.mock("../alien-extract/player.glb?url", () => vi.importActual<{ default: string }>("../alien-extract/player.glb?inline&url"));
 
 test("Meshy rig idles, runs by distance, freezes and resets without moving the gameplay pivot", async () => {
   const engine = new NullEngine();

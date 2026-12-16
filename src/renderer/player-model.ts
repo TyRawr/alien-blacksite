@@ -9,7 +9,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { playerHeight } from "../game-core/player";
-import modelUrl from "../assets/player.glb?url";
+import modelUrl from "../alien-extract/player.glb?url";
 
 const clipFps = 30;
 const stride = 3.2; // World units per two-foot running cycle.
