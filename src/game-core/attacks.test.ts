@@ -1,7 +1,7 @@
 import { testCover, testMovement } from "../physics/test-movement";
 import { expect, test, vi } from "vitest";
 import { stepAttacks } from "./attacks";
-import { createEnemies, crawler } from "./enemies";
+import { createEnemies, crawler, rangedCrawler } from "./enemies";
 import { aimAt, createPlayer, damagePlayer, movePlayer } from "./player";
 import { createProjectiles } from "./projectiles";
 import { pursue } from "./pursuit";
@@ -18,7 +18,7 @@ function setup(definition = crawler, spawns = [{ x: 1, z: 0 }]) {
   const hit = vi.fn(({ damage }: { damage: number }) => damagePlayer(player, damage));
   const motion = testMovement();
   function step(seconds = dt, cover = motion.castCover) {
-    stepAttacks(enemies.active, player, cover, seconds, hit);
+    return stepAttacks(enemies.active, player, cover, seconds, hit);
   }
   return { player, enemies, enemy, step, hit, motion };
 }
@@ -51,15 +51,15 @@ test("approach stops during windup and each attempt waits for full recovery", ()
   expect(enemy.position.x).toBe(start);
   expect(player.health).toBe(100);
   tick();
-  expect(player.health).toBe(90);
-  expect(hit).toHaveBeenCalledWith({ enemyId: enemy.id, damage: 10 });
+  expect(player.health).toBe(80);
+  expect(hit).toHaveBeenCalledWith({ enemyId: enemy.id, damage: 20 });
   for (let i = 0; i < 47; i++) tick();
   expect(enemy.state).toBe("AttackRecovery");
   tick();
   expect(enemy.state).toBe("AttackWindup");
   expect(hit).toHaveBeenCalledTimes(1);
   for (let i = 0; i < 24; i++) tick();
-  expect(player.health).toBe(80);
+  expect(player.health).toBe(60);
 });
 
 test.each(["distance", "cover"])("rechecks %s before damage and recovers after missing", reason => {
@@ -121,4 +121,13 @@ test("zero health prevents damage, movement, aim and new shots", () => {
   shots.step(player, true, dt);
   expect(shots.active.size).toBe(0);
   expect(player).toEqual(before);
+});
+
+test("a ranged windup signals release only while the target is reachable", () => {
+  for (const blocked of [true, false]) {
+    const { step, enemy } = setup(rangedCrawler);
+    expect(step()).toEqual({ swipe: false, spit: false });
+    expect(enemy.state).toBe("AttackWindup");
+    expect(step(rangedCrawler.windupSeconds, testCover(blocked ? [wall] : []))).toEqual({ swipe: false, spit: !blocked });
+  }
 });

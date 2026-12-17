@@ -7,22 +7,25 @@ Status: Pursuit and damage response approved. Melee attacks await human validati
 Crawlers start Idle. Entering a 12-unit detection radius triggers Pursue,
 even across cover. They continue tracking after the player leaves that
 range. Pursuit has a 1.1-unit stopping distance. An unobstructed target
-within 1.2 units triggers AttackWindup. The Crawler stops, turns gold
-and grows for 0.4 seconds. The size change is visual only.
+within 1.2 units triggers AttackWindup. The Crawler stops and draws back a hooked
+forelimb during the 0.4-second windup. Its eyes and dorsal markings glow
+gold. The claw crosses the target line at the hit check, follows through
+and returns to guard during recovery. The animation does not change reach.
 
 At windup completion, range and sight are checked again. A valid hit
-deals 10 damage. Hit or miss, the Crawler stays still in AttackRecovery
+deals 20 damage before armor. Hit or miss, the Crawler stays still in AttackRecovery
 for 0.8 seconds before beginning another windup or returning to Pursue.
 Each Crawler has its own timer. Lethal damage cancels the pending
 attack and sets Dead before removal.
 
-## Ranged prototype
+## Spitter
 
 The first successful spawn in Combat wave one uses `rangedCrawler`.
+The four-legged Spitter fills its paired venom sacs and extends its mouth
+during windup. A bubbling hiss signals release as the mouth recoils.
 This variant stops at 5 units and checks a 10-unit horizontal range
-and low line of sight before charging and again at release. A violet
-0.75-second windup precedes a shot toward the current player position.
-Recovery takes 1.5 seconds. The pink shot travels at 6.5 units/s, stays
+and low line of sight before charging and again at release. A 0.75-second windup with violet eyes and dorsal markings precedes a shot toward the current player position.
+A direct hit deals 35 damage before armor. Recovery takes 1.5 seconds. The pale green spit droplet travels at 6.5 units/s, stays
 at 0.45 units above the floor and never homes. Killing the shooter
 interrupts windup. Shots already in flight continue independently.
 The other Crawlers retain their gold melee windup.
@@ -36,7 +39,6 @@ The other Crawlers retain their gold melee windup.
 
 ## Future Enemy Archetypes
 
-- Spitter
 - Brute
 - Stalker
 - Broodmother

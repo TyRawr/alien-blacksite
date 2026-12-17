@@ -63,12 +63,12 @@ test("sidearm reloads take time and never use the shared primary reserve", ({ on
   expect(game.ammo.magazine).toBe(0);
   expect(game.ammo.reloadRemaining).toBeGreaterThan(0);
   game.advance(1.3, idle, no);
-  expect(game.ammo).toEqual({ magazine: 12, reserve: 24, reloadRemaining: 0 });
+  expect(game.ammo).toEqual({ magazine: 12, reserve: 96, reloadRemaining: 0 });
   tick(undefined, true);
   select(0);
   expect(game.ammo.reserve).toBe(7);
   select(2);
-  expect(game.ammo.reserve).toBe(24);
+  expect(game.ammo.reserve).toBe(96);
   expect(game.ammo.magazine).toBe(11);
 });
 
@@ -269,7 +269,7 @@ test("a fresh deployment and restart have only the pistol and knife", ({ onTestF
   function checkKit() {
     const { bag, selected } = game.loadout;
     expect(selected).toBe(2);
-    expect(game.ammo).toMatchObject({ magazine: 12, reserve: 36 });
+    expect(game.ammo).toMatchObject({ magazine: 12, reserve: 108 });
     expect([...bag.equipped.values()].map(item => item.definition)).toEqual(["pistol", "blade"]);
     expect(bag.equipped.get(2)).toMatchObject({ rarity: "common", attributes: {} });
     expect(bag.pack.slots).toHaveLength(0);

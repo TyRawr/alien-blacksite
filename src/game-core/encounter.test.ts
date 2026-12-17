@@ -126,3 +126,21 @@ test("active time excludes pauses, counts sprinting at real speed and freezes on
   expect(game.energy.held).toBe(false);
   expect(game.stats.elapsed).toBe(0);
 });
+
+test("a missed swipe signals once even with several simulation ticks per frame", () => {
+  const game = createEncounter(testRoom, () => {});
+  try {
+    const [attacker] = game.enemies;
+    attacker.state = "AttackWindup";
+    attacker.attackRemaining = dt * 2;
+    game.advance(dt, idle, () => false);
+    expect(game.crawlerAttacked).toBe(false);
+    game.advance(dt * 3, idle, () => false);
+    expect(game.player.health).toBe(100);
+    expect(game.crawlerAttacked).toBe(true);
+    game.advance(dt, idle, () => false);
+    expect(game.crawlerAttacked).toBe(false);
+  } finally {
+    game.dispose();
+  }
+});

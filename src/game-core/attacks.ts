@@ -15,7 +15,8 @@ export function stepAttacks(
   onHit: (event: DamageEvent) => void,
   launch?: (enemy: Enemy, target: Player) => void,
 ) {
-  if (enemySeconds <= 0) return;
+  const attacks = { swipe: false, spit: false };
+  if (enemySeconds <= 0) return attacks;
   for (const enemy of active) {
     if (enemy.state === "Dead" || enemy.state === "Idle") continue;
     const config = enemy.definition;
@@ -35,6 +36,8 @@ export function stepAttacks(
       // Every attempt enters recovery, even when the player evades.
       enemy.state = "AttackRecovery";
       enemy.attackRemaining = config.recoverySeconds;
+      if (config.projectile) attacks.spit ||= inReach;
+      else attacks.swipe = true;
       if (inReach) {
         if (config.projectile) launch?.(enemy, player);
         else onHit({ enemyId: enemy.id, damage: config.attackDamage });
@@ -46,4 +49,5 @@ export function stepAttacks(
       enemy.state = "Pursue";
     }
   }
+  return attacks;
 }

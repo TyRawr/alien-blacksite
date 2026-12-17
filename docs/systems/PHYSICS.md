@@ -46,7 +46,9 @@ clearance and the progress threshold for slopes and slow movement.
 
 The [collision audit](../tickets/completed/BLACKSITE-AUDIT-001.md)
 records the original height mismatch and the subsequent model adjustment.
-Crawlers and walls now reach Y = 1.20, above the shot center at Y = 0.90.
+Crawlers reach Y = 1.20. Perimeter walls and closed gates reach Y = 2.40
+in both rendering and collision. The player silhouette shows through these
+surfaces when occluded. Interior cover and vault heights are unchanged.
 Horizontal checks retain the floor footprint during jumps to contain the
 player at walls and closed gates. A separate capsule sweep at player height
 resolves Y and reports grounding and ceiling contact on the same tick.

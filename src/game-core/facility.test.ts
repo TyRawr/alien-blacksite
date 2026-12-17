@@ -48,6 +48,8 @@ test("three distinct floors meet only at boundaries with aligned open portals", 
 
 test("walk the full route in both directions without teleports or duplicate spawns", () => {
   const { entry, combat, final, game } = setup();
+  // Keep attacks and pursuit active while isolating the round trip from damage tuning.
+  game.player.armor = 20;
   const walk = (direction: typeof east, units: number) => game.advance(units / 5, direction, no);
   expect(game.currentRoom).toBe(entry);
   expect(game.enemies.size).toBe(2);

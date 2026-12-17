@@ -78,8 +78,17 @@ has since switched weapons. The visible pose does not change gameplay aim.
 ### Ammunition and reloading
 
 A newly equipped rifle has 30 rounds loaded and 120 in reserve. Both primary
-slots share reserves and ammo pickups replenish that pool even while the
-sidearm or blade is selected. The sidearm starts with 12 rounds loaded and 36 in reserve.
+slots share reserves. Preplaced ammo replenishes that pool even while the
+sidearm or blade is selected. The sidearm starts with 12 rounds loaded and 108 in reserve.
+
+Enemy deaths have a 40% chance to drop one resource when any is missing.
+Multiply the base weights (20 ammo, 12 health, 8 Energy) by each resource’s
+missing fraction at death. Full resources have zero weight. Ammo uses the
+larger missing fraction among equipped primary and pistol reserves, with
+ties going to primary. That pickup stays assigned to the chosen reserve
+and restores up to 30 rounds. Health and Energy pickups restore up to 25.
+If everything is full, skip the resource drop. Gear rolls are independent.
+
 A reload takes 1.2 seconds. See [loadout controls](INVENTORY.md#controls-and-feedback)
 for switching and interruption rules. Each
 shot costs one round, including an immediate impact. Cooldown and cap

@@ -19,7 +19,7 @@ export const opposite = {
   north: "south", south: "north", east: "west", west: "east",
 } as const;
 
-export const roomGrid = { cellSize: 1, doorWidth: 3, verticalEnvelope: 4 } as const;
+export const roomGrid = { cellSize: 1, doorWidth: 3, wallHeight: 2.4, verticalEnvelope: 4 } as const;
 export const rotations = [0, 90, 180, 270] as const;
 export type Rotation = typeof rotations[number];
 
@@ -193,7 +193,7 @@ export const combatTemplate: RoomTemplate = {
   width: 20,
   depth: 20,
   wallThickness: 0.4,
-  wallHeight: 1.2,
+  wallHeight: roomGrid.wallHeight,
   obstacles: [
     { x: -5, z: -3, width: 2, depth: 5, height: 1.5 },
     { x: -2, z: 4, width: 5, depth: 2, height: 1.5 },

@@ -183,6 +183,65 @@ item identity and floor transfer rules.
 | Stock | [ATT-026](tickets/backlog/BLACKSITE-ATT-026.md) | [ATT-027](tickets/backlog/BLACKSITE-ATT-027.md) | [ATT-028](tickets/backlog/BLACKSITE-ATT-028.md) | [ATT-029](tickets/backlog/BLACKSITE-ATT-029.md) | [ATT-030](tickets/backlog/BLACKSITE-ATT-030.md) |
 | Laser | [ATT-031](tickets/backlog/BLACKSITE-ATT-031.md) | [ATT-032](tickets/backlog/BLACKSITE-ATT-032.md) | [ATT-033](tickets/backlog/BLACKSITE-ATT-033.md) | [ATT-034](tickets/backlog/BLACKSITE-ATT-034.md) | [ATT-035](tickets/backlog/BLACKSITE-ATT-035.md) |
 
+## Phase 3B — Basic settings menu
+
+Planned for preparation and in-game pause. Preview changes immediately
+and offer a reset to defaults. Keep this phase independent of game saves.
+
+- Audio — Master volume, mute and separate sliders for gameplay effects
+  (weapons, enemies and VFX sounds), menu sounds, music and ambience.
+- Camera — Zoom presets and follow smoothing. Keep the current isometric
+  angle and use the current zoom as the default.
+- UI — HUD scale, crosshair size and a toggle for control hints.
+- Visual effects — Reduce screen flashes while keeping attack cues readable.
+
+Check that menu clicks cannot fire weapons, zoom preserves cursor aiming
+and the HUD fits at each scale. Exclude save/load and progression controls.
+
+## Phase 3C — Turtle-tops boss production
+
+Use Turtle-tops to establish a [repeatable boss workflow](BOSS_PRODUCTION.md).
+Start from the [concept and palette](TURTLE_TOPS.md). Plan dedicated boss arenas
+with 8–10 units of vertical clearance, a larger floor area, gradual camera
+zoom-out on entry and custom lighting and effects. Preserve the 4-unit
+envelope for regular rooms. The proxy supports early gameplay
+work while the final art is in production. Dependencies are listed in each ticket.
+
+### Reference and scale
+
+- [ ] [BLACKSITE-BOSS-001 — Orthographic turnaround and scale study](tickets/backlog/BLACKSITE-BOSS-001.md)
+- [ ] [BLACKSITE-BOSS-002 — Blender blockout and arena fit](tickets/backlog/BLACKSITE-BOSS-002.md)
+
+### Model and materials
+
+- [ ] [BLACKSITE-BOSS-003 — Anatomy and primary sculpt](tickets/backlog/BLACKSITE-BOSS-003.md)
+- [ ] [BLACKSITE-BOSS-004 — Shell, rock armor and surface detail](tickets/backlog/BLACKSITE-BOSS-004.md)
+- [ ] [BLACKSITE-BOSS-005 — Game mesh, UVs and bakes](tickets/backlog/BLACKSITE-BOSS-005.md)
+- [ ] [BLACKSITE-BOSS-006 — Textures and emissive materials](tickets/backlog/BLACKSITE-BOSS-006.md)
+
+### Rig and motion
+
+- [ ] [BLACKSITE-BOSS-007 — Skeleton, controls and skin weights](tickets/backlog/BLACKSITE-BOSS-007.md)
+- [ ] [BLACKSITE-BOSS-008 — Idle, walk and turn cycles](tickets/backlog/BLACKSITE-BOSS-008.md)
+- [ ] [BLACKSITE-BOSS-009 — Jaw snap](tickets/backlog/BLACKSITE-BOSS-009.md)
+- [ ] [BLACKSITE-BOSS-010 — Horn charge](tickets/backlog/BLACKSITE-BOSS-010.md)
+- [ ] [BLACKSITE-BOSS-011 — Ground slam](tickets/backlog/BLACKSITE-BOSS-011.md)
+- [ ] [BLACKSITE-BOSS-012 — Tail sweep](tickets/backlog/BLACKSITE-BOSS-012.md)
+- [ ] [BLACKSITE-BOSS-013 — Roar, hit reaction, stagger and death](tickets/backlog/BLACKSITE-BOSS-013.md)
+
+### Export and playable combat
+
+- [ ] [BLACKSITE-BOSS-014 — GLB export and Babylon playback](tickets/backlog/BLACKSITE-BOSS-014.md)
+- [ ] [BLACKSITE-BOSS-015 — Boss definition, movement and collision](tickets/backlog/BLACKSITE-BOSS-015.md)
+- [ ] [BLACKSITE-BOSS-016 — Attack selection and damage timing](tickets/backlog/BLACKSITE-BOSS-016.md)
+- [ ] [BLACKSITE-BOSS-017 — Connect the animated boss to combat](tickets/backlog/BLACKSITE-BOSS-017.md)
+- [ ] [BLACKSITE-BOSS-018 — Attack cues, sound and impact effects](tickets/backlog/BLACKSITE-BOSS-018.md)
+
+### Encounter and handoff
+
+- [ ] [BLACKSITE-BOSS-019 — Arena and expedition integration](tickets/backlog/BLACKSITE-BOSS-019.md)
+- [ ] [BLACKSITE-BOSS-020 — Playtest, optimize and archive the boss](tickets/backlog/BLACKSITE-BOSS-020.md)
+
 ## Phase 4 — Persistent RPG progression
 
 - Character progression
@@ -196,7 +255,7 @@ item identity and floor transfer rules.
 
 - Additional weapons
 - Additional enemies
-- Boss encounters
+- Additional boss encounters using the [Phase 3C workflow](BOSS_PRODUCTION.md)
 - Skins
 - Achievements
 - Audio

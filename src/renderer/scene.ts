@@ -1,3 +1,4 @@
+import { markWall } from "./player-highlight";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
@@ -36,7 +37,10 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
   // Leave space for raised walls and keep the near corner beyond the near plane.
   const rooms = [room, ...others];
   const viewSize = Math.max(...rooms.map(r => Math.max(r.width, r.depth))) + 4;
-  const camera = createIsometricCamera(scene, new Vector3(room.origin.x, 0, room.origin.z), viewSize, viewSize);
+  const zoom = 1.1;
+  // Center room previews vertically. The player view takes over the target in gameplay.
+  const center = new Vector3(room.origin.x, room.wallHeight / 2, room.origin.z);
+  const camera = createIsometricCamera(scene, center, viewSize, viewSize / zoom);
   lightFacility(scene);
 
   const flashlightSurfaces: Mesh[] = [];
@@ -53,6 +57,7 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
   function addBlocks(name: string, blocks: readonly Block[], color: Color3) {
     const material = new StandardMaterial(name, scene);
     material.diffuseColor = color;
+    if (name === "wall" || name === "gate") markWall(material);
     blocks.forEach(({ x, z, width, depth, height }, index) => {
       const mesh = CreateBox(`${name}-${index}`, { width, depth, height }, scene);
       mesh.position.set(x, height / 2, z);
@@ -100,6 +105,7 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
     }
   }
   const barrier = new StandardMaterial("lockdown", scene);
+  markWall(barrier);
   barrier.disableLighting = true;
   barrier.emissiveColor = new Color3(1, 0.04, 0.12);
   let shown: readonly Block[] | undefined;

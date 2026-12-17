@@ -21,7 +21,7 @@ import { createPlayer, createSimulation, damagePlayer, type Movement } from "./p
 import { createProjectiles } from "./projectiles";
 import { pursue } from "./pursuit";
 import { createWaves } from "./waves";
-import type { ActorPosition, Point, Room } from "./room";
+import type { ActorPosition, Block, Point, Room } from "./room";
 
 export interface FloorCarry {
   run: ReturnType<typeof createRun>;
@@ -67,7 +67,6 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     const stats = { elapsed: 0, sprintDuration: 0, enemiesDefeated: 0, damageTaken: 0, roomsCleared: 0 };
     const solids = [...layout];
     const player = createPlayer(room.playerSpawn);
-    const loot = createLoot(random);
     const visited = new Map<string, Set<Enemy>>();
     const enemies = createEnemies([], crawler, enemy => {
       for (const owner of rooms) {
@@ -105,6 +104,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       if (selected >= 0 && selected < 3) shots.applyStats(values.ranged);
       melee.applyStats(values.blade);
     });
+    const loot = createLoot(random, player, shots, simulation.sprint.energy, saved.bag.equipped);
     // Loot rolls never consume generation or proximity pickup randomness.
     const gear = createGearLoot(loadout, gearRandom(floor?.seed, floor?.floorIndex), resources.award);
     gear.supply(room, navigation.get(room)!);
@@ -180,13 +180,16 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     loadout.reconcile();
   }
 
+  let crawlerAttacked = false;
+  let spitterAttacked = false;
   function advance(
     seconds: number, movement: Movement, consumeFire: () => boolean,
     consumeReload?: () => boolean, consumeJump?: () => boolean, consumeMelee?: () => boolean,
     consumeSelection?: () => Selection | undefined,
   ) {
+    crawlerAttacked = spitterAttacked = false;
     if (state !== "Playing") return 1;
-    const { player, enemies, shots, enemyShots, simulation, sprint } = world;
+    const { player, enemies, shots, enemyShots, simulation } = world;
     const alpha = simulation.advance(seconds, movement, (dt, sprinted) => {
       world.resources.tick();
       world.stats.elapsed += dt;
@@ -225,9 +228,13 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       if (waves) motion.setLocked(next, !!waves.barriers);
       const before = player.health;
       enemyShots.step(player, simulation.previous, dt);
-      stepAttacks(local, player, motion.castCover, dt, hit => damagePlayer(player, hit.damage), enemyShots.launch);
+      // Coalesce simultaneous strikes without skipping later simulation ticks.
+      const attacks = stepAttacks(local, player, motion.castCover, dt,
+        hit => damagePlayer(player, hit.damage), enemyShots.launch);
+      crawlerAttacked ||= attacks.swipe;
+      spitterAttacked ||= attacks.spit;
       world.stats.damageTaken += before - player.health;
-      world.loot.step(dt, player, shots, sprint.energy, world.solids);
+      world.loot.step(dt, world.solids);
       if (player.health > 0) world.gear.step(player.position, world.solids, objectiveReady());
     }, consumeJump);
     if (player.health === 0) {
@@ -243,6 +250,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get rewardFeedback() { return world.resources.feedback; },
     get state() { return state; },
     get stats() { return stats(); },
+    get damageTaken() { return world.stats.damageTaken; },
     get extraction() { return padStatus(destination?.extraction); },
     get transition() { return padStatus(destination?.transition); },
     transitionState(): FloorCarry | undefined {
@@ -291,6 +299,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get pickups() { return world.loot.active; },
     get pickupFeedback() { return world.loot.feedback; },
     get waveStatus() { return world.waves.get(world.current)?.status; },
+    get solids(): readonly Block[] { return world.solids; },
     get barriers() { return world.waves.get(world.current)?.barriers; },
     get currentRoom() { return world.current; },
     get visitedRooms(): ReadonlyMap<string, ReadonlySet<Enemy>> { return world.visited; },
@@ -303,10 +312,13 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get weapon() { return world.shots.weapon; },
     get ammo() { return world.shots.ammo; },
     get enemyShots() { return world.enemyShots.active; },
+    get spitterAttacked() { return spitterAttacked; },
+    get crawlerAttacked() { return crawlerAttacked; },
     get pistolFeedback() { return world.shots.pistolFeedback; },
     targetUnderPointer(top: Required<ActorPosition>, floor: Required<ActorPosition>) {
       return projectileHit(top, floor, top.y, motion.castCover, world.enemies.active, floor.y)?.point ?? floor;
     },
+    get impacts() { return world.shots.impacts; },
     get impact() { return world.shots.impact; },
     get shots() { return world.shots.active; },
     advance,
@@ -314,6 +326,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     reset() {
       for (const r of rooms) motion.setLocked(r, false);
       carry = undefined;
+      crawlerAttacked = spitterAttacked = false;
       world = initialState();
       state = "Playing";
     },

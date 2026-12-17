@@ -1,9 +1,10 @@
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { createPlayer } from "../game-core/player";
 import { createPlayerView } from "./player";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { expect, test } from "vitest";
-import { createEnemies } from "../game-core/enemies";
+import { createEnemies, rangedCrawler } from "../game-core/enemies";
 import { testRoom } from "../game-core/room";
 import { createEnemyView } from "./enemies";
 import { createScene } from "./scene";
@@ -13,23 +14,31 @@ test("three Crawlers render, flash individually and release their meshes on deat
   try {
     const { scene, camera, flashlightSurfaces } = createScene(engine);
     const { beam } = createPlayerView(camera, createPlayer(testRoom.playerSpawn), flashlightSurfaces);
-    const baseline = scene.meshes.length;
     const enemies = createEnemies(testRoom.enemySpawns);
     const sync = createEnemyView(scene, beam);
+    const baseline = scene.meshes.length;
     sync(enemies.active, 0);
     scene.render();
-    expect(scene.meshes.length).toBe(baseline + 3);
+    expect(scene.meshes.length).toBe(baseline + 21);
     const [first] = enemies.active;
     const mesh = scene.getMeshByName("crawler-0")!;
     expect(mesh.position.x).toBe(first.position.x);
     expect(mesh.position.z).toBe(first.position.z);
+    first.state = "Pursue";
     first.position.x += 2;
     sync(enemies.active, 1 / 60, 0.5);
     expect(mesh.position.x).toBeCloseTo(first.previous.x + 1);
+    expect(mesh.rotation.y).toBeCloseTo(Math.PI / 2);
+    const a = scene.getMeshByName("legs-a")!;
+    const b = scene.getMeshByName("legs-b")!;
+    expect(a.position.y).toBeGreaterThan(0);
+    expect(b.position.y).toBe(0);
+    expect(a.position.z).toBeCloseTo(-b.position.z);
     const red = mesh.material as StandardMaterial;
+    expect(red.diffuseTexture).toBeTruthy();
     expect(red.emissiveColor.r).toBeLessThan(0.05);
     expect(mesh.lightSources).toContain(beam);
-    expect(beam.includedOnlyMeshes).toHaveLength(flashlightSurfaces.length + 3);
+    expect(beam.includedOnlyMeshes).toHaveLength(flashlightSurfaces.length + 21);
     enemies.damage(first, 25);
     sync(enemies.active, 1 / 60);
     expect(mesh.material?.name).toBe("crawler-hit");
@@ -46,29 +55,107 @@ test("three Crawlers render, flash individually and release their meshes on deat
   }
 });
 
-test("windup grows and turns gold, then resets on recovery", () => {
+test("swipe draws back, crosses the target at impact and follows through without swelling", () => {
   const engine = new NullEngine();
   try {
     const { scene } = createScene(engine);
-    const enemies = createEnemies(testRoom.enemySpawns);
+    const enemies = createEnemies([{ x: 0, z: 0 }]);
     const [enemy] = enemies.active;
     const sync = createEnemyView(scene);
-    enemy.state = "AttackWindup";
-    enemy.attackRemaining = 0.4;
     sync(enemies.active, 0);
-    const mesh = scene.getMeshByName("crawler-0")!;
-    expect(mesh.material?.name).toBe("crawler-windup");
-    expect((mesh.material as StandardMaterial).disableLighting).toBe(true);
-    const size = mesh.scaling.x;
-    enemy.attackRemaining = 0.1;
-    sync(enemies.active, 0.3);
-    expect(mesh.scaling.x).toBeGreaterThan(size);
-    mesh.computeWorldMatrix(true);
-    expect(mesh.getBoundingInfo().boundingBox.minimumWorld.y).toBeCloseTo(0);
+    const body = scene.getMeshByName("crawler-0")!;
+    const claw = scene.getMeshByName("swipe-claw")!;
+    const eyes = scene.getMeshByName("eyes")!;
+    const skin = body.material;
+    function pose(remaining: number) {
+      enemy.attackRemaining = remaining;
+      sync(enemies.active, 0);
+      expect(body.material).toBe(skin);
+      expect(body.useVertexColors).toBe(true);
+      expect(body.scaling.asArray()).toEqual([1, 1, 1]);
+      return Vector3.TransformCoordinates(new Vector3(.07, -.17, .96), claw.computeWorldMatrix(true));
+    }
+    const rest = pose(0);
+    enemy.state = "AttackWindup";
+    const raised = pose(.12);
+    expect(eyes.material?.name).toBe("crawler-windup");
+    expect(raised.y).toBeGreaterThan(rest.y);
+    expect(raised.x).toBeGreaterThan(rest.x);
     enemy.state = "AttackRecovery";
-    sync(enemies.active, 0.1);
-    expect(mesh.material?.name).toBe("crawler");
-    expect(mesh.scaling.x).toBe(1);
+    const impact = pose(enemy.definition.recoverySeconds);
+    expect(eyes.material?.name).toBe("brood-eyes");
+    expect(Math.abs(impact.x)).toBeLessThan(.05);
+    expect(impact.z).toBeGreaterThan(1);
+    expect(pose(.72).x).toBeLessThan(-.45);
+    expect(pose(.1).equalsWithEpsilon(rest)).toBe(true);
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("stationary attackers face the rendered player after deployment and during strafing", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene, camera, flashlightSurfaces } = createScene(engine);
+    const player = createPlayerView(camera, createPlayer({ x: 0, z: 8 }), flashlightSurfaces);
+    const sync = createEnemyView(scene, player.beam, player.position);
+    const enemies = createEnemies([{ x: -1, z: 0 }, { x: 0, z: 1 }]);
+    player.reset(createPlayer({ x: 0, z: 0 }));
+    for (const enemy of enemies.active) enemy.state = "AttackWindup";
+    sync(enemies.active, 0);
+    const west = scene.getMeshByName("crawler-0")!;
+    const north = scene.getMeshByName("crawler-1")!;
+    expect(west.rotation.y).toBeCloseTo(Math.PI / 2);
+    expect(north.rotation.y).toBeCloseTo(Math.PI);
+
+    player.update({ x: 0, z: 0 }, { x: 0, z: -2 }, .5, 1 / 60);
+    sync(enemies.active, 1 / 60, .5);
+    expect(west.rotation.y).toBeCloseTo(3 * Math.PI / 4);
+    for (const enemy of enemies.active) enemy.state = "AttackRecovery";
+    player.update({ x: 0, z: -2 }, { x: -1, z: -1 }, 1, 1 / 60);
+    sync(enemies.active, 1 / 60);
+    expect(west.rotation.y).toBeCloseTo(Math.PI);
+    expect(north.rotation.y).toBeCloseTo(Math.atan2(-1, -2));
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("Spitter sacs fill and contract as the spout recoils independently of melee claws", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene } = createScene(engine);
+    const enemies = createEnemies([{ x: 0, z: 0 }]);
+    const [spitter] = enemies.spawnGroup([{ x: 2, z: 0 }], rangedCrawler);
+    const sync = createEnemyView(scene);
+    sync(enemies.active, 0);
+    const body = scene.getMeshByName("crawler-1")!;
+    const melee = scene.getMeshByName("crawler-0")!;
+    const texture = (body.material as StandardMaterial).diffuseTexture;
+    expect(texture).toBeTruthy();
+    expect(texture).not.toBe((melee.material as StandardMaterial).diffuseTexture);
+    expect(body.getChildMeshes().some(part => part.name === "swipe-claw")).toBe(false);
+    const sac = scene.getMeshByName("left-sac")!;
+    const mouth = scene.getMeshByName("spout")!;
+    const rest = sac.scaling.y;
+    spitter.state = "AttackWindup";
+    spitter.attackRemaining = .01;
+    sync(enemies.active, 0);
+    expect(sac.scaling.y).toBeGreaterThan(rest);
+    const extended = mouth.position.z;
+    expect(mouth.position.y).toBe(rangedCrawler.projectile!.height);
+    spitter.state = "AttackRecovery";
+    spitter.attackRemaining = rangedCrawler.recoverySeconds;
+    sync(enemies.active, 0);
+    expect(mouth.position.z).toBeLessThan(extended);
+    expect(sac.scaling.y).toBeLessThan(rest);
+    spitter.attackRemaining -= .5;
+    sync(enemies.active, 0);
+    expect(sac.scaling.y).toBeCloseTo(rest);
+    enemies.damage(spitter, 100);
+    sync(enemies.active, 0);
+    expect(sac.isDisposed()).toBe(true);
+    expect(melee.isDisposed()).toBe(false);
   } finally {
     engine.dispose();
   }

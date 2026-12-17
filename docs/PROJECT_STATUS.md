@@ -1,5 +1,17 @@
 # BLACKSITE - Project Status
 
+[ART-007](tickets/in-progress/BLACKSITE-ART-007.md) awaits review of the [Turtle-tops concept and palette](TURTLE_TOPS.md).
+[VFX-001](tickets/in-progress/BLACKSITE-VFX-001.md) awaits visual review of combat particles and blood splatters.
+[ART-006](tickets/in-progress/BLACKSITE-ART-006.md) awaits visual review of taller walls and the player highlight.
+[BAL-002](tickets/in-progress/BLACKSITE-BAL-002.md) awaits validation of 108 pistol reserve rounds.
+[AUDIO-002](tickets/in-progress/BLACKSITE-AUDIO-002.md) awaits listening review of the lower wall impact tone.
+[BAL-001](tickets/in-progress/BLACKSITE-BAL-001.md) awaits playtesting of 35 Spitter and 20 Crawler damage.
+[ART-005](tickets/in-progress/BLACKSITE-ART-005.md) awaits visual and listening review of player damage feedback.
+[ART-004](tickets/in-progress/BLACKSITE-ART-004.md) awaits visual and audio review of the Spitter and wet spit projectile.
+[AUDIO-001](tickets/in-progress/BLACKSITE-AUDIO-001.md) awaits listening review of the softened Crawler swoosh.
+[CAM-001](tickets/in-progress/BLACKSITE-CAM-001.md) awaits human validation of 10% closer framing.
+[LOOT-001](tickets/in-progress/BLACKSITE-LOOT-001.md) awaits human validation of need-based enemy drops.
+[ART-003](tickets/in-progress/BLACKSITE-ART-003.md) awaits human validation of Crawler attack facing after deployment and restart.
 [DEPLOY-001](tickets/in-progress/BLACKSITE-DEPLOY-001.md) awaits portfolio validation.
 
 ## Phase 3 — Inventory and weapon customization
@@ -14,7 +26,8 @@ Space jumps cost 10 Energy. Entry has a ramp, deck, stairs and a
 yellow-banded obstacle for optional 15 Energy vaults.
 
 The [collision audit and height revision](tickets/completed/BLACKSITE-AUDIT-001.md)
-are approved. Crawlers, walls and gates reach 1.20 units above the floor.
+are approved. Crawlers reach 1.20 units. ART-006 raises walls and gates to
+2.40 units and adds a highlight where they obscure the player.
 The robot samples the held pistol or rifle muzzle and aims at the cursor surface.
 Review the feel before revising the aiming requirements.
 
@@ -27,6 +40,11 @@ alignment, quick melee, switching and armor during movement. Use `?robot=0`
 for the original Meshy comparison.
 
 ## Handoff
+
+[Phase 3C](ROADMAP.md#phase-3c--turtle-tops-boss-production) is planned.
+Its first ticket is [BOSS-001](tickets/backlog/BLACKSITE-BOSS-001.md) after
+ART-007 review. Dedicated boss arenas are approved for planning at 8–10 units of
+vertical clearance. Regular rooms retain their 4-unit limit.
 [INV-015](tickets/in-progress/BLACKSITE-INV-015.md) awaits human validation of the full backpack cheat (`?cheat=1`).
 
 Phase 1A.6 is complete. [PHYS-010](tickets/completed/BLACKSITE-PHYS-010.md)
@@ -48,7 +66,7 @@ Next after approval is [INV-014](tickets/backlog/BLACKSITE-INV-014.md).
 [Phase 3A](ROADMAP.md#phase-3a--weapons-and-hit-feedback) has five planned
 weapon types starting with [WPN-001](tickets/in-progress/BLACKSITE-WPN-001.md).
 [Attachment tickets](ROADMAP.md#weapon-attachment-tickets), shared explosion physics and throwable grenades are in backlog.
-WPN-001 awaits human validation of pistol presentation, aiming and the 12 loaded plus 36 reserve rounds.
+WPN-001 awaits review of pistol presentation and aiming. BAL-002 sets 12 loaded and 108 reserve rounds.
 Preparation pairs Loadout and backpack with a 12×14 stash.
 Fresh deployments start with a common pistol selected, a knife and an empty backpack. Two crates and two optional rooms fund 18 scrap.
 Open Market & Workshop from preparation or the report. Trades update the secured kit for restart.
@@ -63,7 +81,7 @@ The phase chip is available at the market. Loot tuning is provisional.
 
 Equipment bonuses apply in play. Accuracy and legendary effects remain inactive.
 
-All 415 tests and both production and physics builds passed. Earlier default
+All 433 tests and both production and physics builds passed. Earlier default
 parallel runs timed out in main.test.ts.
 No gameplay blocker recorded. Player shots sample enemies once per tick.
-Vite flags the main game chunk at 1.77 MB gzipped. Check startup on target devices.
+Vite flags the main game chunk at 1.78 MB gzipped. Check startup on target devices.

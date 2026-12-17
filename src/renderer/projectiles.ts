@@ -1,18 +1,43 @@
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { Projectile } from "../game-core/projectiles";
+import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { oval, spike, type XYZ } from "./crawler";
+
+function spitGeometry() {
+  const drops: VertexData[] = [];
+  const mucus: XYZ = [.53, .79, .59];
+  const film: XYZ = [.78, .92, .68];
+  const glint: XYZ = [1, 1, .96];
+  // Keep the leading surface at +.325, with a narrowing strand behind it.
+  oval(drops, mucus, [0, 0, .155], [.25, .22, .34]);
+  spike(drops, mucus, [0, 0, .12], [.028, .015, -.17], .205, .038);
+  oval(drops, film, [.028, .015, -.16], [.084, .078, .115]);
+  oval(drops, film, [-.018, -.018, -.285], [.056, .06, .08]);
+  oval(drops, glint, [.035, .098, .163], [.068, .028, .112]);
+  oval(drops, glint, [-.048, .093, .13], [.035, .031, .043]);
+  return drops[0].merge(drops.slice(1));
+}
 
 export function createProjectileView(scene: Scene, hostile = false) {
   let flash: Mesh | undefined;
   const meshes = new Map<Projectile, Mesh>();
   const name = hostile ? "enemy-projectile" : "projectile";
   const light = new StandardMaterial(name, scene);
-  light.disableLighting = true;
-  light.emissiveColor = hostile ? new Color3(1, 0.08, 0.62) : new Color3(0.6, 0.95, 1);
+  const spit = hostile ? spitGeometry() : undefined;
+  if (hostile) {
+    light.alpha = .88;
+    light.specularColor = new Color3(.95, 1, .94);
+    light.specularPower = 52;
+    light.emissiveColor = new Color3(.12, .17, .11);
+  } else {
+    light.disableLighting = true;
+    light.emissiveColor = new Color3(.6, .95, 1);
+  }
 
   return (active: ReadonlySet<Projectile>, alpha: number,
     impact?: { point: { x: number; y: number; z: number }; ticks: number }) => {
@@ -37,7 +62,12 @@ export function createProjectileView(scene: Scene, hostile = false) {
       const length = .65 * scale;
       let mesh = meshes.get(shot);
       if (!mesh) {
-        mesh = CreateBox(name, { width: .18 * scale, height: .18 * scale, depth: length }, scene);
+        if (spit) {
+          mesh = new Mesh(name, scene);
+          spit.applyToMesh(mesh);
+        } else {
+          mesh = CreateBox(name, { width: .18 * scale, height: .18 * scale, depth: length }, scene);
+        }
         mesh.material = light;
         mesh.isPickable = false;
         mesh.rotation.y = Math.atan2(shot.velocity.x, shot.velocity.z);

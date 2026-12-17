@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { pistolAudio } from "./pistol-audio";
+import { combatAudio } from "./combat-audio";
 import { bindPreparation } from "./preparation-panel";
 import { createMarket } from "./game-core/market";
 import { cheatBackpack } from "./game-core/backpack";
@@ -25,7 +25,7 @@ const seedLabel = document.querySelector<HTMLOutputElement>("#seed")!;
 if (initial.notice) seedLabel.value = initial.notice;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#viewport")!;
-const snap = pistolAudio(canvas);
+const audio = combatAudio(canvas);
 const results = document.querySelector<HTMLDialogElement>("#results")!;
 const restart = document.querySelector<HTMLButtonElement>("#restart")!;
 const cheat = new URLSearchParams(window.location.search).get("cheat") === "1";
@@ -40,7 +40,7 @@ marketDialog.addEventListener("close", () => {
   if (preparation.open) openPreparation();
 });
 document.querySelector("#prepare")!.addEventListener("click", openPreparation);
-const engine = new Engine(canvas, true);
+const engine = new Engine(canvas, true, { stencil: true });
 function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
   const [room, ...others] = floor.rooms;
   const encounter = createEncounter(room, showResults, others, undefined, undefined, carry, floor, market);
@@ -53,7 +53,7 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
       ...world, floor, encounter, view,
       updateHud: createHud(document, floor.rooms.find(r => r.extraction)?.rotation),
       updateMelee: createMeleeView(scene),
-      updateEnemies: createEnemyView(scene, view.beam),
+      updateEnemies: createEnemyView(scene, view.beam, view.position),
       updatePickups: createPickupView(scene),
       updateGear: createGearView(scene),
       updateShots: createProjectileView(scene),
@@ -175,6 +175,7 @@ function showResults() {
 results.addEventListener("keydown", event => event.stopPropagation());
 results.addEventListener("cancel", event => event.preventDefault());
 function deploy() {
+  audio.unlock();
   preparation.close();
   panel?.dispose();
   panel = undefined;
@@ -184,6 +185,7 @@ function deploy() {
     const { encounter, view } = active;
     if (initial.notice) seedLabel.value = initial.notice;
     encounter.reset();
+    active.updateEnemies.reset();
     movement.clear();
     pointer.reset();
     view.reset(encounter.player);
@@ -223,6 +225,8 @@ engine.runRenderLoop(() => {
         player.shotOrigin = view.weaponTip(player.aim);
       }
     };
+    const { surface, enemy } = encounter.impacts;
+    const damageBefore = encounter.damageTaken;
     const shotsBefore = encounter.pistolFeedback.shots;
     const alpha = encounter.advance(seconds, movement.input, () => {
       // Each firing tick sees its own launch height, including a landing mid-frame.
@@ -234,8 +238,14 @@ engine.runRenderLoop(() => {
       const wheel = pointer.consumeCycle();
       return key ?? wheel;
     });
-    if (encounter.pistolFeedback.shots !== shotsBefore) snap();
-    view.update(encounter.previous, player.position, alpha, seconds);
+    if (encounter.pistolFeedback.shots !== shotsBefore) audio.snap();
+    if (encounter.impacts.surface !== surface) audio.impact("surface");
+    if (encounter.impacts.enemy !== enemy) audio.impact("enemy");
+    if (encounter.spitterAttacked) audio.spitterAttack();
+    if (encounter.crawlerAttacked) audio.crawlerAttack();
+    const hit = encounter.damageTaken > damageBefore;
+    if (hit) audio.hurt();
+    view.update(encounter.previous, player.position, alpha, seconds, hit);
     updateAim();
     view.face(player.aim);
     updateShots(encounter.shots, alpha, encounter.impact);
@@ -245,12 +255,13 @@ engine.runRenderLoop(() => {
     updatePickups(encounter.pickups);
     const target = encounter.gearTarget(projectPointer(camera, rect, cursor));
     active.updateGear(encounter.gear.active, player.position, target, movement.highlighting);
-    updateEnemies(encounter.enemies, seconds, alpha);
+    updateEnemies(encounter.enemies, seconds, alpha, encounter.solids);
     updateHud(encounter, target, movement.highlighting);
   }
   view.setEquipment(encounter.loadout.bag.equipped, encounter.loadout.selected,
     encounter.windingUp ? "windup" : encounter.meleeArc ? "strike" : undefined);
   canvas.toggleAttribute("data-playing", encounter.state === "Playing");
+  canvas.toggleAttribute("data-hurt", encounter.state === "Playing" && view.hurtGlow);
   canvas.toggleAttribute("data-hit", encounter.state === "Playing" && encounter.pistolFeedback.hitTicks > 0);
   updateMelee(encounter.meleeArc);
   scene.render();

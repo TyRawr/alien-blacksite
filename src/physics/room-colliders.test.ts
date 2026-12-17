@@ -31,6 +31,7 @@ test.each([undefined, "entry", "combat", "final"])("static bounds match the %s l
   expect(world.bodies.len()).toBe(0);
   for (const [i, room] of rooms.entries()) {
     const { floor, solids, gates, setLocked } = installed[i];
+    expect(room.wallHeight).toBe(2.4);
     expect(floor.translation()).toMatchObject(room.origin);
     expect(floor.translation().y + floor.halfExtents()!.y).toBeCloseTo(0);
     expect(floor.halfExtents()!.x * 2).toBe(room.width);
@@ -52,6 +53,7 @@ test.each([undefined, "entry", "combat", "final"])("static bounds match the %s l
       for (const { x, z } of room.sockets) {
         setLocked(false);
         expect(ray(x, z)).not.toBeNull();
+        expect(ray(x, z, 2.3)).not.toBeNull();
         expect(ray(x, z, room.wallHeight + 0.1)).toBeNull();
       }
     }
@@ -80,7 +82,8 @@ test("floor support and capsule clearance across both seams follow same-tick gat
       combat.setLocked(true);
       expect(combat.gates).toContain(sweep()?.collider);
       expect(combat.gates).toContain(ray(x, z)?.collider);
-      expect(ray(x, z, 1.3)).toBeNull();
+      expect(combat.gates).toContain(ray(x, z, 2.3)?.collider);
+      expect(ray(x, z, 2.5)).toBeNull();
       world.step();
       combat.setLocked(false);
       expect(sweep()).toBeNull();

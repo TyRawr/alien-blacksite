@@ -3,7 +3,7 @@ import { combatTemplate, roomGrid, type RoomTemplate } from "./room";
 
 export const templates: readonly RoomTemplate[] = [
   {
-    id: "entry", width: 16, depth: 14, wallThickness: 0.4, wallHeight: 1.2,
+    id: "entry", width: 16, depth: 14, wallThickness: 0.4, wallHeight: roomGrid.wallHeight,
     playerSpawn: { x: -6, z: -4 },
     enemySpawns: [],
     surfaces: [
@@ -29,7 +29,7 @@ export const templates: readonly RoomTemplate[] = [
     ] },
   },
   {
-    id: "final", width: 24, depth: 22, wallThickness: 0.4, wallHeight: 1.2,
+    id: "final", width: 24, depth: 22, wallThickness: 0.4, wallHeight: roomGrid.wallHeight,
     extraction: { x: 9, z: 0, radius: 1.5 },
     playerSpawn: { x: -10, z: 0 },
     enemySpawns: [{ x: -3, z: 8 }, { x: -3, z: -8 }, { x: 9, z: 7 }, { x: 9, z: -7 },

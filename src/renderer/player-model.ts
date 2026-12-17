@@ -109,6 +109,7 @@ export async function loadPlayerModel(anchor: Mesh) {
     run.goToFrame(run.from + phase * (run.to - run.from), true);
   };
   function reset() {
+    feet.rotation.setAll(0);
     idleTime = phase = weight = 0;
     travelX = travelZ = lateral = longitudinal = blend = 0;
     pose();
@@ -120,7 +121,8 @@ export async function loadPlayerModel(anchor: Mesh) {
     aimPistol: pistol?.aimAt,
     pistolTip: pistol?.tip,
     setPistol(enabled: boolean) { pistol?.setEnabled(enabled); },
-    update(dx: number, dz: number, seconds: number) {
+    update(dx: number, dz: number, seconds: number, flinch = 0) {
+      feet.rotation.set(-.1 * flinch, 0, .07 * flinch);
       const distance = Math.hypot(dx, dz);
       const moving = distance > 0.0001;
       idleTime = (idleTime + seconds) % ((idle.to - idle.from) / clipFps);

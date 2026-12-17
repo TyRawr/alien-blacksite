@@ -22,7 +22,7 @@ function combat() {
 }
 
 test.for([
-  ["grounded", -1, 10], ["early", 2, 10], ["on release", 46, 0], ["timed", 55, 0], ["late", 90, 10],
+  ["grounded", -1, 35], ["early", 2, 35], ["on release", 46, 0], ["timed", 55, 0], ["late", 90, 35],
 ] as const)("Combat opener against a %s player", ([, jumpTick, damage], { onTestFinished }) => {
   const { game, shooter } = combat();
   onTestFinished(game.dispose);
@@ -93,7 +93,7 @@ test.for([false, true])("a swept low shot respects gate locked=%s", (locked, { o
   shots.launch(shooter, player);
   motion.setLocked(rooms[1], locked);
   for (let i = 0; i < 40; i++) shots.step(player, player.position, tickSeconds);
-  expect(player.health).toBe(locked ? 100 : 90);
+  expect(player.health).toBe(locked ? 100 : 65);
   expect(shots.active.size).toBe(0);
 });
 
@@ -132,7 +132,7 @@ test("a moving capsule crossing the shot between samples still takes damage", ()
   shots.launch(shooter, player);
   player.position.z = 1;
   shots.step(player, { x: 1, z: -1 }, tickSeconds);
-  expect(player.health).toBe(90);
+  expect(player.health).toBe(65);
   expect(shots.active.size).toBe(0);
 });
 
@@ -144,4 +144,17 @@ test("cover reached during windup cancels release and starts recovery", ({ onTes
   game.advance(rangedCrawler.windupSeconds, idle, no);
   expect(shooter.state).toBe("AttackRecovery");
   expect(game.enemyShots.size).toBe(0);
+});
+
+test("the third direct Spitter hit kills a full-health unarmored player", () => {
+  const shots = createEnemyShots(testCover([]));
+  const [shooter] = createEnemies([{ x: 0, z: 0 }], rangedCrawler).active;
+  const player = createPlayer({ x: 3, z: 0 });
+  expect(player.armor).toBe(0);
+  expect(player.health).toBe(100);
+  for (const remaining of [65, 30, 0]) {
+    shots.launch(shooter, player);
+    for (let i = 0; i < 30; i++) shots.step(player, player.position, tickSeconds);
+    expect(player.health).toBe(remaining);
+  }
 });

@@ -1,17 +1,25 @@
 import { rifleEncounter } from "./test-kit";
 import { expect, test, vi } from "vitest";
 import { createFacility } from "./facility";
-import { aimAt, damagePlayer } from "./player";
+import { createLoot } from "./loot";
+import { createSprint } from "./energy";
+import { createNavigation } from "./navigation";
+import { createProjectiles } from "./projectiles";
+import { aimAt, createPlayer, damagePlayer } from "./player";
 
 const idle = { up: 0, right: 0 };
 const no = () => false;
 const dt = 1 / 60;
 
-function kill(roll: number) {
+function kill(roll: number, health = 50, reserve = 120, energy = 50) {
   const [entry, combat] = createFacility();
   entry.enemySpawns = [{ x: -4, z: -4 }];
   const random = vi.fn(() => roll);
   const game = rifleEncounter(entry, no, [combat], no, random);
+  game.player.health = health;
+  game.ammo.reserve = reserve;
+  game.energy.current = energy;
+  game.energy.delay = 2;
   const [enemy] = game.enemies;
   aimAt(game.player, enemy.position);
   game.advance(0.5, idle, () => true);
@@ -35,6 +43,8 @@ test.each([
 
 test.each([0.6, 0.8, 0.92])("full resources preserve loot and partial gains clamp once (%f)", roll => {
   const { game, tick, enemy } = kill(roll);
+  game.player.health = game.player.maxHealth;
+  game.energy.current = game.energy.maximum;
   game.ammo.reserve = 240;
   game.player.position = { ...enemy.position };
   tick();
@@ -110,4 +120,40 @@ test("a pickup restores Energy without bypassing the sprint release requirement"
   game.setSprint(true);
   game.advance(dt, { right: 1, up: -1 }, no);
   expect(game.energy.active).toBe(true);
+});
+
+test.each([
+  [100, 240, 100, undefined],
+  [100, 239, 100, "ammo"],
+  [99, 240, 100, "health"],
+  [100, 240, 99, "energy"],
+  [95, 0, 100, "ammo"],
+  [10, 230, 100, "health"],
+] as const)("needs at death select health=%i reserve=%i energy=%i", (health, reserve, energy, expected) => {
+  const { game } = kill(.85, health, reserve, energy);
+  expect([...game.pickups].map(p => p.definition.type)).toEqual(expected ? [expected] : []);
+});
+
+test("ammo drops use equipped reserves and stay assigned through weapon changes", () => {
+  const [room] = createFacility();
+  const nav = createNavigation(room, [], .4);
+  const player = createPlayer(room.playerSpawn);
+  const shots = createProjectiles();
+  const equipped = new Map([[2, "pistol"]]);
+  const loot = createLoot(() => .91, player, shots, createSprint().energy, equipped);
+  const position = { x: -4, z: -4 };
+  loot.drop(position, room, nav);
+  expect(loot.active.size).toBe(0); // No rifle equipped and pistol full.
+  shots.pistolAmmo.reserve = 3;
+  equipped.set(0, "rifle");
+  loot.drop(position, room, nav);
+  expect([...loot.active][0].reserve).toBe("pistol");
+  equipped.delete(2);
+  player.position = position;
+  loot.step(dt, []);
+  expect(shots.pistolAmmo.reserve).toBe(33);
+  expect(shots.primaryAmmo.reserve).toBe(120);
+  loot.drop(position, room, nav);
+  loot.step(dt, []);
+  expect(shots.primaryAmmo.reserve).toBe(150);
 });

@@ -1,3 +1,4 @@
+import { markWall } from "./player-highlight";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
@@ -23,6 +24,8 @@ export function addAtmosphere(room: Room, floor: Mesh) {
   const lamp = new StandardMaterial(`strip-${room.id}`, scene);
   lamp.disableLighting = true;
   lamp.emissiveColor = color;
+  markWall(housing);
+  markWall(lamp);
 
   const pitch = length / segments.length;
   const local = rotatedSize(room, room.rotation);

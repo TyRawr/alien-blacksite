@@ -91,6 +91,7 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
   fill.groundColor.set(.22,.32,.42);
   let airborne = 0;
   let target: Required<ActorPosition> | undefined;
+  let flinch = 0;
   let phase = 0, clock = 0, weight = 0, travelX = 0, travelZ = 0;
   // Solve the elbow in chest space, with the upper arm and forearm kept rigid.
   function reach({ shoulder, elbow, hand, sign }: typeof arm, grip: TransformNode) {
@@ -143,10 +144,14 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
     const sin = Math.sin(anchor.rotation.y), cos = Math.cos(anchor.rotation.y);
     const lateral = cos*travelX - sin*travelZ, forward = sin*travelX + cos*travelZ;
     const breath = Math.sin(clock*2.4);
-    hips.position.y = .86 + .009*breath - weight*(.057 + .033*Math.cos(phase*2));
+    hips.position.y = .86 - .085*flinch + .009*breath - weight*(.057 + .033*Math.cos(phase*2));
     hips.rotation.y = -.12*weight*Math.sin(phase);
     chest.rotation.set(.035 + weight*forward*.13, .105*weight*Math.sin(phase), -lateral*weight*.11);
     head.rotation.set(-.025 + .028*breath, -chest.rotation.y + .09*Math.sin(clock*1.35)*(1-weight), 0);
+    chest.rotation.x -= .22 * flinch;
+    chest.rotation.z += .16 * flinch;
+    head.rotation.x += .32 * flinch;
+    head.rotation.z -= .24 * flinch;
     for (const {sign, shoulder, elbow, thigh, shin, foot} of limbs) {
       const swing = sign*Math.sin(phase)*weight*(1-airborne);
       const lift = Math.max(0, sign*Math.cos(phase))*weight*(1-airborne);
@@ -176,7 +181,7 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
   pose();
   return {
     reset() {
-      phase = clock = weight = travelX = travelZ = airborne = 0;
+      flinch = phase = clock = weight = travelX = travelZ = airborne = 0;
       target = undefined;
       pose();
     },
@@ -199,7 +204,8 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
       const {x,y,z} = muzzle.computeWorldMatrix(true).getTranslation();
       return {x,y,z};
     },
-    update(dx: number, dz: number, seconds: number) {
+    update(dx: number, dz: number, seconds: number, reaction = 0) {
+      flinch = reaction;
       clock += seconds;
       const distance = Math.hypot(dx,dz);
       const moving = distance > .0001;

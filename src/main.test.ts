@@ -231,7 +231,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
       expect(game.resources.pending.scrap).toBe(3);
       expect(next.player.health).toBe(67);
       expect(next.energy.current).toBe(43);
-      expect(next.ammo).toEqual({ magazine: 6, reserve: 36, reloadRemaining: 0 });
+      expect(next.ammo).toEqual({ magazine: 6, reserve: 108, reloadRemaining: 0 });
       expect(next.enemies.size + next.shots.size + next.enemyShots.size + next.pickups.size).toBe(0);
       expect(next.transition).toBeUndefined();
       expect(next.extraction?.unlocked).toBe(false);
@@ -385,7 +385,14 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
     restart.dispatchEvent(new Event("click"));
     dialog.close.mockClear();
     frame();
-    const count = scene.meshes.length;
+    const count = scene.meshes.filter(mesh => mesh.name !== "impact").length;
+    function checkRestoredMeshes() {
+      // A shot into the taller perimeter can create one reusable impact flash.
+      const flashes = scene.meshes.filter(mesh => mesh.name === "impact");
+      expect(flashes.length).toBeLessThanOrEqual(1);
+      expect(flashes.some(mesh => mesh.isEnabled())).toBe(false);
+      expect(scene.meshes.length - flashes.length).toBe(count);
+    }
     const player = scene.getMeshByName("player")!;
     const spawn = player.position.clone();
     const camera = scene.activeCamera as ArcRotateCamera;
@@ -429,6 +436,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
       for (let n = 0; n < 1200 && health.value !== "0 / 100"; n++) frame();
       expect(outcome.textContent).toBe("Game over");
       checkMarket();
+      expect(canvas.toggleAttribute).toHaveBeenCalledWith("data-hurt", true);
       expect(elements["#damageTaken"]).toMatchObject({ textContent: "100" });
       expect(dialog.showModal).toHaveBeenCalledTimes(i);
       expect(health.value).toBe("0 / 100");
@@ -448,7 +456,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
       checkLighting();
       expect(camera.getTarget().equals(target)).toBe(true);
       expect(player.rotation.y).toBe(aim);
-      expect(scene.meshes.length).toBe(count);
+      checkRestoredMeshes();
       expect(scene.getMeshByName("projectile")).toBeNull();
       expect(scene.getMeshByName("crawler-0")).toBeNull();
       expect(waves.value).toBe("");
@@ -537,7 +545,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
       expect(game.visitedRooms.size).toBe(1);
       expect(game.energy.current).toBe(100);
       expect(game.ammo.reserve).toBe(120);
-      expect(scene.meshes.length).toBe(count);
+      checkRestoredMeshes();
       expect(room.value).toBe("01 · entry");
     }
     window.dispatchEvent(Object.assign(new Event("keydown"), { code: "Digit3" }));

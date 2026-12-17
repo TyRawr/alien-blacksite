@@ -26,7 +26,7 @@ export async function runProbe(fps: 30 | 60 | 120) {
     box(-5, 0, 10, 12, 0.2, -0.2);
     box(5, 0, 10, 12, 0.2, -0.2);
     for (const z of [-3.75, 3.75]) box(0, z, 0.4, 4.5, h);
-    box(4, 0, 0.2, 10, h);
+    const backWall = box(4, 0, 0.2, 10, h);
     box(2, 4, 4, 0.2, h);
     const cover = box(1, -2, 0.02, 1, 1.5);
     const gate = box(0, 0, 0.4, 3, h);
@@ -52,7 +52,7 @@ export async function runProbe(fps: 30 | 60 | 120) {
     world.removeCollider(gate, true);
     world.step();
     const targetFirst = cast(-3, 0.9, 0) === target;
-    const aboveTarget = !cast(-3, 1.3, 0);
+    const aboveTarget = cast(-3, 1.3, 0) === backWall;
 
     const sprint = createSprint();
     let ticks = 0;
@@ -115,7 +115,7 @@ export function checks(t: Trial) {
     "Closed gate": t.gateFirst && near(t.gateTravel, 2.34),
     "Thin cover": t.thinCover,
     "Open gate and target": t.targetFirst,
-    "High ray misses": t.aboveTarget,
+    "High ray clears target and hits wall": t.aboveTarget,
     "World counts": t.bodies === 1 && t.colliders === 9,
   };
 }

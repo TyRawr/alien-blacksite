@@ -20,7 +20,7 @@ export const crawler: Readonly<EnemyDefinition> = {
   radius: 0.4,
   height: 1.2,
   speed: 3.5,
-  attackDamage: 10,
+  attackDamage: 20,
   attackRange: 1.2,
   windupSeconds: 0.4,
   recoverySeconds: 0.8,
@@ -30,7 +30,7 @@ export const crawler: Readonly<EnemyDefinition> = {
 };
 
 export const rangedCrawler: Readonly<EnemyDefinition> = {
-  ...crawler, attackRange: 10, stopDistance: 5, windupSeconds: 0.75, recoverySeconds: 1.5,
+  ...crawler, attackDamage: 35, attackRange: 10, stopDistance: 5, windupSeconds: 0.75, recoverySeconds: 1.5,
   projectile: { height: 0.45, speed: 6.5, lifetime: 2 },
 };
 

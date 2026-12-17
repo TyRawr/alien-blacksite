@@ -34,7 +34,7 @@ export const assaultRifle: Readonly<Weapon> = {
 
 export const sidearm: Readonly<Weapon> = {
   ...assaultRifle, name: "Sidearm", pistol: true, magazineCapacity: 12, reloadSeconds: 1.2,
-  initialReserve: 36, maxReserve: 36, roundsPerMinute: 225, spawnOffset: 1.06, damage: 20,
+  initialReserve: 108, maxReserve: 108, roundsPerMinute: 225, spawnOffset: 1.06, damage: 20,
 };
 
 export interface Projectile {
@@ -79,12 +79,17 @@ export function createProjectiles(
     ammo.reloadRemaining = 0;
   }
 
+  const impacts = { surface: 0, enemy: 0 };
   let impact: { point: Required<ActorPosition>; ticks: number } | undefined;
 
   function impactPoint(start: Point, end: Point, height: number, damage: number, pistol?: boolean, endY = height) {
     const hit = projectileHit(start, end, height, cover, enemies?.active ?? [], endY);
-    if (hit && !hit.victim) impact = { point: hit.point, ticks: 5 };
+    if (hit && !hit.victim) {
+      impacts.surface++;
+      impact = { point: hit.point, ticks: 5 };
+    }
     if (hit?.victim && enemies) {
+      impacts.enemy++;
       stats.hits++;
       const before = hit.victim.health;
       enemies.damage(hit.victim, damage, "player");
@@ -174,7 +179,7 @@ export function createProjectiles(
     });
   }
 
-  return { active, stats, pistolFeedback, step, equip, cancelReload, primaryAmmo, pistolAmmo, primary,
+  return { active, stats, impacts, pistolFeedback, step, equip, cancelReload, primaryAmmo, pistolAmmo, primary,
     applyStats(stats: { damage: number; reloadSeconds: number; criticalChance: number }) {
       if (ammo.reloadRemaining && weapon.reloadSeconds !== stats.reloadSeconds)
         ammo.reloadRemaining *= stats.reloadSeconds / weapon.reloadSeconds;

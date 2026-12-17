@@ -1,0 +1,155 @@
+// Create the browser audio context inside a user gesture, never on a simulation tick.
+export function combatAudio(canvas: HTMLCanvasElement) {
+  let context: AudioContext | undefined;
+  let rasp: AudioBuffer | undefined;
+  let spit: AudioBuffer | undefined;
+  let groan: AudioBuffer | undefined;
+  const impacts: Partial<Record<"surface" | "enemy", AudioBuffer>> = {};
+  let nextGroan = 0;
+  function unlock() {
+    if (!window.AudioContext) return;
+    context ??= new window.AudioContext();
+    if (context.state === "suspended") void context.resume();
+  }
+  canvas.addEventListener("pointerdown", unlock);
+  function snap() {
+    if (!context) return;
+    const now = context.currentTime;
+    const tone = context.createOscillator();
+    const envelope = context.createGain();
+    tone.type = "triangle";
+    tone.frequency.setValueAtTime(1900, now);
+    tone.frequency.exponentialRampToValueAtTime(105, now + .065);
+    envelope.gain.setValueAtTime(.001, now);
+    envelope.gain.linearRampToValueAtTime(.28, now + .002);
+    envelope.gain.exponentialRampToValueAtTime(.001, now + .095);
+    tone.connect(envelope).connect(context.destination);
+    tone.start(now);
+    tone.stop(now + .1);
+  }
+
+  function play(context: AudioContext, buffer: AudioBuffer) {
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = .94 + Math.random() * .12;
+    const volume = context.createGain();
+    volume.gain.value = .75;
+    source.connect(volume).connect(context.destination);
+    source.start();
+  }
+  function crawlerAttack() {
+    if (context?.state === "running") play(context, rasp ??= createRasp(context));
+  }
+  function spitterAttack() {
+    if (context?.state === "running") play(context, spit ??= createSpit(context));
+  }
+  function hurt() {
+    if (context?.state !== "running" || context.currentTime < nextGroan) return;
+    nextGroan = context.currentTime + .34;
+    play(context, groan ??= createGroan(context));
+  }
+  function impact(kind: "surface" | "enemy") {
+    if (context?.state === "running") play(context, impacts[kind] ??= createImpact(context, kind));
+  }
+  return { unlock, snap, crawlerAttack, spitterAttack, hurt, impact };
+}
+
+// Two rising bubbles under a longer breath of escaping pressure.
+function createSpit(context: AudioContext) {
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(rate * .36), rate);
+  const samples = buffer.getChannelData(0);
+  const bubble = (age: number, pitch: number) => age < 0 || age > .11 ? 0 :
+      Math.sin(Math.PI * age / .11) ** 2 * Math.sin(2 * Math.PI * age * (pitch + 1680 * age));
+  let air = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    air += .18 * (Math.random() * 2 - 1 - air);
+    const hiss = air * Math.min(1, t / .035) * Math.exp(-7 * t);
+    samples[i] = (.15 * bubble(t, 245) + .095 * bubble(t - .072, 390) + .55 * hiss)
+      * Math.min(1, (.36 - t) / .05);
+  }
+  return buffer;
+}
+
+// A short rush of air over a descending, uneven two-voice growl.
+function createRasp(context: AudioContext) {
+  const rate = context.sampleRate;
+  const duration = .24;
+  const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
+  const samples = buffer.getChannelData(0);
+  // Roll off the hiss and sharp growl harmonics above 1.8 kHz.
+  const smoothing = 1 - Math.exp(-2 * Math.PI * 1800 / rate);
+  let filtered = 0;
+  let phase = 0;
+  let noise = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const pulse = Math.sin(2 * Math.PI * 34 * t);
+    phase += 2 * Math.PI * (72 + 215 * Math.exp(-19 * t) + 10 * pulse) / rate;
+    const growl = Math.tanh(2 * Math.sin(phase) + Math.sin(phase * 1.53));
+    noise += .38 * (Math.random() * 2 - 1 - noise);
+    const progress = t / duration;
+    const swipe = noise * .64 * Math.exp(-7.36 * progress);
+    const throat = growl * (.16 + .06 * pulse) * Math.exp(-3.2 * progress);
+    filtered += smoothing * (swipe + throat - filtered);
+    const rise = Math.min(1, t / .02);
+    const fadeIn = rise * rise * (3 - 2 * rise);
+    samples[i] = filtered * fadeIn * Math.min(1, (duration - t) / .04);
+  }
+  return buffer;
+}
+
+// A strained "uh" with a falling pitch and two closing vowel resonances.
+function createGroan(context: AudioContext) {
+  const rate = context.sampleRate;
+  const duration = .42;
+  const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
+  const samples = buffer.getChannelData(0);
+  const tau = 2 * Math.PI;
+  let phase = 0, breath = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const open = Math.exp(-5 * t);
+    const pitch = 78 + 68 * open + 4 * Math.sin(tau * 7 * t);
+    phase += pitch / rate;
+    const age = (phase % 1) / pitch;
+    const vowel = Math.sin(tau * (390 + 215 * open) * age) * Math.exp(-350 * age)
+      + .48 * Math.sin(tau * (960 + 230 * open) * age) * Math.exp(-540 * age);
+    breath += .18 * (Math.random() * 2 - 1 - breath);
+    const voice = .29 * vowel + .13 * Math.sin(tau * phase) + .14 * breath;
+    samples[i] = voice * Math.min(1, t / .025, (duration - t) / .24) * (.6 + .4 * open);
+  }
+  return buffer;
+}
+
+function createImpact(context: AudioContext, kind: "surface" | "enemy") {
+  const rate = context.sampleRate;
+  const flesh = kind === "enemy";
+  const duration = flesh ? .15 : .09;
+  const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
+  const samples = buffer.getChannelData(0);
+  const tau = 2 * Math.PI;
+  let pulp = 0;
+  const cutoff = 1 - Math.exp(-tau * 1050 / rate);
+  let grit = 0, filtered = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const noise = Math.random() * 2 - 1;
+    const fade = Math.min(1, t / .002, (duration - t) / .015);
+    if (flesh) {
+      // Low, falling thump with a second damp slap just behind it.
+      pulp += .16 * (noise - pulp);
+      const thud = Math.sin(tau * (78 * t + 2.8 * (1 - Math.exp(-45 * t))));
+      const slap = Math.exp(-60 * t) + .7 * Math.exp(-110 * Math.abs(t - .032));
+      samples[i] = fade * (.115 * thud * Math.exp(-25 * t) + .11 * pulp * slap);
+    } else {
+      // A short low knock with the sharp edge filtered out of the grit.
+      grit += cutoff * (noise - grit);
+      filtered += cutoff * (grit - filtered);
+      const knock = Math.sin(tau * (225 * t + 1.4 * (1 - Math.exp(-110 * t))));
+      samples[i] = fade * (.055 * knock * Math.exp(-68 * t) + .13 * filtered * Math.exp(-80 * t));
+    }
+  }
+  return buffer;
+}

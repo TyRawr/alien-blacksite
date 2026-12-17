@@ -78,10 +78,12 @@ build artifacts from commits.
 2. Move the assigned ticket to in-progress/, set In Progress and identify
    it in docs/PROJECT_STATUS.md. Implement the smallest complete solution.
    Record new issues without expanding scope or changing approved requirements.
-3. Add or update relevant tests. Run targeted automated tests and check
-   acceptance criteria. Broaden validation for shared systems, including
-   applicable lint, type checks and builds. Routine tickets require no
-   full repository audit or commit.
+3. Add or update relevant tests and check acceptance criteria. Run only
+   tests for affected systems and their directly affected interactions.
+   For example, run inventory tests for inventory changes. Run the full
+   suite only when changes affect many separate systems. Scope lint,
+   type checks and builds to the work. Routine tickets require no full
+   repository audit or commit.
 4. Keep the ticket in in-progress/ as Awaiting Human Validation. Briefly
    record changes, affected files, test results, acceptance status and
    limitations. Give human validation steps where applicable and stop
@@ -112,8 +114,8 @@ until ready to specify.
 
 ## Session End
 
-1. Run the complete automated test suite, production build and any
-   available project structure validation.
+1. Apply the same validation scope to accumulated session changes.
+   Session end alone does not require a full test run.
 2. Reconcile ticket statuses and docs/PROJECT_STATUS.md. Review accumulated
    changes and report validation results and unresolved issues.
 3. Request human approval for one session checkpoint. After explicit

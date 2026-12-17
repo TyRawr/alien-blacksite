@@ -1,3 +1,4 @@
+import { addPlayerHighlight } from "./player-highlight";
 import { createRobot } from "./robot";
 import type { StrikePose } from "./robot-equipment";
 import type { Gear } from "../game-core/backpack";
@@ -28,10 +29,12 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   // The capsule remains the shared pivot and the legacy model's loading fallback.
   const legacy = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("robot") === "0";
   const robot = legacy ? undefined : createRobot(mesh, () => player.grounded);
+  const bindHighlight = addPlayerHighlight(mesh);
   let model: Awaited<ReturnType<typeof import("./player-model").loadPlayerModel>>;
   if (legacy && scene.getEngine().getRenderingCanvas()) {
     import("./player-model").then(module => module.loadPlayerModel(mesh)).then(view => {
       model = view;
+      if (view) bindHighlight();
     }).catch(error => {
       if (!scene.isDisposed) console.warn("Player model unavailable, keeping capsule", error);
     });
@@ -47,7 +50,9 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   beam.specular = Color3.Black();
   beam.includedOnlyMeshes.push(...surfaces);
 
+  let hitAge = Infinity;
   function reset(current: Player) {
+    hitAge = Infinity;
     player = current;
     const { position, aim } = current;
     mesh.position.set(position.x, playerHeight / 2 + (position.y ?? 0), position.z);
@@ -68,12 +73,16 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   yellow.disableLighting = true;
   arrow.material = yellow;
 
-  function update(previous: ActorPosition, current: ActorPosition, alpha: number, seconds: number) {
+  function update(previous: ActorPosition, current: ActorPosition, alpha: number, seconds: number, hit = false) {
+    hitAge = hit ? 0 : hitAge + seconds;
     const { x, z } = mesh.position;
     mesh.position.x = previous.x + (current.x - previous.x) * alpha;
     mesh.position.y = playerHeight / 2 + (previous.y ?? 0) * (1 - alpha) + (current.y ?? 0) * alpha;
     mesh.position.z = previous.z + (current.z - previous.z) * alpha;
-    (robot ?? model)?.update(mesh.position.x - x, mesh.position.z - z, seconds);
+    // Fast compression, then a slower release over the underlying locomotion.
+    const release = Math.max(0, 1 - (hitAge - .045) / .275);
+    const flinch = hitAge < .045 ? .45 + .55 * hitAge / .045 : release * release;
+    (robot ?? model)?.update(mesh.position.x - x, mesh.position.z - z, seconds, flinch);
     const follow = 1 - Math.exp(-10 * seconds);
     camera.target.x += (mesh.position.x - camera.target.x) * follow;
     camera.target.z += (mesh.position.z - camera.target.z) * follow;
@@ -84,6 +93,7 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   }
 
   return { reset, update, face, beam, position: mesh.position,
+    get hurtGlow() { return hitAge < .12; },
     aimWeapon(target?: Required<ActorPosition>) {
       robot?.aimWeapon(target);
       model?.aimPistol?.(target);

@@ -1,3 +1,4 @@
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { testCover } from "../physics/test-movement";
 import { Ray } from "@babylonjs/core/Culling/ray";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -89,7 +90,7 @@ test("a level shot intersects a grounded Crawler and closed boundaries at its di
     const ray = new Ray(shot.position, new Vector3(1, 0, 0));
     expect(ray.intersectsMesh(target).hit).toBe(true);
     const bounds = target.getBoundingInfo().boundingBox;
-    expect(bounds.minimumWorld.y).toBeCloseTo(0);
+    expect(target.getHierarchyBoundingVectors().min.y).toBeCloseTo(0);
     expect(bounds.maximumWorld.y).toBeGreaterThan(shot.getBoundingInfo().boundingBox.maximumWorld.y);
     const gates = scene.meshes.filter(mesh => mesh.name === "lockdown");
     expect(gates).toHaveLength(2);
@@ -106,7 +107,7 @@ test("a level shot intersects a grounded Crawler and closed boundaries at its di
   }
 });
 
-test("ranged windup leads to a distinct streak at the simulated low height", () => {
+test("ranged windup releases a glossy spit droplet at the simulated low height", () => {
   const engine = new NullEngine();
   const [entry, ...others] = createFacility();
   const game = createEncounter(entry, () => {}, others);
@@ -118,10 +119,21 @@ test("ranged windup leads to a distinct streak at the simulated low height", () 
     game.player.position = { x: 9, z: 0 };
     game.advance(0.2, idle, () => false);
     enemies(game.enemies, 0.2);
-    expect(scene.getMeshByName("crawler-0")!.material?.name).toBe("crawler-charge");
+    const shooter = scene.getMeshByName("crawler-0")!;
+    expect(shooter.material?.name).toBe("spitter");
+    expect(shooter.scaling.asArray()).toEqual([1, 1, 1]);
+    expect(shooter.getChildMeshes().find(part => part.name === "eyes")?.material?.name).toBe("crawler-charge");
+    expect(game.spitterAttacked).toBe(false);
     game.advance(0.8, idle, () => false);
+    expect(game.spitterAttacked).toBe(true);
+    expect(game.crawlerAttacked).toBe(false);
     hostile(game.enemyShots, 1);
     const mesh = scene.getMeshByName("enemy-projectile")!;
+    const surface = mesh.material as StandardMaterial;
+    expect(surface.disableLighting).toBe(false);
+    expect(surface.alpha).toBeLessThan(1);
+    expect(surface.emissiveColor.g).toBeLessThan(.2);
+    expect(mesh.getTotalVertices()).toBeGreaterThan(100);
     const [shot] = game.enemyShots;
     expect(mesh.position.y).toBe(shot.height);
     mesh.computeWorldMatrix(true);

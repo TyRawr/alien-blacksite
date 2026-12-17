@@ -36,7 +36,7 @@ reload without transferring rounds. Quick melee leaves the selection and
 reload intact. Switch requests during a strike or switch are ignored.
 Empty slots are skipped. Removing the active item selects the first occupied
 weapon slot if available. Each instance retains its magazine.
-Share reserves by ammo category. Sidearms share 36 reserve rounds per deployment. Reloads
+Share reserves by ammo category. Sidearms share 108 reserve rounds per deployment. Reloads
 are required. Reserve Z/X for consumables, M for map and C for character.
 
 Tab opens equipment, backpack and details side by side. Pause the entire

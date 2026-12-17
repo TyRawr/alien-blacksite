@@ -153,6 +153,7 @@ test("a pistol hit flashes for six ticks even after switching away", () => {
   shots.equip(assaultRifle, 30);
   shots.step(player, false, dt);
   expect(enemy.health).toBe(before - 20);
+  expect(shots.impacts).toEqual({ surface: 0, enemy: 1 });
   for (let remaining = 6; remaining > 0; remaining--) {
     expect(shots.pistolFeedback.hitTicks).toBe(remaining);
     shots.step(player, false, dt);
@@ -168,6 +169,9 @@ test("the extended pistol spawn checks the entire path for cover", () => {
   shots.step(player, true, dt);
   expect(shots.active.size).toBe(0);
   expect(shots.ammo.magazine).toBe(11);
+  expect(shots.impacts).toEqual({ surface: 1, enemy: 0 });
+  for (let i = 0; i < 6; i++) shots.step(player, false, dt);
+  expect(shots.impacts).toEqual({ surface: 1, enemy: 0 });
 });
 
 test.each([0.35, 5])("pistol keeps a straight trajectory to a floor click %s units away", distance => {
@@ -205,12 +209,12 @@ test("low cover intercepts a descending round before the clicked floor", () => {
   expect(shots.impact?.point.y).toBeGreaterThan(0);
 });
 
-test("the pistol exhausts four magazines and cannot reload or fire a 49th round", () => {
+test("the pistol exhausts ten magazines and cannot reload or fire a 121st round", () => {
   const shots = createProjectiles(sidearm);
   const player = createPlayer({ x: 0, z: 0 });
-  expect(shots.ammo).toMatchObject({ magazine: 12, reserve: 36 });
-  for (let tick = 0; tick < 1200; tick++) shots.step(player, true, dt);
+  expect(shots.ammo).toMatchObject({ magazine: 12, reserve: 108 });
+  for (let tick = 0; tick < 3000; tick++) shots.step(player, true, dt);
   shots.step(player, false, dt, true);
-  expect(shots.stats.shotsFired).toBe(48);
+  expect(shots.stats.shotsFired).toBe(120);
   expect(shots.ammo).toEqual({ magazine: 0, reserve: 0, reloadRemaining: 0 });
 });

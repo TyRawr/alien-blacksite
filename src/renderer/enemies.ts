@@ -1,14 +1,36 @@
 import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
-import { CreateIcoSphere } from "@babylonjs/core/Meshes/Builders/icoSphereBuilder";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { poseSpitter, spitterGeometry, spitterSkin } from "./spitter";
+import { crawlerGeometry, crawlerSkin } from "./crawler";
+import { createBloodView } from "./blood";
+import type { Block, Point } from "../game-core/room";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Enemy } from "../game-core/enemies";
 
-export function createEnemyView(scene: Scene, beam?: SpotLight) {
+function ease(t: number) {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+}
+
+export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?: Point) {
+  const blood = createBloodView(scene);
   const red = new StandardMaterial("crawler", scene);
-  red.diffuseColor = new Color3(0.68, 0.07, 0.13);
+  red.diffuseTexture = crawlerSkin(scene);
+  const geometry = crawlerGeometry();
+  const rangedGeometry = spitterGeometry();
+  const membrane = new StandardMaterial("spitter", scene);
+  membrane.diffuseTexture = spitterSkin(scene);
+  membrane.specularColor = new Color3(.45, .62, .65);
+  membrane.specularPower = 38;
+  membrane.emissiveColor = new Color3(.012, .035, .045);
+  const venom = new StandardMaterial("spitter-venom", scene);
+  venom.disableLighting = true;
+  venom.emissiveColor = new Color3(.18, 1, .76);
+  const glow = new StandardMaterial("brood-eyes", scene);
+  glow.disableLighting = true;
+  glow.emissiveColor = new Color3(1, .23, .04);
   red.emissiveColor = new Color3(0.025, 0, 0.005);
   red.specularColor = new Color3(0.06, 0.04, 0.04);
   const windup = new StandardMaterial("crawler-windup", scene);
@@ -20,40 +42,97 @@ export function createEnemyView(scene: Scene, beam?: SpotLight) {
   const flash = new StandardMaterial("crawler-hit", scene);
   flash.disableLighting = true;
   flash.emissiveColor = Color3.White();
-  const views = new Map<Enemy, { mesh: Mesh; health: number; remaining: number }>();
+  const views = new Map<Enemy, { mesh: Mesh; parts: Mesh[]; time: number; stride: number; health: number; remaining: number }>();
 
-  return (active: ReadonlySet<Enemy>, seconds: number, alpha = 1) => {
+  function sync(active: ReadonlySet<Enemy>, seconds: number, alpha = 1, solids: readonly Block[] = []) {
     for (const [enemy, view] of views) {
       if (!active.has(enemy)) {
+        if (enemy.state === "Dead") blood.spray(enemy, playerPosition, solids);
         view.mesh.dispose();
         views.delete(enemy);
       }
     }
     for (const enemy of active) {
+      const ranged = enemy.definition.projectile;
       let view = views.get(enemy);
       if (!view) {
-        const { radius, height, maxHealth } = enemy.definition;
-        const mesh = CreateIcoSphere(`crawler-${enemy.id}`, {
-          radius, radiusY: height / 2, subdivisions: 2, flat: true,
-        }, scene);
-        // Babylon removes disposed meshes from the light’s inclusion list.
-        beam?.includedOnlyMeshes.push(mesh);
-        view = { mesh, health: maxHealth, remaining: 0 };
+        const names = ranged
+          ? ["", "spout", "eyes", "legs-a", "legs-b", "left-sac", "right-sac"]
+          : ["", "mandible", "eyes", "legs-a", "legs-b", "guard-claw", "swipe-claw"];
+        const parts = (ranged ? rangedGeometry : geometry).map((data, index) => {
+          const part = new Mesh(names[index] || `crawler-${enemy.id}`, scene);
+          data.applyToMesh(part);
+          beam?.includedOnlyMeshes.push(part);
+          return part;
+        });
+        const [mesh] = parts;
+        for (const part of parts.slice(1)) part.parent = mesh;
+        view = { mesh, parts, time: enemy.id * 1.7, stride: 0, health: enemy.definition.maxHealth, remaining: 0 };
         views.set(enemy, view);
       }
       const { position, previous } = enemy;
       view.mesh.position.x = previous.x + (position.x - previous.x) * alpha;
       view.mesh.position.z = previous.z + (position.z - previous.z) * alpha;
+      if (enemy.health < view.health) blood.spray(enemy, playerPosition, solids);
       view.remaining = enemy.health < view.health ? 0.065 : Math.max(0, view.remaining - seconds);
       view.health = enemy.health;
       const windingUp = enemy.state === "AttackWindup";
-      const warning = enemy.definition.projectile ? charge : windup;
+      const warning = ranged ? charge : windup;
       const progress = windingUp
         ? 1 - enemy.attackRemaining / Math.max(enemy.definition.windupSeconds, 1e-6)
         : 0;
-      view.mesh.scaling.setAll(windingUp ? 1.2 + 0.4 * progress : 1);
-      view.mesh.position.y = enemy.definition.height * view.mesh.scaling.y / 2;
-      view.mesh.material = view.remaining > 0 ? flash : windingUp ? warning : red;
+      const [body, , eyes, left, right] = view.parts;
+      body.position.y = position.y ?? 0;
+      const dx = position.x - previous.x, dz = position.z - previous.z;
+      const moving = enemy.state === "Pursue" && Math.hypot(dx, dz) > .00001;
+      if (moving) body.rotation.y = Math.atan2(dx, dz);
+      else if (playerPosition && enemy.state !== "Idle") {
+        body.rotation.y = Math.atan2(playerPosition.x - body.position.x, playerPosition.z - body.position.z);
+      }
+
+      view.time += seconds;
+      if (moving) view.stride += seconds * enemy.definition.speed * 7;
+      const breath = Math.sin(view.time * 4);
+      // Time zero is the simulation's hit check. Keep the blade moving through it.
+      const recovering = enemy.state === "AttackRecovery";
+      const t = recovering ? enemy.definition.recoverySeconds - enemy.attackRemaining
+        : windingUp ? -enemy.attackRemaining : -1;
+      if (ranged) {
+        poseSpitter(view.parts, ranged.height, view.time, progress, recovering ? t : Infinity);
+      } else {
+        const [, jaw, , , , guard, claw] = view.parts;
+        const draw = ease((t + .4) / .28);
+        const cut = ease((t + .096) / .16);
+        const settle = ease((t - .064) / .44);
+        const coil = draw * (1 - cut);
+        const follow = cut * (1 - settle);
+        jaw.position.set(0, .55, .34);
+        jaw.rotation.x = .12 + .09 * breath + coil * .76 - follow * .4;
+        claw.position.set(.24, .75, .12);
+        guard.position.set(-.24, .75, .12);
+        claw.rotation.y = .24 + 1.08 * coil - 1.46 * follow;
+        claw.rotation.x = .39 + .04 * breath - .95 * coil - .12 * follow;
+        guard.rotation.y = -.24 - .33 * coil - 1.05 * follow;
+        guard.rotation.x = .39 - .04 * breath + .14 * coil - .28 * follow;
+      }
+      for (const leg of [left, right]) {
+        const phase = view.stride + (leg === left ? 0 : Math.PI);
+        leg.position.z = moving ? .082 * Math.cos(phase) : 0;
+        leg.position.y = moving ? .09 * Math.max(0, Math.sin(phase)) : 0;
+      }
+      const signal = windingUp ? warning : ranged ? venom : glow;
+      const skin = ranged ? membrane : red;
+      for (const part of view.parts) {
+        part.useVertexColors = view.remaining === 0 && part !== eyes;
+        part.material = view.remaining > 0 ? flash : part === eyes ? signal : skin;
+      }
     }
-  };
+    blood.update(seconds);
+  }
+  function reset() {
+    for (const view of views.values()) view.mesh.dispose();
+    views.clear();
+    blood.reset();
+  }
+  return Object.assign(sync, { reset });
 }

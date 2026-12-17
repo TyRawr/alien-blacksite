@@ -1,3 +1,5 @@
+import { Constants } from "@babylonjs/core/Engines/constants";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { createPlayer } from "../game-core/player";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
@@ -6,12 +8,12 @@ import { junction } from "../game-core/templates";
 import { createFacility } from "../game-core/facility";
 import { createPlayerView } from "./player";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { roomSolids } from "../game-core/collision";
 import { instantiateRoom, combatTemplate, perimeter, rotations, testRoom } from "../game-core/room";
 import { createScene } from "./scene";
 
-test("renders a lit rectangular floor, four low walls and distinct obstacles", () => {
+test("renders a lit rectangular floor, four tall walls and distinct obstacles", () => {
   const engine = new NullEngine();
   try {
     const room = { ...testRoom, width: 26, depth: 18, sockets: [] };
@@ -73,7 +75,7 @@ test("translated floor, camera and closed or open door geometry match collision"
     room.sockets[0].open = true;
     const { scene, camera } = createScene(engine, room);
     scene.render();
-    expect(camera.target.asArray()).toEqual([-31, 0, 24]);
+    expect(camera.target.asArray()).toEqual([-31, room.wallHeight / 2, 24]);
     expect(scene.getMeshByName("ground")!.position.asArray()).toEqual([-31, 0, 24]);
     const meshes = scene.meshes.filter(m => m.name !== "ground" && !m.name.startsWith("strip-"));
     expect(meshes.filter(m => m.name.startsWith("gate-"))).toHaveLength(1);
@@ -115,7 +117,7 @@ test("connected rooms share cool fill and directional light without changing fra
     }
 
     expect(camera.radius).toBe(28);
-    expect(camera.orthoTop).toBe(14);
+    expect(camera.orthoTop).toBeCloseTo(14 / 1.1);
     const floors = scene.meshes.filter(mesh => mesh.name === "ground");
     expect(floors).toHaveLength(3);
     floors.forEach((mesh, i) => {
@@ -270,4 +272,75 @@ test("generated junctions use the Combat lighting preset without covering the th
   expect(scene.getLightByName("pool-junction")?.diffuse.asArray()).toEqual([1, 0.81, 0.56]);
   const fixture = scene.getMeshByName("strip-housing")!.getBoundingInfo().boundingBox;
   expect(fixture.maximumWorld.z).toBeLessThan(door.z - door.width / 2);
+});
+
+test("damage pulses the border and flinches the torso without moving the player or boots", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene, camera, flashlightSurfaces } = createScene(engine);
+    const player = createPlayer({ x: 1, z: 2 });
+    const view = createPlayerView(camera, player, flashlightSurfaces);
+    const spine = scene.getTransformNodeByName("robot-spine")!;
+    const boot = scene.getTransformNodeByName("robot-boot")!;
+    const position = view.position.clone();
+    const planted = boot.position.clone();
+    function frame(seconds: number, hit = false) {
+      view.update(player.position, player.position, 1, seconds, hit);
+      scene.render();
+    }
+    expect(view.hurtGlow).toBe(false);
+    frame(.016, true);
+    frame(.045);
+    expect(view.hurtGlow).toBe(true);
+    expect(spine.rotation.z).toBeGreaterThan(.1);
+    expect(view.position.equals(position)).toBe(true);
+    expect(boot.position.equalsWithEpsilon(planted)).toBe(true);
+    frame(.3);
+    expect(view.hurtGlow).toBe(false);
+    expect(spine.rotation.z).toBeCloseTo(0);
+    frame(.016, true);
+    view.reset(player);
+    expect(view.hurtGlow).toBe(false);
+    expect(spine.rotation.z).toBeCloseTo(0);
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("the wall-masked player shader runs only near an intervening wall", () => {
+  const engine = new NullEngine();
+  try {
+    const room = { ...testRoom, sockets: [], obstacles: [] };
+    const { scene, camera, flashlightSurfaces } = createScene(engine, room);
+    const view = createPlayerView(camera, createPlayer({ x: 0, z: 0 }), flashlightSurfaces);
+    const wall = scene.getMeshByName("wall-0")!;
+    const armor = scene.getMeshByName("robot-shell") as Mesh;
+    const normal = armor.material;
+    const draw = vi.spyOn(armor, "renderWithRenderPassId");
+    scene.render();
+    expect(wall.getBoundingInfo().boundingBox.maximumWorld.y).toBeCloseTo(2.4);
+    expect(wall.material!.stencil.enabled).toBe(true);
+    expect(normal!.stencil.funcRef).toBe(0);
+    expect(draw).not.toHaveBeenCalled();
+    view.reset(createPlayer({ x: -8, z: 0 }));
+    scene.render();
+    expect(draw).not.toHaveBeenCalled();
+    view.reset(createPlayer({ x: 8, z: 0 }));
+    scene.render();
+    expect(draw).toHaveBeenCalledTimes(1);
+    const pass = draw.mock.calls[0][0]!;
+    const shader = armor.getMaterialForRenderPass(pass)!;
+    expect(shader.name).toBe("player-highlight");
+    expect(shader.depthFunction).toBe(Constants.GREATER);
+    expect(shader.disableDepthWrite).toBe(true);
+    expect(shader.stencil.func).toBe(Constants.EQUAL);
+    expect(shader.stencil.funcRef).toBe(wall.material!.stencil.funcRef);
+    expect(armor.material).toBe(normal);
+    expect(scene.getMeshByName("aim")!.getMaterialForRenderPass(pass)).toBeFalsy();
+    view.reset(createPlayer({ x: 0, z: 0 }));
+    scene.render();
+    expect(draw).toHaveBeenCalledTimes(1);
+  } finally {
+    engine.dispose();
+  }
 });

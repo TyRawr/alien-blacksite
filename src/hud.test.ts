@@ -118,8 +118,9 @@ test("resource feedback reports the actual gain and expires", () => {
     ...testRoom, playerSpawn: { x: 0, z: 0 }, enemySpawns: [{ x: 0, z: 2 }],
   }, () => 0.8);
   game.player.aim = { x: 0, z: 1 };
-  game.advance(0.5, idle, () => true);
   damagePlayer(game.player, 10);
+  game.ammo.reserve = game.weapon.maxReserve;
+  game.advance(0.5, idle, () => true);
   game.player.position = { ...[...game.pickups][0].position };
   game.advance(tick, idle, () => false);
   sync();
@@ -140,7 +141,7 @@ test("loadout HUD marks the active slot, switching, pistol reserve and melee", (
   sync();
   expect(get("loadout").value).toContain("[3 pistol]");
   expect(get("ammo-status").value).toBe("Switching");
-  expect(get("reserve").value).toBe("36");
+  expect(get("reserve").value).toBe("108");
   game.advance(0.3, idle, no);
   game.advance(tick, idle, no, no, no, no, () => 3);
   game.advance(0.3, idle, no);
