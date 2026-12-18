@@ -78,3 +78,31 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
     vi.unstubAllGlobals();
   }
 });
+
+test("master mute preserves separate gameplay/VFX, menu, music and ambience levels", () => {
+  const nodes: { gain: { value: number }; connect: ReturnType<typeof vi.fn> }[] = [];
+  vi.stubGlobal("window", { AudioContext: class {
+    destination = {};
+    createGain() {
+      const node = { gain: { value: 1 }, connect: vi.fn() };
+      nodes.push(node);
+      return node;
+    }
+  } });
+  try {
+    const audio = combatAudio(new EventTarget() as HTMLCanvasElement);
+    audio.unlock();
+    audio.unlock();
+    const levels = { master: 90, effects: 70, menu: 50, music: 30, ambience: 10, muted: false };
+    audio.mix(levels);
+    const gains = () => nodes.map(node => node.gain.value);
+    expect(gains()).toEqual([.9, .7, .5, .3, .1]);
+    for (const channel of nodes.slice(1)) expect(channel.connect).toHaveBeenCalledWith(nodes[0]);
+    audio.mix({ ...levels, muted: true });
+    expect(gains()).toEqual([0, .7, .5, .3, .1]);
+    audio.mix({ ...levels, effects: 0 });
+    expect(gains()).toEqual([.9, 0, .5, .3, .1]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

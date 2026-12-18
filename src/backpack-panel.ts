@@ -44,7 +44,7 @@ export function createBackpackPanel(resume: () => void, bag: ReturnType<typeof c
     modDrag = undefined;
     hover = drag = undefined;
     if (paused) {
-      root.innerHTML = '<header><h2>Expedition paused</h2><button data-action="close">Resume · Esc</button></header>';
+      root.innerHTML = '<header><h2>Expedition paused</h2><button data-settings aria-haspopup="dialog">Settings</button><button data-action="close" autofocus>Resume · Esc</button></header>';
       return;
     }
     if (customizing !== undefined) {
@@ -387,6 +387,7 @@ export function createBackpackPanel(resume: () => void, bag: ReturnType<typeof c
     },
     dispose() { listeners.abort(); },
     key(e: KeyboardEvent) {
+      if (paused && (e.code === "Tab" || e.code === "Space")) return;
       if (e.code === "Tab" || e.code === "Escape" || e.code === "Space") e.preventDefault();
       if (e.repeat) return;
       if (customizing !== undefined) {

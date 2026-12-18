@@ -60,6 +60,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
     expect(marketContent.innerHTML).toContain("Workshop · Secured backpack");
   }
   const elements: Record<string, unknown> = {
+    "#settings": Object.assign(new EventTarget(), { querySelector: () => new EventTarget() }),
     "#preparation": preparation, "#prepare": prepare, "#deploy": deploy, "#prep-market": new EventTarget(),
     "#trade": trade, "#market": market,
     "#reward": { value: "" }, "#earnings": {},

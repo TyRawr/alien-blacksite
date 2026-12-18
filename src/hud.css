@@ -174,7 +174,7 @@ kbd {
 }
 
 canvas[data-playing] {
-  cursor: url("./alien-extract/reticle.svg") 14 14, crosshair;
+  cursor: var(--reticle, url("./alien-extract/reticle.svg") 14 14, crosshair);
 }
 
 canvas[data-hit] {

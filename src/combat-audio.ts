@@ -6,12 +6,38 @@ export function combatAudio(canvas: HTMLCanvasElement) {
   let groan: AudioBuffer | undefined;
   const impacts: Partial<Record<"surface" | "enemy", AudioBuffer>> = {};
   let nextGroan = 0;
+  let channels: Record<"effects" | "menu" | "music" | "ambience", GainNode> | undefined;
+  let master: GainNode | undefined;
   function unlock() {
     if (!window.AudioContext) return;
     context ??= new window.AudioContext();
+    if (!master) {
+      master = context.createGain();
+      master.connect(context.destination);
+      channels = { effects: context.createGain(), menu: context.createGain(),
+        music: context.createGain(), ambience: context.createGain() };
+      for (const channel of Object.values(channels)) channel.connect(master);
+    }
     if (context.state === "suspended") void context.resume();
   }
   canvas.addEventListener("pointerdown", unlock);
+  function mix(levels: { muted: boolean; master: number; effects: number; menu: number; music: number; ambience: number }) {
+    if (!master || !channels) return;
+    master.gain.value = levels.muted ? 0 : levels.master / 100;
+    for (const name of ["effects", "menu", "music", "ambience"] as const)
+      channels[name].gain.value = levels[name] / 100;
+  }
+  function menuClick() {
+    if (!context || !channels) return;
+    const tone = context.createOscillator();
+    const gain = context.createGain();
+    tone.frequency.value = 740;
+    gain.gain.setValueAtTime(.045, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .055);
+    tone.connect(gain).connect(channels.menu);
+    tone.start();
+    tone.stop(context.currentTime + .06);
+  }
   function snap() {
     if (!context) return;
     const now = context.currentTime;
@@ -23,7 +49,7 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     envelope.gain.setValueAtTime(.001, now);
     envelope.gain.linearRampToValueAtTime(.28, now + .002);
     envelope.gain.exponentialRampToValueAtTime(.001, now + .095);
-    tone.connect(envelope).connect(context.destination);
+    tone.connect(envelope).connect(channels!.effects);
     tone.start(now);
     tone.stop(now + .1);
   }
@@ -34,7 +60,7 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     source.playbackRate.value = .94 + Math.random() * .12;
     const volume = context.createGain();
     volume.gain.value = .75;
-    source.connect(volume).connect(context.destination);
+    source.connect(volume).connect(channels!.effects);
     source.start();
   }
   function crawlerAttack() {
@@ -51,7 +77,7 @@ export function combatAudio(canvas: HTMLCanvasElement) {
   function impact(kind: "surface" | "enemy") {
     if (context?.state === "running") play(context, impacts[kind] ??= createImpact(context, kind));
   }
-  return { unlock, snap, crawlerAttack, spitterAttack, hurt, impact };
+  return { unlock, mix, menuClick, snap, crawlerAttack, spitterAttack, hurt, impact };
 }
 
 // Two rising bubbles under a longer breath of escaping pressure.

@@ -73,7 +73,7 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   yellow.disableLighting = true;
   arrow.material = yellow;
 
-  function update(previous: ActorPosition, current: ActorPosition, alpha: number, seconds: number, hit = false) {
+  function update(previous: ActorPosition, current: ActorPosition, alpha: number, seconds: number, hit = false, followRate = 10) {
     hitAge = hit ? 0 : hitAge + seconds;
     const { x, z } = mesh.position;
     mesh.position.x = previous.x + (current.x - previous.x) * alpha;
@@ -83,7 +83,7 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
     const release = Math.max(0, 1 - (hitAge - .045) / .275);
     const flinch = hitAge < .045 ? .45 + .55 * hitAge / .045 : release * release;
     (robot ?? model)?.update(mesh.position.x - x, mesh.position.z - z, seconds, flinch);
-    const follow = 1 - Math.exp(-10 * seconds);
+    const follow = 1 - Math.exp(-followRate * seconds);
     camera.target.x += (mesh.position.x - camera.target.x) * follow;
     camera.target.z += (mesh.position.z - camera.target.z) * follow;
   }

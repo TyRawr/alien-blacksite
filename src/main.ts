@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { bindSettings, defaults } from "./settings";
 import { combatAudio } from "./combat-audio";
 import { bindPreparation } from "./preparation-panel";
 import { createMarket } from "./game-core/market";
@@ -26,6 +27,7 @@ if (initial.notice) seedLabel.value = initial.notice;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#viewport")!;
 const audio = combatAudio(canvas);
+const settings = { ...defaults };
 const results = document.querySelector<HTMLDialogElement>("#results")!;
 const restart = document.querySelector<HTMLButtonElement>("#restart")!;
 const cheat = new URLSearchParams(window.location.search).get("cheat") === "1";
@@ -48,6 +50,7 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
   try {
     const world = createScene(engine, room, others);
     const { scene, camera, flashlightSurfaces } = world;
+    camera.setZoom(settings.zoom);
     const view = createPlayerView(camera, encounter.player, flashlightSurfaces);
     const runtime = {
       ...world, floor, encounter, view,
@@ -69,6 +72,7 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
 }
 
 let active = prepareFloor(initial);
+bindSettings(settings, audio, () => active.camera.setZoom(settings.zoom));
 const movement = bindMovement(window, held => active.encounter.setSprint(held), interact, menuKey,
   () => active.encounter.gear.release());
 const pointer = bindPointer(canvas);
@@ -245,7 +249,7 @@ engine.runRenderLoop(() => {
     if (encounter.crawlerAttacked) audio.crawlerAttack();
     const hit = encounter.damageTaken > damageBefore;
     if (hit) audio.hurt();
-    view.update(encounter.previous, player.position, alpha, seconds, hit);
+    view.update(encounter.previous, player.position, alpha, seconds, hit, settings.follow);
     updateAim();
     view.face(player.aim);
     updateShots(encounter.shots, alpha, encounter.impact);

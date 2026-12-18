@@ -22,7 +22,8 @@ test.for([0, 0.25, 0.75])("rays and aim track the cursor at Y=%s through camera 
     expect(halfSize.x * 2).toBeCloseTo(0.1375, 5);
     expect(halfSize.y * 2).toBeCloseTo(0.275, 5);
     scene.render();
-    for (const [width, height] of [[900, 500], [300, 600]]) {
+    for (const [width, height, zoom] of [[900, 500, 1], [300, 600, 1], [900, 500, .85], [300, 600, 1.2]]) {
+      camera.setZoom(zoom);
       vi.spyOn(engine, "getRenderWidth").mockReturnValue(2 * width);
       vi.spyOn(engine, "getRenderHeight").mockReturnValue(2 * height);
       engine.onResizeObservable.notifyObservers(engine);

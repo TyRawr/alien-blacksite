@@ -8,7 +8,7 @@ export function createIsometricCamera(
   target = Vector3.Zero(),
   distance = 10,
   viewSize = 8,
-): ArcRotateCamera {
+) {
   // Look across XZ from +X, -Z, with Y up. Leave camera controls detached.
   const camera = new ArcRotateCamera(
     "camera", -Math.PI / 4, Math.PI / 4, distance, target, scene,
@@ -16,13 +16,14 @@ export function createIsometricCamera(
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA;
 
   const engine = scene.getEngine();
+  let zoom = 1;
   function updateProjection() {
     const width = engine.getRenderWidth();
     const height = engine.getRenderHeight();
     if (!width || !height) return;
 
     // Fit a square on XZ. Its diagonal spans the view at 45° yaw.
-    const halfHeight = (viewSize / 2) * Math.max(1, Math.SQRT2 * height / width);
+    const halfHeight = (viewSize / (2 * zoom)) * Math.max(1, Math.SQRT2 * height / width);
     const halfWidth = halfHeight * width / height;
     camera.orthoLeft = -halfWidth;
     camera.orthoRight = halfWidth;
@@ -33,5 +34,5 @@ export function createIsometricCamera(
   updateProjection();
   const resize = engine.onResizeObservable.add(updateProjection);
   camera.onDisposeObservable.add(() => resize.remove());
-  return camera;
+  return Object.assign(camera, { setZoom(value: number) { zoom = value; updateProjection(); } });
 }

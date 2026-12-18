@@ -7,6 +7,7 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/hud.css" />
     <link rel="stylesheet" href="/src/backpack.css" />
+    <link rel="stylesheet" href="/src/settings.css" />
   </head>
   <body>
     <canvas id="viewport" aria-label="BLACKSITE combat encounter"></canvas>
@@ -51,6 +52,7 @@
           <span><kbd>R</kbd> Reload</span><span><kbd>Tab</kbd> Backpack</span><span><kbd>Alt</kbd> Loot</span></div>
       </section>
     </aside>
+    <dialog id="settings" aria-labelledby="settings-title"></dialog>
     <dialog id="backpack" aria-label="Expedition inventory"></dialog>
     <dialog id="results" aria-labelledby="outcome">
       <small>BLACKSITE / EXPEDITION REPORT</small>
@@ -75,6 +77,7 @@
     <dialog id="preparation" aria-labelledby="prep-title">
       <header>
         <div><small>BLACKSITE / SESSION</small><h2 id="prep-title">Expedition preparation</h2></div>
+        <button data-settings aria-haspopup="dialog">Settings</button>
         <button id="prep-market">Market &amp; Workshop</button>
         <button id="deploy" autofocus>Deploy</button>
       </header>

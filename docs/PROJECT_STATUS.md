@@ -1,5 +1,6 @@
 # BLACKSITE - Project Status
 
+[SET-001](tickets/completed/BLACKSITE-SET-001.md) is approved. Settings are available from preparation and Escape pause. Preferences last until reload.
 [ART-007](tickets/in-progress/BLACKSITE-ART-007.md) awaits review of the [Turtle-tops concept and palette](TURTLE_TOPS.md).
 [VFX-001](tickets/in-progress/BLACKSITE-VFX-001.md) awaits visual review of combat particles and blood splatters.
 [ART-006](tickets/in-progress/BLACKSITE-ART-006.md) awaits visual review of taller walls and the player highlight.
