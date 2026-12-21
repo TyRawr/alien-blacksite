@@ -1,3 +1,5 @@
+import { createEncounter } from "../game-core/encounter";
+import { createMarket } from "../game-core/market";
 import { createFacility } from "../game-core/facility";
 import { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
@@ -103,4 +105,38 @@ test("one flashlight follows the displayed pose across rooms and resets without 
   } finally {
     engine.dispose();
   }
+});
+
+test("a cursor shot from the held launcher lands across a lab bench", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  const room = { ...testRoom, playerSpawn: { x: -3, z: 0 }, enemySpawns: [], encounter: undefined,
+    obstacles: [{ x: 0, z: 0, width: 2, depth: 4, height: .92, walkable: true }] };
+  const market = createMarket();
+  market.bag.equipped.set(0, market.bag.make("grenadeLauncher"));
+  const game = createEncounter(room, () => {}, [], undefined, undefined, undefined, undefined, market);
+  onTestFinished(() => { engine.dispose(); game.dispose(); });
+  const { scene, camera, flashlightSurfaces } = createScene(engine, room);
+  const { player } = game;
+  const view = createPlayerView(camera, player, flashlightSurfaces);
+  view.setEquipment(game.loadout.bag.equipped, 0);
+  scene.render();
+  const rect = { left: 0, top: 0, width: 800, height: 600 };
+  const clip = Vector3.TransformCoordinates(new Vector3(3, 0, 0), scene.getTransformMatrix());
+  const mouse = { clientX: (1 + clip.x) * 400, clientY: (1 - clip.y) * 300 };
+  game.advance(1 / 60, { right: 0, up: 0 }, () => {
+    const target = game.targetUnderPointer(projectPointer(camera, rect, mouse, 8)!, projectPointer(camera, rect, mouse)!);
+    aimAt(player, target);
+    view.aimWeapon(target);
+    player.shotOrigin = view.weaponTip(player.aim);
+    player.shotTarget = target;
+    return true;
+  });
+  expect(player.shotOrigin!.y).toBeGreaterThan(1.3);
+  expect([...game.shots][0].velocity.y).toBeGreaterThan(0);
+  game.advance(.8, { right: 0, up: 0 }, () => false);
+  expect(game.bursts).toHaveLength(1);
+  const { point } = game.bursts[0];
+  expect(point.x).toBeCloseTo(3, 3);
+  expect(point.z).toBeCloseTo(0, 3);
+  expect(point.y).toBeCloseTo(0, 3);
 });

@@ -1,3 +1,5 @@
+import { grenadeArc } from "./grenade-arc";
+import { explosionHits, type Burst, type Explosion } from "../physics/explosion";
 import type { Player } from "./player";
 import type { createEnemies, Enemy } from "./enemies";
 import { projectileHit, type Cover } from "../physics/hits";
@@ -12,6 +14,7 @@ interface Spread {
 
 export interface Weapon {
   spread?: Spread;
+  explosion?: Explosion;
   name: string;
   pistol?: boolean;
   damage: number;
@@ -51,7 +54,14 @@ export const shotgun = {
   spread: { pellets: 11, degrees: 45, fullRange: 3, maxRange: 9 },
 } as const satisfies Weapon;
 
+export const grenadeLauncher = {
+  ...assaultRifle, name: "Grenade launcher", damage: 80, roundsPerMinute: 60,
+  magazineCapacity: 4, reloadSeconds: 2.4, speed: 12, lifetime: 4,
+  explosion: { radius: 2.5, edgeFraction: .5, knockback: 1.5 },
+} as const satisfies Weapon;
+
 export function firearm(definition?: string) {
+  if (definition === "grenadeLauncher") return grenadeLauncher;
   return definition === "shotgun" ? shotgun : definition === "pistol" ? sidearm : assaultRifle;
 }
 
@@ -63,7 +73,9 @@ interface Blast {
 }
 
 export interface Projectile {
+  arc?: ReturnType<typeof grenadeArc>["arc"];
   blast?: Blast;
+  explosion?: Explosion;
   critical?: boolean;
   pistol?: boolean;
   position: Point;
@@ -82,11 +94,14 @@ export function createProjectiles(
   cover: Cover = () => undefined,
   enemies?: ReturnType<typeof createEnemies>,
   random = Math.random,
+  moveEnemy?: (enemy: Enemy, delta: Point) => void,
 ) {
   let criticalChance = 0;
   const active = new Set<Projectile>();
   let cooldown = 0;
   let shotgunShots = 0;
+  let launches = 0;
+  const bursts: Burst[] = [];
   const pistolFeedback = { shots: 0 };
   const stats = { shotsFired: 0, hits: 0 };
   const primary = weapon.pistol ? assaultRifle : weapon;
@@ -110,8 +125,25 @@ export function createProjectiles(
   const impacts = { surface: 0, enemy: 0 };
   let impact: { point: Required<ActorPosition>; ticks: number } | undefined;
 
-  function impactPoint(start: Point, end: Point, height: number, damage: number, critical: boolean, endY = height, blast?: Blast) {
+  function impactPoint(start: Point, end: Point, height: number, endY: number,
+    { damage, critical = false, blast, explosion }: Pick<Projectile, "damage" | "critical" | "blast" | "explosion">,
+    landing?: Required<ActorPosition>) {
     const hit = projectileHit(start, end, height, cover, enemies?.active ?? [], endY);
+    const point = hit?.point ?? landing;
+    if (point && explosion) {
+      bursts.push({ point, radius: explosion.radius });
+      if (!enemies) return point;
+      const affected = explosionHits(point, { ...start, y: height }, explosion, enemies.active, cover);
+      for (const [enemy, { fraction, push }] of affected) {
+        stats.hits++;
+        enemies.damage(enemy, Math.round(damage * fraction * 2) / 2, "player", critical);
+        if (enemy.health && moveEnemy) {
+          moveEnemy(enemy, push);
+          enemy.repathIn = 0;
+        }
+      }
+      return point;
+    }
     if (blast && hit) {
       const { source, spread, struck } = blast;
       // A grazing pellet and a center hit on the same enemy must yield the same falloff.
@@ -146,11 +178,25 @@ export function createProjectiles(
         continue;
       }
       Object.assign(shot.previous, shot.position);
-      shot.position.x += shot.velocity.x * seconds;
-      shot.position.z += shot.velocity.z * seconds;
       shot.previousHeight = shot.height;
-      shot.height += (shot.velocity.y ?? 0) * seconds;
-      const impact = impactPoint(shot.previous, shot.position, shot.previousHeight, shot.damage, shot.critical ?? false, shot.height, shot.blast);
+      const { arc, velocity } = shot;
+      const dt = arc ? Math.min(seconds, arc.seconds) : seconds;
+      shot.position.x += velocity.x * dt;
+      shot.position.z += velocity.z * dt;
+      shot.height += (velocity.y ?? 0) * dt;
+      let landing: Required<ActorPosition> | undefined;
+      if (arc) {
+        shot.height -= .5 * arc.gravity * dt * dt;
+        velocity.y = (velocity.y ?? 0) - arc.gravity * dt;
+        arc.seconds -= dt;
+        if (arc.seconds <= 1e-10) {
+          landing = arc.target;
+          shot.position.x = landing.x;
+          shot.position.z = landing.z;
+          shot.height = landing.y;
+        }
+      }
+      const impact = impactPoint(shot.previous, shot.position, shot.previousHeight, shot.height, shot, landing);
       if (impact) {
         shot.position = { x: impact.x, z: impact.z };
         shot.height = impact.y;
@@ -192,13 +238,21 @@ export function createProjectiles(
     stats.shotsFired++;
     if (weapon.pistol) pistolFeedback.shots++;
     if (spread) shotgunShots++;
+    if (weapon.explosion) launches++;
     cooldown = 60 / weapon.roundsPerMinute;
     const baseHeight = (position.y ?? 0) + weapon.muzzleHeight;
     const height = tip?.y ?? baseHeight;
     const critical = criticalChance > 0 && random() * 100 < criticalChance;
     const damage = critical ? weapon.damage * 2 : weapon.damage;
     const blast = spread ? { source: { ...position }, spread, struck: new Set<Enemy>() } : undefined;
-    if (impactPoint(position, start, baseHeight, damage, critical, height, blast)) return;
+    const payload = { damage, critical, blast, explosion: weapon.explosion };
+    if (impactPoint(position, start, baseHeight, height, payload)) return;
+    if (weapon.explosion && shotTarget) {
+      const { velocity, arc } = grenadeArc({ ...start, y: height }, shotTarget, position.y ?? 0, weapon.speed);
+      active.add({ ...payload, arc, velocity, origin: tip, height, position: start, previous: { ...start },
+        remaining: weapon.lifetime });
+      return;
+    }
     const velocity: ActorPosition = { x: aim.x * weapon.speed, z: aim.z * weapon.speed };
     if (shotTarget) {
       const dx = shotTarget.x - start.x, dy = shotTarget.y - height, dz = shotTarget.z - start.z;
@@ -215,13 +269,12 @@ export function createProjectiles(
       const angle = spread ? (i / (count - 1) - .5) * spread.degrees * Math.PI / 180 : 0;
       const c = Math.cos(angle), s = Math.sin(angle);
       active.add({
-        pistol: weapon.pistol, critical, blast,
+        ...payload, pistol: weapon.pistol,
         origin: tip, position: { ...start }, height, previous: { ...start },
         velocity: angle === 0 ? velocity : {
           x: velocity.x * c - velocity.z * s, z: velocity.x * s + velocity.z * c, y: velocity.y,
         },
         remaining: spread ? spread.maxRange / weapon.speed : weapon.lifetime,
-        damage,
       });
     }
   }
@@ -233,6 +286,7 @@ export function createProjectiles(
       criticalChance = stats.criticalChance;
       weapon = { ...weapon, damage: stats.damage, reloadSeconds: stats.reloadSeconds };
     },
+    bursts, get launches() { return launches; },
     get shotgunShots() { return shotgunShots; },
     get impact() { return impact; },
     get ammo() { return ammo; }, get weapon() { return weapon; } };

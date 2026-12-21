@@ -86,7 +86,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     }).random;
     const simulation = createSimulation(player, motion);
     const melee = createMelee(enemies, motion.castCover, motion.moveEnemy, combatRandom);
-    const shots = createProjectiles(undefined, undefined, motion.castCover, enemies, combatRandom);
+    const shots = createProjectiles(undefined, undefined, motion.castCover, enemies, combatRandom, motion.moveEnemy);
     if (carry) {
       shots.primaryAmmo.reserve = carry.reserve;
       shots.pistolAmmo.reserve = carry.pistolReserve;
@@ -191,6 +191,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
   ) {
     meleeHit = crawlerAttacked = spitterAttacked = false;
     world.damageEvents.length = 0;
+    world.shots.bursts.length = 0;
     if (state !== "Playing") return 1;
     const { player, enemies, shots, enemyShots, simulation } = world;
     const alpha = simulation.advance(seconds, movement, (dt, sprinted) => {
@@ -319,6 +320,8 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get crawlerAttacked() { return crawlerAttacked; },
     get damageEvents() { return world.damageEvents; },
     get meleeHit() { return meleeHit; },
+    get bursts() { return world.shots.bursts; },
+    get launches() { return world.shots.launches; },
     get shotgunShots() { return world.shots.shotgunShots; },
     get pistolFeedback() { return world.shots.pistolFeedback; },
     targetUnderPointer(top: Required<ActorPosition>, floor: Required<ActorPosition>) {

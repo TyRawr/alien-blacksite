@@ -181,3 +181,21 @@ test("switching to a shotgun shows its slot, shell count and reload time", ({ on
   expect(get("magazine").value).toBe("3");
   expect(get("ammo-status").value).toBe("Reloading 2.1s");
 });
+
+test("launcher HUD names the slot and updates the loaded count", ({ onTestFinished }) => {
+  const { game, get, sync } = setup({ ...testRoom, enemySpawns: [] });
+  onTestFinished(game.dispose);
+  const { bag } = game.loadout;
+  bag.equipped.set(1, bag.make("grenadeLauncher"));
+  const no = () => false;
+  game.advance(tick, idle, no, no, no, no, () => 1);
+  sync();
+  expect(get("loadout").value).toContain("[2 launcher]");
+  expect(get("ammo-status").value).toBe("Switching to Grenade launcher");
+  expect(get("magazine").value).toBe("4");
+  game.advance(.25, idle, no);
+  game.advance(tick, idle, () => true);
+  sync();
+  expect(get("magazine").value).toBe("3");
+  expect(game.launches).toBe(1);
+});

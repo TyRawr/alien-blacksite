@@ -143,3 +143,16 @@ test("a stashed shotgun shows shell count and range and fits either primary", ()
   expect(bag.equipFrom(preparation.stash, slot, 1)).toBe("");
   expect(market.deploy().equipped.get(1)?.definition).toBe("shotgun");
 });
+
+test("launcher preview shows radius, falloff and primary slot actions", () => {
+  const market = createMarket();
+  const { bag, preparation } = market;
+  preparation.deposit(bag.make("grenadeLauncher"));
+  const slot = preparation.stash.slots.find(s => s.item.definition === "grenadeLauncher")!;
+  const html = preparationRows(market, { container: "stash", x: slot.x, y: slot.y });
+  expect(html).toContain("4 rounds · Radius 2.5 · 50% at edge");
+  expect(html).toContain("Damage 80");
+  expect(html).toContain("Equip · Primary II");
+  expect(html).not.toContain("undefined");
+  expect(bag.equipFrom(preparation.stash, slot, 0)).toBe("");
+});

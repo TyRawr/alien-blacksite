@@ -60,7 +60,7 @@ held and pending input. A short click survives until the next tick.
 The assault rifle definition in `src/game-core/projectiles.ts` defaults
 to 600 rounds per minute, 30 world units per second, a 0.8-unit forward
 offset and a 1.5-second lifetime. Each hit deals 25 damage to one enemy.
-The default active cap is 64. Shots keep their
+The default active cap is 64. Bullets keep their
 initial velocity until impact or expiry. Cooldowns, reloads, projectile
 movement and lifetime advance by the same interval each tick.
 Configured intervals round up to the next 60 Hz tick.
@@ -72,6 +72,26 @@ Base damage is 87.5 through 3 world units and falls linearly to zero at 9,
 measured from the firing position to the enemy center on the floor plane.
 Cover blocks individual pellets. A hit between the player and the muzzle
 intercepts the shell before it spreads.
+
+The grenade launcher fires one cylindrical round per second. Aimed shots
+follow a parabola from the sampled muzzle to the cursor surface at firing.
+The peak is normally 0.35 units above the standing robot’s head, relative
+to its feet at launch. Higher targets raise the peak within the room limit.
+Flight takes at least 0.45 seconds with horizontal speed capped at 12 units/s.
+The launch pitch and gravity are calculated per shot. The shared 60 Hz
+simulation sweeps each segment for obstructions and clips the last segment
+to the selected point. It holds four rounds, uses the shared primary reserve and
+reloads in 2.4 seconds. Equip it from the preparation stash in either primary
+slot. Each round detonates on first contact with scenery, the floor or an
+enemy, or on reaching the selected point. Rounds expire after four seconds.
+
+The explosion has a 2.5-unit radius and hits each exposed enemy once.
+Base damage falls linearly from 80 at the center to 40 at the inclusive edge.
+A direct hit has no additional damage. The same falloff scales horizontal
+knockback from 1.5 to 0.75 units. A target exactly centered horizontally has
+no outward direction and receives no push. The player is unaffected.
+An amber ring and sparks mark all impacts, including misses. Damage numbers
+identify hits without replacing the cursor.
 
 The pistol fires at 225 rounds per minute (16 ticks apart). Its initial
 point is 1.06 units forward. The visible streak is one third of the rifle

@@ -1,5 +1,7 @@
 # BLACKSITE - Project Status
 
+[WPN-003](tickets/in-progress/BLACKSITE-WPN-003.md) awaits playtesting of cursor-targeted grenade arcs.
+[WPN-006](tickets/in-progress/BLACKSITE-WPN-006.md) awaits playtesting of radial explosions.
 [WPN-008](tickets/in-progress/BLACKSITE-WPN-008.md) awaits playtesting of the four-shell shotgun.
 [VFX-002](tickets/in-progress/BLACKSITE-VFX-002.md) awaits visual review of 1.3-second enemy emergence.
 [UI-002](tickets/in-progress/BLACKSITE-UI-002.md) awaits visual review of enemy damage numbers.
@@ -90,7 +92,7 @@ The phase chip is available at the market. Loot tuning is provisional.
 
 Equipment bonuses apply in play. Accuracy and legendary effects remain inactive.
 
-The shotgun and enemy spawn checkpoint passed TypeScript and 169 focused tests.
+The grenade launcher and explosion checkpoint passed TypeScript and 232 focused tests.
 The preceding baseline passed 433 tests and both builds. Earlier default
 parallel runs timed out in main.test.ts.
 No gameplay blocker recorded. Player shots sample enemies once per tick.

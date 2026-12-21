@@ -2,7 +2,7 @@
 
 ## Status
 
-Backlog
+Awaiting Human Validation
 
 ## Dependencies
 
@@ -37,3 +37,35 @@ Keep gameplay values in weapon data. Resolve firing and damage on the shared
 - [ ] Test center and boundary hits, targets outside the radius, solid cover, simultaneous targets and a miss. An orb must resolve at most once.
 - [ ] Check that an empty burst has an impact effect but no hit marker. Verify reload, switching and floor carry.
 - [ ] Check model and icon readability at gameplay zoom and in inventory. Record automated results and human review.
+
+## Implementation and validation
+
+The current request supersedes the proposed orb and flat damage. The large
+amber-banded cylinder travels at 12 units/s and delivers 80–40 base damage.
+UI-002 damage numbers retain the steady cursor. The default robot and dropped
+pickup share the launcher model. One launcher starts in the stash. Market
+price is 120 credits. Default equipment and random loot tables are unchanged.
+
+Updated game-core projectiles, encounter, items and market, renderer launcher,
+gear, robot equipment, projectiles and explosions, main, audio, inventory art,
+stat display, preparation and HUD. See COMBAT.md. TypeScript, diff checks and
+226 tests across 31 paths passed, including cadence at 30/60/120 FPS,
+magazine, switching, floor carry, model alignment, UI, effects and audio.
+
+Equip from stash, switch with 1 or 2 and try firing at the floor near a group.
+Check shot visibility, audio balance, blast readability, reload and knockback.
+Browser appearance and sound await human review. The projectile uses existing
+swept centerline collision. The legacy comparison model is unchanged.
+
+## Cursor arc revision
+
+Aimed rounds now use grenade-arc.ts and game-core/projectiles.ts for a
+per-shot parabola to the selected surface. The earlier 12 units/s value
+caps horizontal speed. Renderer robot, robot-equipment and projectiles
+align the barrel and grenade with the trajectory. See COMBAT.md.
+
+TypeScript and 69 targeted tests passed, including a screen-to-impact shot
+over a cabinet, 30/60/120 FPS, short elevated shots and wall interception.
+Check close and distant shots in Entry and fire over benches at groups.
+The first solid or enemy along the arc can intercept the grenade. Without
+a cursor target the existing direction-only fallback stays straight.

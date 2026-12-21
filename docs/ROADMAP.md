@@ -121,7 +121,7 @@ work remains in Phase 5.
 
 - [ ] [BLACKSITE-WPN-001 — Pistol](tickets/in-progress/BLACKSITE-WPN-001.md)
 - [ ] [BLACKSITE-WPN-002 — Assault rifle](tickets/backlog/BLACKSITE-WPN-002.md)
-- [ ] [BLACKSITE-WPN-003 — Grenade launcher](tickets/backlog/BLACKSITE-WPN-003.md)
+- [ ] [BLACKSITE-WPN-003 — Grenade launcher](tickets/in-progress/BLACKSITE-WPN-003.md)
 - [ ] [BLACKSITE-WPN-004 — Flamethrower](tickets/backlog/BLACKSITE-WPN-004.md)
 - [ ] [BLACKSITE-WPN-005 — Sniper rifle with enemy penetration](tickets/backlog/BLACKSITE-WPN-005.md)
 
@@ -130,7 +130,7 @@ penetration for other firearms remains a proposal for review.
 
 ### Explosions and throwables
 
-- [ ] [BLACKSITE-WPN-006 — Shared explosion physics](tickets/backlog/BLACKSITE-WPN-006.md)
+- [ ] [BLACKSITE-WPN-006 — Shared explosion physics](tickets/in-progress/BLACKSITE-WPN-006.md)
 - [ ] [BLACKSITE-WPN-007 — Throwable grenade](tickets/backlog/BLACKSITE-WPN-007.md)
 
 ### Weapon attachment decisions

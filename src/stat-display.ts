@@ -1,5 +1,5 @@
 import type { Gear } from "./game-core/backpack";
-import { shotgun } from "./game-core/projectiles";
+import { grenadeLauncher, shotgun } from "./game-core/projectiles";
 import { effectiveStats } from "./game-core/equipment-stats";
 
 export function characterSummary(equipped: Map<number, Gear>) {
@@ -8,7 +8,8 @@ export function characterSummary(equipped: Map<number, Gear>) {
 }
 
 export function weaponSummary(equipped: Map<number, Gear>, item: Gear) {
-  const slot = item.definition === "shotgun" ? 0 : ["rifle", "rifle", "pistol", "blade"].indexOf(item.definition);
+  const slot = ["rifle", "shotgun", "grenadeLauncher"].includes(item.definition) ? 0
+    : item.definition === "pistol" ? 2 : item.definition === "blade" ? 3 : -1;
   if (slot < 0) return "";
   const preview = new Map(equipped);
   preview.set(slot, item);
@@ -18,5 +19,7 @@ export function weaponSummary(equipped: Map<number, Gear>, item: Gear) {
     ? `Reach ${blade.range.toFixed(2)} · Swing ${(blade.windupSeconds + blade.recoverySeconds).toFixed(2)}s`
     : `Reload ${ranged.reloadSeconds.toFixed(2)}s`;
   const spread = item.definition === "shotgun" ? `<br>${shotgun.magazineCapacity} shells · ${shotgun.spread.degrees}° cone · Full damage to ${shotgun.spread.fullRange} units` : "";
-  return `<p>When active · Damage ${stats.damage} · Critical ${stats.criticalChance}%<br>${timing}${spread}</p>`;
+  const blast = item.definition === "grenadeLauncher"
+    ? `<br>${grenadeLauncher.magazineCapacity} rounds · Radius ${grenadeLauncher.explosion.radius} · ${grenadeLauncher.explosion.edgeFraction * 100}% at edge · Knockback` : "";
+  return `<p>When active · Damage ${stats.damage} · Critical ${stats.criticalChance}%<br>${timing}${spread}${blast}</p>`;
 }

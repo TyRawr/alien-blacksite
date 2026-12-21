@@ -1,3 +1,4 @@
+import { createGrenade, grenadeLength } from "./launcher";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
@@ -59,16 +60,18 @@ export function createProjectileView(scene: Scene, hostile = false) {
     }
     for (const shot of active) {
       const scale = hostile ? 1 : shot.blast ? .24 : shot.pistol ? 1 / 3 : 0.5;
-      const length = .65 * scale;
+      const length = shot.explosion ? grenadeLength : .65 * scale;
       let mesh = meshes.get(shot);
       if (!mesh) {
-        if (spit) {
+        if (shot.explosion) {
+          mesh = createGrenade(scene);
+        } else if (spit) {
           mesh = new Mesh(name, scene);
           spit.applyToMesh(mesh);
         } else {
           mesh = CreateBox(name, { width: .18 * scale, height: .18 * scale, depth: length }, scene);
         }
-        mesh.material = light;
+        if (!shot.explosion) mesh.material = light;
         mesh.isPickable = false;
         mesh.rotation.y = Math.atan2(shot.velocity.x, shot.velocity.z);
         meshes.set(shot, mesh);
@@ -77,7 +80,8 @@ export function createProjectileView(scene: Scene, hostile = false) {
       // The simulated point is the leading tip of the visible streak.
       const { x, y = 0, z } = shot.velocity;
       mesh.rotation.x = -Math.atan2(y, Math.hypot(x, z));
-      const half = length / (2 * Math.hypot(x, y, z));
+      const speed = Math.hypot(x, y, z);
+      const half = speed > 1e-6 ? length / (2 * speed) : 0;
       const previousHeight = shot.previousHeight ?? shot.height;
       mesh.position.set(
         previous.x + alpha * (position.x - previous.x) - x * half,
@@ -85,7 +89,7 @@ export function createProjectileView(scene: Scene, hostile = false) {
         previous.z + alpha * (position.z - previous.z) - z * half,
       );
       // Keep the tail outside the barrel until the round has moved one streak length.
-      if (shot.origin) {
+      if (shot.origin && half && (!shot.arc || y > 0)) {
         const { origin } = shot;
         const along = ((mesh.position.x - origin.x) * x + (mesh.position.y - origin.y) * y
           + (mesh.position.z - origin.z) * z) / (x * x + y * y + z * z);

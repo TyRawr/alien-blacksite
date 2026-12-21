@@ -6,7 +6,7 @@ Backlog
 
 ## Dependencies
 
-[BLACKSITE-WPN-003](BLACKSITE-WPN-003.md) and [weapon customization](../../systems/INVENTORY.md).
+[BLACKSITE-WPN-003](../in-progress/BLACKSITE-WPN-003.md) and [weapon customization](../../systems/INVENTORY.md).
 
 ## Objective and requirements
 

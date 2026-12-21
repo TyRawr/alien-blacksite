@@ -6,7 +6,7 @@ Backlog
 
 ## Dependencies
 
-[Shared explosion physics](BLACKSITE-WPN-006.md), [inventory](../../systems/INVENTORY.md)
+[Shared explosion physics](../in-progress/BLACKSITE-WPN-006.md), [inventory](../../systems/INVENTORY.md)
 and [physics](../../systems/PHYSICS.md).
 
 ## Objective and requirements

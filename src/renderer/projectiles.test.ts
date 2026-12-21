@@ -1,3 +1,4 @@
+import { createExplosionView } from "./explosions";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { testCover } from "../physics/test-movement";
 import { Ray } from "@babylonjs/core/Culling/ray";
@@ -10,7 +11,7 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { expect, test } from "vitest";
 import { createPlayer } from "../game-core/player";
-import { assaultRifle, createProjectiles } from "../game-core/projectiles";
+import { assaultRifle, createProjectiles, grenadeLauncher } from "../game-core/projectiles";
 import { createProjectileView } from "./projectiles";
 
 test("60 simulated seconds of continuous fire keep mesh counts bounded", () => {
@@ -145,6 +146,43 @@ test("ranged windup releases a glossy spit droplet at the simulated low height",
     expect(mesh.isDisposed()).toBe(true);
   } finally {
     game.dispose();
+    engine.dispose();
+  }
+});
+
+test("the large cylindrical grenade gives way to a radius-sized burst and clears", () => {
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    const shots = createProjectiles(grenadeLauncher, 64, testCover([{ x: 4, z: 0, width: .5, height: 2, depth: 2 }]));
+    const sync = createProjectileView(scene);
+    const explosions = createExplosionView(scene);
+    const player = createPlayer({ x: 0, z: 0 });
+    player.aim = { x: 1, z: 0 };
+    shots.step(player, true, 1 / 60);
+    sync(shots.active, 1);
+    const shell = scene.getMeshByName("grenade")!;
+    expect(shell.isPickable).toBe(false);
+    shell.computeWorldMatrix(true);
+    const bounds = shell.getBoundingInfo().boundingBox;
+    expect(bounds.extendSizeWorld.x).toBeCloseTo(.25);
+    expect(bounds.extendSizeWorld.y).toBeCloseTo(.12);
+    for (let tick = 0; tick < 20; tick++) shots.step(player, false, 1 / 60);
+    sync(shots.active, 1);
+    expect(scene.meshes).toHaveLength(0);
+    explosions.update(shots.bursts, .05, false);
+    const ring = scene.getMeshByName("blast-ring")!;
+    expect(ring.position.x).toBeCloseTo(3.75);
+    expect(scene.meshes.every(m => !m.isPickable)).toBe(true);
+    explosions.update([], .35, false);
+    expect(ring.scaling.x).toBeCloseTo(2.5);
+    explosions.update([], .1, false);
+    expect(scene.meshes).toHaveLength(0);
+    explosions.update(shots.bursts, .05, true);
+    expect(scene.getMeshByName("blast-core")!.visibility).toBe(0);
+    explosions.reset();
+    expect(scene.meshes).toHaveLength(0);
+  } finally {
     engine.dispose();
   }
 });

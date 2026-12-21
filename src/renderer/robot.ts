@@ -1,3 +1,4 @@
+import { barrelElevation } from "../game-core/grenade-arc";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -124,8 +125,18 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
     const pivot = longGun ? gear.longGun : arm.shoulder;
     pivot.rotation.setAll(0);
     if (target) {
-      const local = Vector3.TransformCoordinates(new Vector3(target.x,target.y,target.z),
-        chest.computeWorldMatrix(true).clone().invert()).subtractInPlace(pivot.position);
+      const world = chest.computeWorldMatrix(true);
+      const aimPoint = new Vector3(target.x, target.y, target.z);
+      if (gear.launcher.isEnabled()) {
+        const base = Vector3.TransformCoordinates(pivot.position, world);
+        const angle = barrelElevation(base, target, anchor.position.y - playerHeight / 2, gear.muzzle.position.z);
+        aimPoint.subtractInPlace(base);
+        aimPoint.y = 0;
+        aimPoint.normalize().scaleInPlace(Math.cos(angle));
+        aimPoint.y = Math.sin(angle);
+        aimPoint.addInPlace(base);
+      }
+      const local = Vector3.TransformCoordinates(aimPoint, world.clone().invert()).subtractInPlace(pivot.position);
       pivot.rotation.set(-Math.atan2(local.y, Math.hypot(local.x,local.z)), Math.atan2(local.x,local.z), 0);
     }
     if (longGun) {

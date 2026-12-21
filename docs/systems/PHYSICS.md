@@ -230,7 +230,12 @@ Projectiles:
 - Raycasts or swept shape queries.
 
 Explosions:
-- Overlap queries.
+- Intersect a Rapier sphere against each current enemy cylinder. Measure
+  falloff to the nearest point on the solid cylinder in 3D, including tangency.
+- A covered midpoint shields a partially exposed enemy. Start the cover ray
+  just back along the incoming segment to avoid self-blocking on impact.
+- Apply outward displacement through enemy movement and refresh pursuit paths.
+  See [Combat](COMBAT.md) for launcher tuning.
 
 ## Character Movement
 

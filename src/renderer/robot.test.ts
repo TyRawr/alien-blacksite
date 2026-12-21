@@ -1,3 +1,4 @@
+import { grenadeArc } from "../game-core/grenade-arc";
 import { starterBackpack } from "../game-core/backpack";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -123,7 +124,7 @@ test("equipment follows the selected item, quick melee and removal without rebui
   }
 });
 
-test.for(["rifle", "shotgun"] as const)("%s aligns with both hands and the aim point, then releases the pistol arm", weapon => {
+test.for(["rifle", "shotgun", "grenadeLauncher"] as const)("%s aligns with both hands and the aim point, then releases the pistol arm", weapon => {
   const engine = new NullEngine();
   try {
     const { scene } = createScene(engine);
@@ -140,7 +141,13 @@ test.for(["rifle", "shotgun"] as const)("%s aligns with both hands and the aim p
     expect(Vector3.Distance(hands[1].absolutePosition, point("rifle-grip"))).toBeLessThan(.005);
     const tip = model.weaponTip()!;
     const axis = new Vector3(tip.x,tip.y,tip.z).subtract(point("long-gun")).normalize();
-    expect(Vector3.Dot(axis, target.subtract(point("long-gun")).normalize())).toBeCloseTo(1,5);
+    if (weapon === "grenadeLauncher") {
+      const { velocity } = grenadeArc(tip, target, -.9, 12);
+      expect(axis.y).toBeGreaterThan(0);
+      expect(Vector3.Dot(axis, new Vector3(velocity.x, velocity.y, velocity.z).normalize())).toBeCloseTo(1, 5);
+    } else {
+      expect(Vector3.Dot(axis, target.subtract(point("long-gun")).normalize())).toBeCloseTo(1,5);
+    }
     model.setEquipment(equipped, 2);
     const arm = scene.transformNodes.filter(n => n.name === "robot-shoulder")[1];
     expect(arm.rotationQuaternion).toBeNull();

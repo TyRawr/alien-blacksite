@@ -78,7 +78,8 @@ export function createHud(root: Document, finalRotation = 0) {
     const nameplate = ranged ? weapon.name : selected === 3 ? "Blade" : "Unarmed";
     if (weaponName.textContent !== nameplate) weaponName.textContent = nameplate;
     show(slots, [0, 1, 2, 3].map(i => {
-      const label = (i + 1) + " " + (bag.equipped.get(i)?.definition ?? "–");
+      const item = bag.equipped.get(i)?.definition;
+      const label = (i + 1) + " " + (item === "grenadeLauncher" ? "launcher" : item ?? "–");
       return selected === i ? "[" + label + "]" : label;
     }).join("  "));
     if (!ranged) {

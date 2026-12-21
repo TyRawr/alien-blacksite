@@ -1,10 +1,12 @@
-type Gun = "pistol" | "rifle" | "shotgun";
+type Gun = "pistol" | "rifle" | "shotgun" | "launcher";
 type ReloadStage = "release" | "seat";
 type ImpactKind = "surface" | "enemy" | "melee";
 
 // Create the browser audio context inside a user gesture, never on a simulation tick.
 export function combatAudio(canvas: HTMLCanvasElement) {
   let context: AudioContext | undefined;
+  let launchSound: AudioBuffer | undefined;
+  let detonation: AudioBuffer | undefined;
   let blast: AudioBuffer | undefined;
   let rasp: AudioBuffer | undefined;
   let spit: AudioBuffer | undefined;
@@ -69,6 +71,12 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     source.connect(volume).connect(channels!.effects);
     source.start();
   }
+  function launch() {
+    if (context?.state === "running") play(context, launchSound ??= createLauncherSound(context, false));
+  }
+  function detonate() {
+    if (context?.state === "running") play(context, detonation ??= createLauncherSound(context, true));
+  }
   function shotgunBlast() {
     if (context?.state === "running") play(context, blast ??= createBlast(context));
   }
@@ -96,7 +104,7 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     }
     play(context, buffer);
   }
-  return { unlock, mix, menuClick, reload, snap, shotgunBlast, crawlerAttack, spitterAttack, hurt, impact };
+  return { unlock, mix, menuClick, reload, snap, launch, detonate, shotgunBlast, crawlerAttack, spitterAttack, hurt, impact };
 }
 
 // Two rising bubbles under a longer breath of escaping pressure.
@@ -209,8 +217,8 @@ function createImpact(context: AudioContext, kind: ImpactKind) {
 function createReload(context: AudioContext, gun: Gun, stage: ReloadStage) {
   const rifle = gun === "rifle";
   const seating = stage === "seat";
-  const spacing = gun === "shotgun" ? .145 : rifle ? .115 : .065;
-  const pitch = (gun === "shotgun" ? 245 : rifle ? 330 : 620) * (seating ? .78 : 1);
+  const spacing = gun === "launcher" ? .19 : gun === "shotgun" ? .145 : rifle ? .115 : .065;
+  const pitch = (gun === "launcher" ? 185 : gun === "shotgun" ? 245 : rifle ? 330 : 620) * (seating ? .78 : 1);
   const rate = context.sampleRate;
   const buffer = context.createBuffer(1, Math.ceil(rate * (spacing + .12)), rate);
   const samples = buffer.getChannelData(0);
@@ -248,6 +256,28 @@ function createBlast(context: AudioContext) {
     const tail = (.31 * boom + .62 * rumble) * Math.exp(-12 * t);
     samples[i] = Math.min(1, t / .002, (.68 - t) / .03) *
       Math.tanh(crack + tail + pump * (.16 * noise + .09 * Math.sin(1700 * t)));
+  }
+  return buffer;
+}
+
+// A hollow descending launch pulse and a longer noisy impact with a bright tail.
+function createLauncherSound(context: AudioContext, burst: boolean) {
+  const rate = context.sampleRate;
+  const duration = burst ? .72 : .28;
+  const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
+  const samples = buffer.getChannelData(0);
+  let low = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const noise = Math.random() * 2 - 1;
+    low += .085 * (noise - low);
+    const phase = 2 * Math.PI * ((burst ? 46 : 83) * t + 3 * (1 - Math.exp(-52 * t)));
+    const body = Math.sin(phase) * Math.exp(-(burst ? 9 : 18) * t);
+    const fade = Math.min(1, t / .003, (duration - t) / .025);
+    const ring = Math.sin(2 * Math.PI * 880 * t) * Math.exp(-8 * t);
+    samples[i] = fade * Math.tanh(burst
+      ? .39 * body + low * Math.exp(-6 * t) + .23 * noise * Math.exp(-42 * t) + .07 * ring
+      : .34 * body + (.28 * low + .11 * Math.sin(phase * 2)) * Math.exp(-23 * t));
   }
   return buffer;
 }
