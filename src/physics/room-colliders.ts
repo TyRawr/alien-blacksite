@@ -22,9 +22,11 @@ export function addRoomColliders(world: RAPIER.World, room: Room) {
     const hull = RAPIER.ColliderDesc.convexHull(rampVertices(surface))!;
     return world.createCollider(hull.setTranslation(surface.x, 0, surface.z));
   });
+  const walkable: RAPIER.Collider[] = [];
   const vaultable = new Set<number>();
   const solids = roomSolids(room).map(block => {
     const collider = box(block);
+    if ("walkable" in block && block.walkable) walkable.push(collider);
     if ("vaultable" in block && block.vaultable) vaultable.add(collider.handle);
     return collider;
   });
@@ -43,5 +45,5 @@ export function addRoomColliders(world: RAPIER.World, room: Room) {
     for (const collider of [floor, ...surfaces, ...solids, ...thresholds]) world.removeCollider(collider, false);
   }
 
-  return { floor, surfaces, solids, vaultable, gates, setLocked, dispose };
+  return { floor, surfaces, walkable, solids, vaultable, gates, setLocked, dispose };
 }

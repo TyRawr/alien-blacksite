@@ -71,9 +71,11 @@ streak in each dimension. It starts at the animated pistol and blends onto
 the collision path over 1.5 units of travel. Collision height remains 0.9.
 
 The selected pistol appears in the animated right hand. A fired pistol
-shot triggers a short electronic snap. Confirmed pistol damage flashes
-a white cross at the cursor for six simulation ticks, even if the player
-has since switched weapons. The visible pose does not change gameplay aim.
+shot triggers a short electronic snap. The visible pose does not change gameplay aim.
+
+Gun and melee hits show the health removed above the enemy for 0.7 seconds.
+Normal hits appear in white and critical hits in red. A killing blow shows
+the enemy’s remaining health before impact. Hits leave the cursor unchanged.
 
 ### Ammunition and reloading
 

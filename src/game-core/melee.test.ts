@@ -42,13 +42,16 @@ test("a group takes one hit each, aggro and radial knockback even without ammo o
   game.energy.delay = 1;
   game.advance(8 * dt, idle, yes, no, no, yes);
   expect([...game.enemies].map(e => e.health)).toEqual([100, 100]);
+  expect(game.meleeHit).toBe(false);
   game.player.aim = { x: Math.SQRT1_2, z: -Math.SQRT1_2 };
   game.advance(dt, idle, yes);
   const [a, b] = game.enemies;
+  expect(game.meleeHit).toBe(true);
   expect(a.position.x).toBeCloseTo(8.75);
   expect(b.position.z).toBeCloseTo(-8.75);
   game.advance(27 * dt, idle, yes, no, no, yes);
   expect([a.health, b.health]).toEqual([65, 65]);
+  expect(game.meleeHit).toBe(false);
   expect(game.energy.current).toBe(0);
   expect(game.windingUp).toBe(false);
   game.advance(dt, idle, no, no, no, yes);
@@ -133,6 +136,8 @@ test("three timed strikes finish a Crawler with no ammunition and credit the kil
   for (let i = 0; i < 3; i++) {
     game.advance(dt, idle, no, no, no, yes);
     game.advance(35 * dt, idle, no);
+    expect(game.meleeHit).toBe(true);
+    expect(game.damageEvents[0].amount).toBe(i === 2 ? 30 : 35);
   }
   expect(game.enemies.size).toBe(0);
   expect(game.stats).toMatchObject({ shotsFired: 0, hits: 0, enemiesDefeated: 1 });
@@ -147,7 +152,17 @@ test("quick strikes use blade bonuses independently of the selected rifle", ({ o
   game.loadout.reconcile();
   game.advance(9 * dt, idle, no, no, no, yes);
   expect([...game.enemies][0].health).toBe(62);
+  expect(game.damageEvents).toMatchObject([{ amount: 38, critical: false }]);
   expect(game.meleeArc?.range).toBeCloseTo(1.575);
   game.advance(26 * dt, idle, no, no, no, yes);
   expect(game.windingUp).toBe(true);
+});
+
+test("a swing facing away from the enemy produces no impact", ({ onTestFinished }) => {
+  const game = setup();
+  onTestFinished(game.dispose);
+  game.player.aim = { x: -1, z: 0 };
+  game.advance(9 * dt, idle, no, no, no, yes);
+  expect(game.meleeArc).toBeDefined();
+  expect(game.meleeHit).toBe(false);
 });

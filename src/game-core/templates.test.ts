@@ -97,3 +97,8 @@ test("traversal surfaces preserve ground routes, headroom and walkable slopes", 
     expect(() => validateTemplate({ ...entry, surfaces: [{ ...ramp, ...patch }] })).toThrow();
   }
 });
+
+test("walkable cabinets require space for a full jump", () => {
+  const obstacles = combatTemplate.obstacles.map(block => ({ ...block, height: 1 }));
+  expect(() => validateTemplate({ ...combatTemplate, obstacles })).toThrow(/jump clearance/);
+});

@@ -20,6 +20,7 @@ export const opposite = {
 } as const;
 
 export const roomGrid = { cellSize: 1, doorWidth: 3, wallHeight: 2.4, verticalEnvelope: 4 } as const;
+export const cabinet = { height: 0.92, walkable: true } as const;
 export const rotations = [0, 90, 180, 270] as const;
 export type Rotation = typeof rotations[number];
 
@@ -79,7 +80,7 @@ export interface RoomTemplate {
   depth: number;
   wallThickness: number;
   wallHeight: number;
-  obstacles: readonly (Block & { vaultable?: boolean })[];
+  obstacles: readonly (Block & { vaultable?: boolean; walkable?: boolean })[];
   sockets: readonly Socket[];
   playerSpawn: Point;
   enemySpawns: readonly Point[];
@@ -195,10 +196,10 @@ export const combatTemplate: RoomTemplate = {
   wallThickness: 0.4,
   wallHeight: roomGrid.wallHeight,
   obstacles: [
-    { x: -5, z: -3, width: 2, depth: 5, height: 1.5 },
-    { x: -2, z: 4, width: 5, depth: 2, height: 1.5 },
-    { x: 4, z: 2, width: 2, depth: 4, height: 1.5 },
-    { x: 3, z: -5, width: 4, depth: 1.5, height: 1.5 },
+    { x: -5, z: -3, width: 2, depth: 5, ...cabinet },
+    { x: -2, z: 4, width: 5, depth: 2, ...cabinet },
+    { x: 4, z: 2, width: 2, depth: 4, ...cabinet },
+    { x: 3, z: -5, width: 4, depth: 1.5, ...cabinet },
   ],
   sockets: [
     { id: "west", facing: "west", x: -10, z: 2, width: roomGrid.doorWidth, entry: { x: -8, z: 2 } },

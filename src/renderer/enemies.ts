@@ -1,3 +1,4 @@
+import { contactShadow } from "./shadow";
 import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
@@ -66,6 +67,7 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
           return part;
         });
         const [mesh] = parts;
+        contactShadow(scene, "enemy-shadow", enemy.definition.radius).parent = mesh;
         for (const part of parts.slice(1)) part.parent = mesh;
         view = { mesh, parts, time: enemy.id * 1.7, stride: 0, health: enemy.definition.maxHealth, remaining: 0 };
         views.set(enemy, view);

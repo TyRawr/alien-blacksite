@@ -19,7 +19,7 @@ test("three Crawlers render, flash individually and release their meshes on deat
     const baseline = scene.meshes.length;
     sync(enemies.active, 0);
     scene.render();
-    expect(scene.meshes.length).toBe(baseline + 21);
+    expect(scene.meshes.length).toBe(baseline + 24);
     const [first] = enemies.active;
     const mesh = scene.getMeshByName("crawler-0")!;
     expect(mesh.position.x).toBe(first.position.x);
@@ -28,6 +28,9 @@ test("three Crawlers render, flash individually and release their meshes on deat
     first.position.x += 2;
     sync(enemies.active, 1 / 60, 0.5);
     expect(mesh.position.x).toBeCloseTo(first.previous.x + 1);
+    const shadow = scene.getMeshByName("enemy-shadow")!;
+    expect(shadow.parent).toBe(mesh);
+    expect(shadow.isPickable).toBe(false);
     expect(mesh.rotation.y).toBeCloseTo(Math.PI / 2);
     const a = scene.getMeshByName("legs-a")!;
     const b = scene.getMeshByName("legs-b")!;

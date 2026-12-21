@@ -15,7 +15,7 @@ import { createLoot } from "./loot";
 import { stepAttacks } from "./attacks";
 import { roomSolids } from "./collision";
 import { roomAt } from "./facility";
-import { crawler, createEnemies, type Enemy } from "./enemies";
+import { crawler, createEnemies, type DamageEvent, type Enemy } from "./enemies";
 import { createNavigation, distance } from "./navigation";
 import { createPlayer, createSimulation, damagePlayer, type Movement } from "./player";
 import { createProjectiles } from "./projectiles";
@@ -68,6 +68,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     const solids = [...layout];
     const player = createPlayer(room.playerSpawn);
     const visited = new Map<string, Set<Enemy>>();
+    const damageEvents: DamageEvent[] = [];
     const enemies = createEnemies([], crawler, enemy => {
       for (const owner of rooms) {
         if (visited.get(owner.instanceId)?.delete(enemy)) {
@@ -78,7 +79,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
           break;
         }
       }
-    });
+    }, hit => damageEvents.push(hit));
     const combatRandom = createFloorRandom({
       ...generationVersions, expeditionSeed: ((floor?.seed ?? 0) ^ 0x375bd182) >>> 0,
       floorIndex: floor?.floorIndex ?? 0,
@@ -139,7 +140,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       simulation.sprint.energy.current = carry.energy;
       simulation.sprint.energy.delay = carry.regenDelay;
     }
-    return { run, resources, melee, loadout, gear, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, sprint: simulation.sprint };
+    return { damageEvents, run, resources, melee, loadout, gear, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, sprint: simulation.sprint };
   }
 
   let world = initialState();
@@ -181,13 +182,15 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
   }
 
   let crawlerAttacked = false;
+  let meleeHit = false;
   let spitterAttacked = false;
   function advance(
     seconds: number, movement: Movement, consumeFire: () => boolean,
     consumeReload?: () => boolean, consumeJump?: () => boolean, consumeMelee?: () => boolean,
     consumeSelection?: () => Selection | undefined,
   ) {
-    crawlerAttacked = spitterAttacked = false;
+    meleeHit = crawlerAttacked = spitterAttacked = false;
+    world.damageEvents.length = 0;
     if (state !== "Playing") return 1;
     const { player, enemies, shots, enemyShots, simulation } = world;
     const alpha = simulation.advance(seconds, movement, (dt, sprinted) => {
@@ -223,7 +226,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       const ready = loadout.ranged && !loadout.switching;
       const hits = shots.stats.hits;
       shots.step(player, ready && firing && !busy, dt, ready && reload);
-      world.melee.resolve(player, shots.stats.hits !== hits);
+      if (world.melee.resolve(player, shots.stats.hits !== hits)) meleeHit = true;
       waves?.afterDamage();
       if (waves) motion.setLocked(next, !!waves.barriers);
       const before = player.health;
@@ -314,6 +317,8 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get enemyShots() { return world.enemyShots.active; },
     get spitterAttacked() { return spitterAttacked; },
     get crawlerAttacked() { return crawlerAttacked; },
+    get damageEvents() { return world.damageEvents; },
+    get meleeHit() { return meleeHit; },
     get pistolFeedback() { return world.shots.pistolFeedback; },
     targetUnderPointer(top: Required<ActorPosition>, floor: Required<ActorPosition>) {
       return projectileHit(top, floor, top.y, motion.castCover, world.enemies.active, floor.y)?.point ?? floor;
@@ -326,7 +331,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     reset() {
       for (const r of rooms) motion.setLocked(r, false);
       carry = undefined;
-      crawlerAttacked = spitterAttacked = false;
+      meleeHit = crawlerAttacked = spitterAttacked = false;
       world = initialState();
       state = "Playing";
     },

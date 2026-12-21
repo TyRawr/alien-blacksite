@@ -14,6 +14,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
   }));
   const window = Object.assign(new EventTarget(), { performance, location: { search } });
   const canvas = Object.assign(new EventTarget(), {
+    style: { cursor: "" },
     toggleAttribute: vi.fn(),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
     ownerDocument: { defaultView: window },
@@ -60,6 +61,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
     expect(marketContent.innerHTML).toContain("Workshop · Secured backpack");
   }
   const elements: Record<string, unknown> = {
+    "#damage-numbers": { append() {} },
     "#settings": Object.assign(new EventTarget(), { querySelector: () => new EventTarget() }),
     "#preparation": preparation, "#prepare": prepare, "#deploy": deploy, "#prep-market": new EventTarget(),
     "#trade": trade, "#market": market,
@@ -78,6 +80,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
   const clicks = vi.spyOn(canvas, "addEventListener");
   vi.stubGlobal("window", window);
   const page = Object.assign(new EventTarget(), {
+    createElement: () => ({ style: {}, remove() {} }),
     hidden: false, hasFocus: () => true, querySelector: (selector: string) => elements[selector],
   });
   vi.stubGlobal("document", page);
@@ -408,10 +411,12 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
       window.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyR" }));
       frame();
       expect(ammo.value).toContain("Reloading 1.8s");
+      expect(canvas.style.cursor).toContain("image/svg+xml");
       window.dispatchEvent(new Event("blur"));
       delta.mockReturnValue(60000);
       const frozen = ammo.value;
       checkFrozenFrame();
+      expect(canvas.style.cursor).toBe("");
       expect(ammo.value).toBe(frozen);
       window.dispatchEvent(new Event("focus"));
       frame();
@@ -426,10 +431,12 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
       // A long frame without a visibility event is capped at six ticks.
       frame();
       expect(ammo.value).toContain("Reloading 1.7s");
+      expect(canvas.style.cursor).toContain("image/svg+xml");
       delta.mockReturnValue(1000 / 60);
       walk("SD", 11);
       walk("WD", 4);
       walk("SD", 5);
+      expect(canvas.style.cursor).toBe("");
       expect(waves.value).toBe("Wave 1/2 · 3 left");
       window.dispatchEvent(new Event("blur"));
       window.dispatchEvent(new Event("focus"));

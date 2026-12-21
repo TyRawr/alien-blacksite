@@ -115,3 +115,12 @@ test("a horizontal deck shot clears a lower Crawler and hits one at deck height"
   expect(projectileHit(shot.position, end, shot.height, physics.castCover, active)?.victim).toBe(raised);
   expect(projectileHit(shot.position, end, 0.9, physics.castCover, active)?.victim).toBe(low);
 });
+
+test("Entry desk stops shots below the robot's waist and clears shots above it", ({ onTestFinished }) => {
+  const physics = createMovement(createFacility("entry"));
+  onTestFinished(physics.dispose);
+  physics.step();
+  const trace = (y: number) => projectileHit({ x: -1, z: -2 }, { x: 5, z: -2 }, y, physics.castCover, new Set());
+  expect(trace(.91)?.point.x).toBeCloseTo(0);
+  expect(trace(.93)).toBeUndefined();
+});

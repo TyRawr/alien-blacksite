@@ -1,3 +1,4 @@
+import { furnish } from "./laboratory";
 import { markWall } from "./player-highlight";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
@@ -54,14 +55,18 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
     addAtmosphere(r, ground);
   }
 
+  const desks = new Set(rooms.flatMap(r => r.obstacles.filter((_, i) => i % 2 === 1)));
   function addBlocks(name: string, blocks: readonly Block[], color: Color3) {
     const material = new StandardMaterial(name, scene);
     material.diffuseColor = color;
     if (name === "wall" || name === "gate") markWall(material);
     blocks.forEach(({ x, z, width, depth, height }, index) => {
-      const mesh = CreateBox(`${name}-${index}`, { width, depth, height }, scene);
+      const id = `${name}-${index}`;
+      const decorated = name === "wall" || name === "obstacle";
+      const mesh = decorated ? new Mesh(id, scene) : CreateBox(id, { width, depth, height }, scene);
       mesh.position.set(x, height / 2, z);
       mesh.material = material;
+      if (decorated) furnish(mesh, blocks[index], name === "wall", desks.has(blocks[index]));
       if (name !== "gate") flashlightSurfaces.push(mesh);
     });
   }
@@ -88,8 +93,8 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
 
   const walls = rooms.flatMap(perimeter);
   addBlocks("gate", walls.filter(b => b.gate), new Color3(0.12, 0.72, 0.88));
-  addBlocks("wall", walls.filter(b => !b.gate), new Color3(0.54, 0.66, 0.74));
-  addBlocks("obstacle", rooms.flatMap(r => r.obstacles), new Color3(0.94, 0.54, 0.24));
+  addBlocks("wall", walls.filter(b => !b.gate), Color3.White());
+  addBlocks("obstacle", rooms.flatMap(r => r.obstacles), Color3.White());
   const stripe = new StandardMaterial("vault-stripe", scene);
   stripe.emissiveColor = new Color3(1, 0.77, 0.12);
   for (const { x, z, width, depth, height } of rooms.flatMap(r => r.obstacles).filter(b => b.vaultable)) {

@@ -31,14 +31,16 @@ export function addAtmosphere(room: Room, floor: Mesh) {
   const local = rotatedSize(room, room.rotation);
   for (const side of [1, -1]) {
     const offset = rotate({
-      x: -side * local.width * 0.2, z: side * (local.depth - room.wallThickness) / 2,
+      x: -side * local.width * 0.2, z: side * (local.depth / 2 - room.wallThickness),
     }, room.rotation);
     const x = room.origin.x + offset.x;
     const z = room.origin.z + offset.z;
     const base = CreateBox("strip-housing", {
       width: length + 0.2, depth: room.wallThickness, height: 0.08,
     }, scene);
-    base.position.set(x, room.wallHeight + 0.04, z);
+    base.position.set(x, room.wallHeight * 0.81, z);
+    // Recess the housing halfway and turn its lit side into the room.
+    base.rotation.x = -side * Math.PI / 2;
     base.rotation.y = -room.rotation * Math.PI / 180;
     base.material = housing;
     base.isPickable = false;

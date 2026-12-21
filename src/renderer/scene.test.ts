@@ -77,7 +77,7 @@ test("translated floor, camera and closed or open door geometry match collision"
     scene.render();
     expect(camera.target.asArray()).toEqual([-31, room.wallHeight / 2, 24]);
     expect(scene.getMeshByName("ground")!.position.asArray()).toEqual([-31, 0, 24]);
-    const meshes = scene.meshes.filter(m => m.name !== "ground" && !m.name.startsWith("strip-"));
+    const meshes = scene.meshes.filter(m => m.name !== "ground" && m.isPickable);
     expect(meshes.filter(m => m.name.startsWith("gate-"))).toHaveLength(1);
     const solids = roomSolids(room);
     expect(meshes).toHaveLength(solids.length);
@@ -168,8 +168,9 @@ test("wall fixtures and floor pools match previews after translation and repeate
         expect(mesh.isPickable).toBe(false);
         const pos = mesh.getAbsolutePosition().subtract(offset);
         expect(pos.equalsWithEpsilon(local[j].getAbsolutePosition(), 1e-5)).toBe(true);
-        expect(Math.abs(pos.z)).toBeCloseTo((room.depth - room.wallThickness) / 2);
-        expect(pos.y).toBeGreaterThan(room.wallHeight);
+        const inset = mesh.name === "strip-panel" ? 0.065 : 0;
+        expect(Math.abs(pos.z)).toBeCloseTo(room.depth / 2 - room.wallThickness - inset);
+        expect(mesh.getBoundingInfo().boundingBox.maximumWorld.y).toBeLessThan(room.wallHeight);
       });
       preview.dispose();
     }
@@ -236,6 +237,12 @@ test.for(rotations)("camera frames all room previews at %i°", (rotation, { onTe
     scene.render();
     for (const mesh of scene.meshes) {
       for (const corner of mesh.getBoundingInfo().boundingBox.vectorsWorld) {
+        if (mesh.name === "strip-panel") {
+          const sideways = rotation === 90 || rotation === 270;
+          const face = (sideways ? room.width : room.depth) / 2 - room.wallThickness;
+          expect(Math.abs(sideways ? corner.x : corner.z)).toBeLessThan(face);
+          expect(corner.y).toBeLessThan(room.wallHeight);
+        }
         const clip = Vector3.TransformCoordinates(corner, scene.getTransformMatrix());
         expect(Math.max(Math.abs(clip.x), Math.abs(clip.y), Math.abs(clip.z))).toBeLessThan(1);
       }
@@ -250,7 +257,7 @@ test("quarter turn keeps the lamp on its authored wall and rotates extraction ar
   const { scene } = createScene(engine, createFacility("entry", 90)[0]);
   scene.render();
   const lamp = scene.getMeshByName("strip-housing")!;
-  expect(lamp.position.x).toBeCloseTo(-6.8);
+  expect(lamp.position.x).toBeCloseTo(-6.6);
   expect(lamp.position.z).toBeCloseTo(-3.2);
   expect(lamp.getBoundingInfo().boundingBox.extendSizeWorld.z).toBeCloseTo(2.5);
   const final = createScene(engine, createFacility("final", 90)[0]).scene;
@@ -343,4 +350,47 @@ test("the wall-masked player shader runs only near an intervening wall", () => {
   } finally {
     engine.dispose();
   }
+});
+
+test.for(rotations)("Entry supplies sit on counters and leave the vault clear at %i°", (rotation, { onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const [room] = createFacility("entry", rotation);
+  const { scene } = createScene(engine, room);
+  scene.render();
+  const props = scene.meshes.filter(m => ["desk-supplies", "lab-glassware"].includes(m.name));
+  expect(props.map(m => m.name)).toEqual(["lab-glassware", "desk-supplies"]);
+  props.forEach((mesh, i) => {
+    const block = room.obstacles[i];
+    const bounds = mesh.getBoundingInfo().boundingBox;
+    expect(mesh.isPickable).toBe(false);
+    expect(bounds.minimumWorld.y).toBeCloseTo(block.height);
+    expect(bounds.maximumWorld.y - block.height).toBeCloseTo((i === 0 ? .81 : .94) * .65);
+    for (const point of bounds.vectorsWorld) {
+      expect(Math.abs(point.x - block.x)).toBeLessThan(block.width / 2);
+      expect(Math.abs(point.z - block.z)).toBeLessThan(block.depth / 2);
+    }
+  });
+});
+
+test("player shadow tracks interpolated jumps, cabinet landings, ramps and reset", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const { scene, camera, flashlightSurfaces } = createScene(engine, createFacility()[0]);
+  const player = createPlayer({ x: 0, z: 0 });
+  const view = createPlayerView(camera, player, flashlightSurfaces);
+  const shadow = scene.getMeshByName("player-shadow")!;
+  const lift = shadow.position.y;
+  expect(shadow.isPickable).toBe(false);
+  view.update({ x: 1, y: 1, z: -2 }, { x: 3, y: 1.2, z: -2 }, .5, .016);
+  expect(shadow.position.x).toBe(2);
+  expect(shadow.position.y).toBeCloseTo(.92 + lift);
+  expect(shadow.visibility).toBeLessThan(1);
+  view.update(player.position, { x: 2, y: .92, z: -2 }, 1, .016);
+  expect(shadow.visibility).toBeCloseTo(1);
+  view.update(player.position, { x: 1, y: .4, z: 4 }, 1, .016);
+  expect(shadow.position.y).toBeCloseTo(.375 + lift);
+  expect(shadow.rotationQuaternion!.z).toBeGreaterThan(0);
+  view.reset(player);
+  expect(shadow.position.asArray()).toEqual([0, lift, 0]);
 });

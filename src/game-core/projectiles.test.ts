@@ -1,6 +1,6 @@
 import { createEnemies } from "./enemies";
 import { testCover, testMovement } from "../physics/test-movement";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { aimAt, createPlayer, createSimulation } from "./player";
 import { assaultRifle, sidearm, createProjectiles } from "./projectiles";
 
@@ -137,28 +137,24 @@ test.each([30, 60, 120])("pistol fires 12 times at 16-tick intervals at %i fps",
   }
   expect(fired).toEqual(Array.from({ length: 12 }, (_, i) => i * 16));
   expect(shots.ammo.magazine).toBe(0);
-  expect(shots.pistolFeedback.hitTicks).toBe(0);
 });
 
-test("a pistol hit flashes for six ticks even after switching away", () => {
+test.for([false, true])("a pistol hit retains its critical roll after switching guns (%s)", critical => {
   const player = createPlayer({ x: 0, z: 0 });
   aimAt(player, { x: 1, z: 0 });
-  const enemies = createEnemies([{ x: 1.5, z: 0 }]);
+  const report = vi.fn();
+  const enemies = createEnemies([{ x: 1.5, z: 0 }], undefined, undefined, report);
   const [enemy] = enemies.active;
-  const before = enemy.health;
   const shots = createProjectiles(assaultRifle, 64, undefined, enemies);
   shots.equip(sidearm, 12);
+  shots.applyStats({ ...sidearm, criticalChance: critical ? 100 : 0 });
   shots.step(player, true, dt);
-  expect(shots.pistolFeedback).toEqual({ shots: 1, hitTicks: 0 });
+  expect(shots.pistolFeedback.shots).toBe(1);
+  expect(report).not.toHaveBeenCalled();
   shots.equip(assaultRifle, 30);
   shots.step(player, false, dt);
-  expect(enemy.health).toBe(before - 20);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ enemy, amount: critical ? 40 : 20, critical });
   expect(shots.impacts).toEqual({ surface: 0, enemy: 1 });
-  for (let remaining = 6; remaining > 0; remaining--) {
-    expect(shots.pistolFeedback.hitTicks).toBe(remaining);
-    shots.step(player, false, dt);
-  }
-  expect(shots.pistolFeedback).toEqual({ shots: 1, hitTicks: 0 });
 });
 
 test("the extended pistol spawn checks the entire path for cover", () => {

@@ -23,6 +23,8 @@ export function validateTemplate(source: RoomTemplate, rotation: Rotation = 0) {
   if (wallHeight > roomGrid.verticalEnvelope || obstacles.some(b => b.height > roomGrid.verticalEnvelope))
     fail("geometry exceeds vertical envelope");
   const maxRise = jumpConfig.launchSpeed ** 2 / (2 * jumpConfig.gravity);
+  if (obstacles.some(b => b.walkable && b.height + playerHeight + maxRise > roomGrid.verticalEnvelope))
+    fail("insufficient jump clearance above walkable cover");
   if (surfaces.some(s => s.height + playerHeight + maxRise > roomGrid.verticalEnvelope ||
       (s.kind === "ramp" && s.height >= rotatedSize(s, s.rotation ?? 0).width)))
     fail("invalid traversal height or slope");

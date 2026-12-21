@@ -38,6 +38,7 @@ export const sidearm: Readonly<Weapon> = {
 };
 
 export interface Projectile {
+  critical?: boolean;
   pistol?: boolean;
   position: Point;
   previous: Point;
@@ -59,7 +60,7 @@ export function createProjectiles(
   let criticalChance = 0;
   const active = new Set<Projectile>();
   let cooldown = 0;
-  const pistolFeedback = { shots: 0, hitTicks: 0 };
+  const pistolFeedback = { shots: 0 };
   const stats = { shotsFired: 0, hits: 0 };
   const primary = weapon.pistol ? assaultRifle : weapon;
   function initialAmmo(config: Readonly<Weapon>) {
@@ -82,7 +83,7 @@ export function createProjectiles(
   const impacts = { surface: 0, enemy: 0 };
   let impact: { point: Required<ActorPosition>; ticks: number } | undefined;
 
-  function impactPoint(start: Point, end: Point, height: number, damage: number, pistol?: boolean, endY = height) {
+  function impactPoint(start: Point, end: Point, height: number, damage: number, critical: boolean, endY = height) {
     const hit = projectileHit(start, end, height, cover, enemies?.active ?? [], endY);
     if (hit && !hit.victim) {
       impacts.surface++;
@@ -91,16 +92,13 @@ export function createProjectiles(
     if (hit?.victim && enemies) {
       impacts.enemy++;
       stats.hits++;
-      const before = hit.victim.health;
-      enemies.damage(hit.victim, damage, "player");
-      if (pistol && hit.victim.health < before) pistolFeedback.hitTicks = 6;
+      enemies.damage(hit.victim, damage, "player", critical);
     }
     return hit?.point;
   }
 
   function step(player: Player, firing: boolean, seconds: number, reload = false) {
     if (impact && --impact.ticks <= 0) impact = undefined;
-    if (pistolFeedback.hitTicks) pistolFeedback.hitTicks--;
     for (const shot of active) {
       shot.remaining -= seconds;
       if (shot.remaining <= 1e-10) {
@@ -112,7 +110,7 @@ export function createProjectiles(
       shot.position.z += shot.velocity.z * seconds;
       shot.previousHeight = shot.height;
       shot.height += (shot.velocity.y ?? 0) * seconds;
-      const impact = impactPoint(shot.previous, shot.position, shot.previousHeight, shot.damage, shot.pistol, shot.height);
+      const impact = impactPoint(shot.previous, shot.position, shot.previousHeight, shot.damage, shot.critical ?? false, shot.height);
       if (impact) {
         shot.position = { x: impact.x, z: impact.z };
         shot.height = impact.y;
@@ -154,8 +152,9 @@ export function createProjectiles(
     cooldown = 60 / weapon.roundsPerMinute;
     const baseHeight = (position.y ?? 0) + weapon.muzzleHeight;
     const height = tip?.y ?? baseHeight;
-    const damage = criticalChance && random() * 100 < criticalChance ? weapon.damage * 2 : weapon.damage;
-    if (impactPoint(position, start, baseHeight, damage, weapon.pistol, height)) return;
+    const critical = criticalChance > 0 && random() * 100 < criticalChance;
+    const damage = critical ? weapon.damage * 2 : weapon.damage;
+    if (impactPoint(position, start, baseHeight, damage, critical, height)) return;
     const velocity: ActorPosition = { x: aim.x * weapon.speed, z: aim.z * weapon.speed };
     if (shotTarget) {
       const dx = shotTarget.x - start.x, dy = shotTarget.y - height, dz = shotTarget.z - start.z;
@@ -168,7 +167,7 @@ export function createProjectiles(
       }
     }
     active.add({
-      pistol: weapon.pistol,
+      pistol: weapon.pistol, critical,
       origin: tip,
       position: start,
       height,

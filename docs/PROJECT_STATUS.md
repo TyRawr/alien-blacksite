@@ -1,5 +1,11 @@
 # BLACKSITE - Project Status
 
+[UI-002](tickets/in-progress/BLACKSITE-UI-002.md) awaits visual review of enemy damage numbers.
+[UI-001](tickets/in-progress/BLACKSITE-UI-001.md) awaits review of the blue reload cursor and gun sounds.
+[AUDIO-003](tickets/in-progress/BLACKSITE-AUDIO-003.md) awaits listening review of melee hit audio.
+[ART-009](tickets/in-progress/BLACKSITE-ART-009.md) awaits visual review of actor shadows.
+[PHYS-011](tickets/in-progress/BLACKSITE-PHYS-011.md) awaits playtesting of cabinet jumps.
+[ART-008](tickets/in-progress/BLACKSITE-ART-008.md) awaits visual and cover checks for waist-high desks.
 [SET-001](tickets/completed/BLACKSITE-SET-001.md) is approved. Settings are available from preparation and Escape pause. Preferences last until reload.
 [ART-007](tickets/in-progress/BLACKSITE-ART-007.md) awaits review of the [Turtle-tops concept and palette](TURTLE_TOPS.md).
 [VFX-001](tickets/in-progress/BLACKSITE-VFX-001.md) awaits visual review of combat particles and blood splatters.
@@ -82,7 +88,8 @@ The phase chip is available at the market. Loot tuning is provisional.
 
 Equipment bonuses apply in play. Accuracy and legendary effects remain inactive.
 
-All 433 tests and both production and physics builds passed. Earlier default
+The laboratory and combat feedback checkpoint passed TypeScript and 182 focused tests.
+The preceding baseline passed 433 tests and both builds. Earlier default
 parallel runs timed out in main.test.ts.
 No gameplay blocker recorded. Player shots sample enemies once per tick.
 Vite flags the main game chunk at 1.78 MB gzipped. Check startup on target devices.

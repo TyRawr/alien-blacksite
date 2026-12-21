@@ -49,9 +49,10 @@ export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Co
       recovery = duration - Math.round(swing.windupSeconds * ticksPerSecond);
       arc = { range: swing.range, position: { ...player.position }, aim: { ...player.aim } };
       displayTicks = Math.round(0.15 * ticksPerSecond);
-      for (const enemy of strikeHits(player, enemies.active, cover, swing.range, halfArc)) {
-        const critical = swing.criticalChance && random() * 100 < swing.criticalChance;
-        enemies.damage(enemy, swing.damage * (critical ? 2 : 1), "player");
+      const hits = strikeHits(player, enemies.active, cover, swing.range, halfArc);
+      for (const enemy of hits) {
+        const critical = swing.criticalChance > 0 && random() * 100 < swing.criticalChance;
+        enemies.damage(enemy, swing.damage * (critical ? 2 : 1), "player", critical);
         if (!enemy.health) continue;
         const dx = enemy.position.x - player.position.x;
         const dz = enemy.position.z - player.position.z;
@@ -60,6 +61,7 @@ export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Co
         move(enemy, { x: away.x * melee.knockback, z: away.z * melee.knockback });
         enemy.repathIn = 0;
       }
+      return hits.size > 0;
     },
   };
 }

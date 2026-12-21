@@ -46,10 +46,17 @@ export interface Enemy {
   repathIn: number;
 }
 
+export interface DamageEvent {
+  enemy: Enemy;
+  amount: number;
+  critical: boolean;
+}
+
 export function createEnemies(
   spawns: readonly Point[],
   definition = crawler,
   onDeath?: (enemy: Enemy) => void,
+  onPlayerDamage?: (hit: DamageEvent) => void,
 ) {
   const active = new Set<Enemy>();
   let nextId = 0;
@@ -67,9 +74,11 @@ export function createEnemies(
   }
   spawnGroup(spawns);
 
-  function damage(enemy: Enemy, amount: number, source?: "player" | "environment") {
+  function damage(enemy: Enemy, amount: number, source?: "player" | "environment", critical = false) {
     if (!active.has(enemy) || !(amount > 0)) return;
+    const before = enemy.health;
     enemy.health = Math.max(0, enemy.health - amount);
+    if (source === "player") onPlayerDamage?.({ enemy, amount: before - enemy.health, critical });
     if (enemy.health === 0) {
       enemy.state = "Dead";
       enemy.attackRemaining = 0;

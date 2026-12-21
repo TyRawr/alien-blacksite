@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
+import { createDamageNumbers } from "./renderer/damage-numbers";
 import { bindSettings, defaults } from "./settings";
+import { reloadCursor } from "./reload-cursor";
 import { combatAudio } from "./combat-audio";
 import { bindPreparation } from "./preparation-panel";
 import { createMarket } from "./game-core/market";
@@ -26,6 +28,7 @@ const seedLabel = document.querySelector<HTMLOutputElement>("#seed")!;
 if (initial.notice) seedLabel.value = initial.notice;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#viewport")!;
+const damageNumbers = createDamageNumbers(document.querySelector<HTMLElement>("#damage-numbers")!);
 const audio = combatAudio(canvas);
 const settings = { ...defaults };
 const results = document.querySelector<HTMLDialogElement>("#results")!;
@@ -78,6 +81,7 @@ const movement = bindMovement(window, held => active.encounter.setSprint(held), 
 const pointer = bindPointer(canvas);
 
 function replaceFloor(next: typeof active) {
+  damageNumbers.reset();
   movement.clear();
   pointer.reset();
   const previous = active;
@@ -189,6 +193,7 @@ function deploy() {
     const { encounter, view } = active;
     if (initial.notice) seedLabel.value = initial.notice;
     encounter.reset();
+    damageNumbers.reset();
     active.updateEnemies.reset();
     movement.clear();
     pointer.reset();
@@ -205,8 +210,9 @@ syncFocus();
 engine.runRenderLoop(() => {
   const { encounter, view, camera, scene, updateMelee, updateHud, updateShots,
     updateEnemyShots, updateBarriers, updateExtraction, updatePickups, updateEnemies } = active;
+  let seconds = 0, alpha = 1;
   if (encounter.state === "Playing") {
-    const seconds = skipDelta ? 0 : Math.min(engine.getDeltaTime() / 1000, 0.1);
+    seconds = skipDelta ? 0 : Math.min(engine.getDeltaTime() / 1000, 0.1);
     skipDelta = false;
     const rect = canvas.getBoundingClientRect();
     const cursor = pointer.read();
@@ -231,8 +237,9 @@ engine.runRenderLoop(() => {
     };
     const { surface, enemy } = encounter.impacts;
     const damageBefore = encounter.damageTaken;
+    const reloadBefore = encounter.ammo.reloadRemaining;
     const shotsBefore = encounter.pistolFeedback.shots;
-    const alpha = encounter.advance(seconds, movement.input, () => {
+    alpha = encounter.advance(seconds, movement.input, () => {
       // Each firing tick sees its own launch height, including a landing mid-frame.
       const fire = pointer.consumeFire();
       if (fire || encounter.windingUp) updateAim(true);
@@ -242,9 +249,17 @@ engine.runRenderLoop(() => {
       const wheel = pointer.consumeCycle();
       return key ?? wheel;
     });
+    const remaining = encounter.ammo.reloadRemaining;
+    if (remaining > 0 && encounter.state === "Playing") {
+      const gun = encounter.weapon.pistol ? "pistol" : "rifle";
+      const seat = encounter.weapon.reloadSeconds * .25;
+      if (!reloadBefore) audio.reload(gun, "release");
+      if (reloadBefore > seat && remaining <= seat) audio.reload(gun, "seat");
+    }
     if (encounter.pistolFeedback.shots !== shotsBefore) audio.snap();
     if (encounter.impacts.surface !== surface) audio.impact("surface");
     if (encounter.impacts.enemy !== enemy) audio.impact("enemy");
+    if (encounter.meleeHit) audio.impact("melee");
     if (encounter.spitterAttacked) audio.spitterAttack();
     if (encounter.crawlerAttacked) audio.crawlerAttack();
     const hit = encounter.damageTaken > damageBefore;
@@ -266,8 +281,14 @@ engine.runRenderLoop(() => {
     encounter.windingUp ? "windup" : encounter.meleeArc ? "strike" : undefined);
   canvas.toggleAttribute("data-playing", encounter.state === "Playing");
   canvas.toggleAttribute("data-hurt", encounter.state === "Playing" && view.hurtGlow);
-  canvas.toggleAttribute("data-hit", encounter.state === "Playing" && encounter.pistolFeedback.hitTicks > 0);
+  const reloading = encounter.state === "Playing" && encounter.ammo.reloadRemaining > 0;
+  canvas.style.cursor = reloading
+    ? reloadCursor(settings.size, 1 - encounter.ammo.reloadRemaining / encounter.weapon.reloadSeconds)
+    : "";
   updateMelee(encounter.meleeArc);
   scene.render();
+  if (encounter.state === "Playing") {
+    damageNumbers.update(encounter.damageEvents, seconds, alpha, scene.getTransformMatrix());
+  } else damageNumbers.reset();
 });
 window.addEventListener("resize", () => engine.resize());

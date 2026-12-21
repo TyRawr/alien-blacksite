@@ -1,10 +1,15 @@
+type Gun = "pistol" | "rifle";
+type ReloadStage = "release" | "seat";
+type ImpactKind = "surface" | "enemy" | "melee";
+
 // Create the browser audio context inside a user gesture, never on a simulation tick.
 export function combatAudio(canvas: HTMLCanvasElement) {
   let context: AudioContext | undefined;
   let rasp: AudioBuffer | undefined;
   let spit: AudioBuffer | undefined;
   let groan: AudioBuffer | undefined;
-  const impacts: Partial<Record<"surface" | "enemy", AudioBuffer>> = {};
+  const impacts: Partial<Record<ImpactKind, AudioBuffer>> = {};
+  const reloads = new Map<string, AudioBuffer>();
   let nextGroan = 0;
   let channels: Record<"effects" | "menu" | "music" | "ambience", GainNode> | undefined;
   let master: GainNode | undefined;
@@ -74,10 +79,20 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     nextGroan = context.currentTime + .34;
     play(context, groan ??= createGroan(context));
   }
-  function impact(kind: "surface" | "enemy") {
+  function impact(kind: ImpactKind) {
     if (context?.state === "running") play(context, impacts[kind] ??= createImpact(context, kind));
   }
-  return { unlock, mix, menuClick, snap, crawlerAttack, spitterAttack, hurt, impact };
+  function reload(gun: Gun, stage: ReloadStage) {
+    if (context?.state !== "running") return;
+    const key = gun + stage;
+    let buffer = reloads.get(key);
+    if (!buffer) {
+      buffer = createReload(context, gun, stage);
+      reloads.set(key, buffer);
+    }
+    play(context, buffer);
+  }
+  return { unlock, mix, menuClick, reload, snap, crawlerAttack, spitterAttack, hurt, impact };
 }
 
 // Two rising bubbles under a longer breath of escaping pressure.
@@ -149,10 +164,10 @@ function createGroan(context: AudioContext) {
   return buffer;
 }
 
-function createImpact(context: AudioContext, kind: "surface" | "enemy") {
+function createImpact(context: AudioContext, kind: ImpactKind) {
   const rate = context.sampleRate;
   const flesh = kind === "enemy";
-  const duration = flesh ? .15 : .09;
+  const duration = kind === "melee" ? .18 : flesh ? .15 : .09;
   const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
   const samples = buffer.getChannelData(0);
   const tau = 2 * Math.PI;
@@ -163,7 +178,13 @@ function createImpact(context: AudioContext, kind: "surface" | "enemy") {
     const t = i / rate;
     const noise = Math.random() * 2 - 1;
     const fade = Math.min(1, t / .002, (duration - t) / .015);
-    if (flesh) {
+    if (kind === "melee") {
+      // A blade scrape over a heavier, falling body impact.
+      pulp += .32 * (noise - pulp);
+      const chop = Math.sin(tau * (68 * t + 3.1 * (1 - Math.exp(-55 * t))));
+      const slice = (noise - pulp) * Math.exp(-85 * t) + pulp * Math.exp(-32 * t);
+      samples[i] = fade * (.17 * chop * Math.exp(-21 * t) + .075 * slice);
+    } else if (flesh) {
       // Low, falling thump with a second damp slap just behind it.
       pulp += .16 * (noise - pulp);
       const thud = Math.sin(tau * (78 * t + 2.8 * (1 - Math.exp(-45 * t))));
@@ -176,6 +197,33 @@ function createImpact(context: AudioContext, kind: "surface" | "enemy") {
       const knock = Math.sin(tau * (225 * t + 1.4 * (1 - Math.exp(-110 * t))));
       samples[i] = fade * (.055 * knock * Math.exp(-68 * t) + .13 * filtered * Math.exp(-80 * t));
     }
+  }
+  return buffer;
+}
+
+// Two mechanical contacts with a short sliding sound between them.
+function createReload(context: AudioContext, gun: Gun, stage: ReloadStage) {
+  const rifle = gun === "rifle";
+  const seating = stage === "seat";
+  const spacing = rifle ? .115 : .065;
+  const pitch = (rifle ? 330 : 620) * (seating ? .78 : 1);
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(rate * (spacing + .12)), rate);
+  const samples = buffer.getChannelData(0);
+  function click(t: number, hz: number, noise: number) {
+    if (t < 0) return 0;
+    const phase = 2 * Math.PI * hz * t;
+    const metal = Math.sin(phase) + .45 * Math.sin(phase * 2.71);
+    return Math.min(1, t * 1200) * (.09 * metal * Math.exp(-58 * t) + .14 * noise * Math.exp(-140 * t));
+  }
+  let slide = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const noise = Math.random() * 2 - 1;
+    slide += (rifle ? .22 : .4) * (noise - slide);
+    const scrape = t < spacing ? .075 * slide * Math.sin(Math.PI * t / spacing) : 0;
+    samples[i] = scrape + click(t, pitch, noise) * (seating ? .65 : 1)
+      + click(t - spacing, pitch * .68, noise) * (seating ? 1.3 : .55);
   }
   return buffer;
 }

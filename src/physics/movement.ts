@@ -14,14 +14,17 @@ export function createMovement(rooms: readonly Room[]) {
   world.timestep = tickSeconds;
   const installed = new Map(rooms.map(room => [room, addRoomColliders(world, room)]));
   const vaultable = new Set([...installed.values()].flatMap(r => [...r.vaultable]));
-  // The facility's walls, cover and gates constrain XZ only. Contact
+  // The facility's walls, non-walkable cover and gates constrain XZ only. Contact
   // with their upper edges can otherwise register as a landing mid-jump.
   const lateral = new Set<number>();
-  for (const { solids, gates } of installed.values()) {
-    for (const collider of [...solids, ...gates]) lateral.add(collider.handle);
+  const terrain = new Set<number>();
+  for (const { solids, gates, surfaces, walkable } of installed.values()) {
+    for (const collider of [...surfaces, ...walkable]) terrain.add(collider.handle);
+    for (const collider of [...solids, ...gates]) {
+      if (!terrain.has(collider.handle)) lateral.add(collider.handle);
+    }
   }
   const verticalFilter = (collider: RAPIER.Collider) => !lateral.has(collider.handle);
-  const terrain = new Set([...installed.values()].flatMap(r => r.surfaces.map(s => s.handle)));
   const terrainOnly = (c: RAPIER.Collider) => terrain.has(c.handle);
   const footprintOnly = (c: RAPIER.Collider) => !terrain.has(c.handle);
   const clearance = 0.002;

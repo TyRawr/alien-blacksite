@@ -177,6 +177,20 @@ canvas[data-playing] {
   cursor: var(--reticle, url("./alien-extract/reticle.svg") 14 14, crosshair);
 }
 
-canvas[data-hit] {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21'%3E%3Cpath stroke='%23071420' stroke-width='4' d='M3 3l15 15M3 18L18 3'/%3E%3Cpath stroke='white' stroke-width='2' d='M3 3l15 15M3 18L18 3'/%3E%3C/svg%3E") 10 10, crosshair;
+#damage-numbers {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
 }
+#damage-numbers span {
+  position: absolute;
+  color: white;
+  font: 800 17px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 3px #000;
+  -webkit-text-stroke: 3px #07121c;
+  paint-order: stroke fill;
+}
+#damage-numbers .critical { color: #ff4545; font-size: 21px; }

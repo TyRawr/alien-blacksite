@@ -16,6 +16,8 @@ up to 0.30 units. Walking off a high side starts a fall. Template checks
 reserve headroom for the player and a full jump within four units and
 require ground routes around the surfaces.
 
+[PHYS-011](../tickets/in-progress/BLACKSITE-PHYS-011.md) adds ordinary jumps onto 0.92-unit cabinets. Players can stand, jump again or walk off. Props are decorative. Enemies still navigate around cabinets.
+
 ## Objective
 
 Introduce limited vertical movement that improves combat,

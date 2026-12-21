@@ -127,3 +127,26 @@ test.for(rotations)("Entry ramp rises to the deck and descends via stairs at %iÂ
   expect(game.player.position.y).toBe(0);
   expect(game.player.grounded).toBe(true);
 });
+
+test("jump onto an Entry cabinet, jump again and walk off", ({ onTestFinished }) => {
+  const game = createEncounter(createFacility()[0], () => {});
+  onTestFinished(game.dispose);
+  const { player } = game;
+  player.position = { x: 2, z: -4 };
+  game.advance(.3, north, no);
+  expect(player.position.z).toBeCloseTo(-3.45);
+  game.advance(tickSeconds, north, no, undefined, () => true);
+  game.advance(.55, north, no);
+  game.advance(1, idle, no);
+  expect(player.grounded).toBe(true);
+  expect(player.lastGroundedY).toBeCloseTo(.92);
+  game.advance(tickSeconds, idle, no, undefined, () => true);
+  game.advance(.45, idle, no);
+  expect(player.position.y).toBeGreaterThan(2);
+  game.advance(1, idle, no);
+  expect(player.position.y).toBeCloseTo(.92);
+  game.advance(.45, south, no);
+  game.advance(1, idle, no);
+  expect(player.grounded).toBe(true);
+  expect(player.position.y).toBe(0);
+});

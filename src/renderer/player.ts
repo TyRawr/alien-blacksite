@@ -1,3 +1,4 @@
+import { playerShadow } from "./shadow";
 import { addPlayerHighlight } from "./player-highlight";
 import { createRobot } from "./robot";
 import type { StrikePose } from "./robot-equipment";
@@ -50,12 +51,14 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   beam.specular = Color3.Black();
   beam.includedOnlyMeshes.push(...surfaces);
 
+  const updateShadow = playerShadow(mesh, player.radius, surfaces);
   let hitAge = Infinity;
   function reset(current: Player) {
     hitAge = Infinity;
     player = current;
     const { position, aim } = current;
     mesh.position.set(position.x, playerHeight / 2 + (position.y ?? 0), position.z);
+    updateShadow(position.y ?? 0);
     camera.target.set(position.x, 0, position.z);
     face(aim);
     (robot ?? model)?.reset();
@@ -79,6 +82,7 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
     mesh.position.x = previous.x + (current.x - previous.x) * alpha;
     mesh.position.y = playerHeight / 2 + (previous.y ?? 0) * (1 - alpha) + (current.y ?? 0) * alpha;
     mesh.position.z = previous.z + (current.z - previous.z) * alpha;
+    updateShadow(mesh.position.y - playerHeight / 2);
     // Fast compression, then a slower release over the underlying locomotion.
     const release = Math.max(0, 1 - (hitAge - .045) / .275);
     const flinch = hitAge < .045 ? .45 + .55 * hitAge / .045 : release * release;

@@ -1,5 +1,5 @@
 import { crawler, rangedCrawler } from "./enemies";
-import { combatTemplate, roomGrid, type RoomTemplate } from "./room";
+import { cabinet, combatTemplate, roomGrid, type RoomTemplate } from "./room";
 
 export const templates: readonly RoomTemplate[] = [
   {
@@ -13,8 +13,8 @@ export const templates: readonly RoomTemplate[] = [
       { kind: "step", x: 5.4, z: 4, width: 0.6, depth: 2.4, height: 0.25 },
     ],
     obstacles: [
-      { x: -2, z: 2, width: 2, depth: 5, height: 1.5 },
-      { x: 2, z: -2, width: 4, depth: 2, height: 1.5 },
+      { x: -2, z: 2, width: 2, depth: 5, ...cabinet },
+      { x: 2, z: -2, width: 4, depth: 2, ...cabinet },
       { x: -5.2, z: -1.9, width: 3, depth: 0.5, height: 1, vaultable: true },
     ],
     sockets: [{ id: "east", facing: "east", x: 8, z: 0, width: roomGrid.doorWidth, entry: { x: 6, z: 0 } }],
@@ -36,11 +36,11 @@ export const templates: readonly RoomTemplate[] = [
       { x: 0, z: 0 }, { x: 7, z: 0 }, { x: -7, z: 6 }, { x: -7, z: -6 }, { x: 3, z: -8 }],
     encounter: { id: "final", delay: 2, waves: [4, 6, 8].map(quantity => ({ archetype: crawler, quantity })) },
     obstacles: [
-      { x: -5, z: 0, width: 2, depth: 6, height: 1.5 },
-      { x: 0, z: 5, width: 4, depth: 2, height: 1.5 },
-      { x: 0, z: -5, width: 4, depth: 2, height: 1.5 },
-      { x: 5, z: 3, width: 2, depth: 3, height: 1.5 },
-      { x: 5, z: -3, width: 2, depth: 3, height: 1.5 },
+      { x: -5, z: 0, width: 2, depth: 6, ...cabinet },
+      { x: 0, z: 5, width: 4, depth: 2, ...cabinet },
+      { x: 0, z: -5, width: 4, depth: 2, ...cabinet },
+      { x: 5, z: 3, width: 2, depth: 3, ...cabinet },
+      { x: 5, z: -3, width: 2, depth: 3, ...cabinet },
     ],
     sockets: [{ id: "west", facing: "west", x: -12, z: 0, width: roomGrid.doorWidth, entry: { x: -10, z: 0 } }],
   },

@@ -18,6 +18,7 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
   } });
   try {
     const audio = combatAudio(new EventTarget() as HTMLCanvasElement);
+    audio.reload("pistol", "release");
     audio.crawlerAttack();
     expect(start).not.toHaveBeenCalled();
     audio.unlock();
@@ -57,8 +58,8 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
     expect(groan.some(value => Math.abs(value) > .1)).toBe(true);
     expect(groan.every(value => Math.abs(value) < 1)).toBe(true);
     expect(groan.at(-1)).toBeCloseTo(0);
-    for (const kind of ["surface", "enemy"] as const) {
-      const impact = new Float32Array(48000 * (kind === "surface" ? .09 : .15));
+    for (const kind of ["surface", "enemy", "melee"] as const) {
+      const impact = new Float32Array(48000 * (kind === "surface" ? .09 : kind === "melee" ? .18 : .15));
       createBuffer.mockReturnValueOnce({ getChannelData: () => impact });
       audio.impact(kind);
       audio.impact(kind);
@@ -72,8 +73,22 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
       }
       expect(impact.at(-1)).toBeCloseTo(0);
     }
-    expect(createBuffer).toHaveBeenCalledTimes(5);
-    expect(start).toHaveBeenCalledTimes(10);
+    expect(createBuffer).toHaveBeenCalledTimes(6);
+    expect(start).toHaveBeenCalledTimes(12);
+    for (const gun of ["pistol", "rifle"] as const) {
+      for (const stage of ["release", "seat"] as const) {
+        const sound = new Float32Array(gun === "pistol" ? 8880 : 11280);
+        createBuffer.mockReturnValueOnce({ getChannelData: () => sound });
+        audio.reload(gun, stage);
+        audio.reload(gun, stage);
+        expect(createBuffer).toHaveBeenLastCalledWith(1, sound.length, 48000);
+        expect(sound.some(value => Math.abs(value) > .04)).toBe(true);
+        expect(sound.every(value => Math.abs(value) < .5)).toBe(true);
+        expect(sound.at(-1)).toBeCloseTo(0);
+      }
+    }
+    expect(createBuffer).toHaveBeenCalledTimes(10);
+    expect(start).toHaveBeenCalledTimes(20);
   } finally {
     vi.unstubAllGlobals();
   }
