@@ -69,3 +69,14 @@ over a cabinet, 30/60/120 FPS, short elevated shots and wall interception.
 Check close and distant shots in Entry and fire over benches at groups.
 The first solid or enemy along the arc can intercept the grenade. Without
 a cursor target the existing direction-only fallback stays straight.
+
+## Compact drum revision
+
+Updated renderer/launcher.ts, robot-equipment.ts, robot.test.ts and
+item-art.ts. The held and dropped models share the slimmer stock, fluted
+six-chamber drum and short barrel. The shared SVG follows that silhouette.
+The muzzle tracks the barrel exit. Capacity remains four rounds.
+
+51 focused tests, TypeScript, SVG parsing and whitespace checks passed.
+Check the model in hand and on the floor, the small stash icon and the
+launch point in play. Visual review is pending.

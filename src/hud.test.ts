@@ -200,3 +200,18 @@ test("launcher HUD names the slot and updates the loaded count", ({ onTestFinish
   expect(get("magazine").value).toBe("3");
   expect(game.launches).toBe(1);
 });
+
+test("flamethrower displays remaining fuel while firing", ({ onTestFinished }) => {
+  const { game, get, sync } = setup({ ...testRoom, enemySpawns: [] });
+  onTestFinished(game.dispose);
+  const { bag } = game.loadout;
+  bag.equipped.set(1, bag.make("flamethrower"));
+  const no = () => false;
+  game.advance(tick, idle, no, no, no, no, () => 1);
+  game.advance(.25, idle, no);
+  game.advance(tick, idle, () => true);
+  sync();
+  expect(get("magazine").value).toBe("49");
+  expect(get("ammo-status").value).toContain("Fuel");
+  expect(game.flames.pulses).toBe(1);
+});

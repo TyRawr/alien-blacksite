@@ -124,7 +124,7 @@ test("equipment follows the selected item, quick melee and removal without rebui
   }
 });
 
-test.for(["rifle", "shotgun", "grenadeLauncher"] as const)("%s aligns with both hands and the aim point, then releases the pistol arm", weapon => {
+test.for(["rifle", "shotgun", "grenadeLauncher", "flamethrower"] as const)("%s aligns with both hands and the aim point, then releases the pistol arm", weapon => {
   const engine = new NullEngine();
   try {
     const { scene } = createScene(engine);
@@ -142,6 +142,13 @@ test.for(["rifle", "shotgun", "grenadeLauncher"] as const)("%s aligns with both 
     const tip = model.weaponTip()!;
     const axis = new Vector3(tip.x,tip.y,tip.z).subtract(point("long-gun")).normalize();
     if (weapon === "grenadeLauncher") {
+      const launcher = scene.getTransformNodeByName("grenade-launcher")!;
+      const parts = launcher.getChildMeshes();
+      expect(parts.filter(part => part.name === "launcher-chamber")).toHaveLength(6);
+      const bore = scene.getMeshByName("launcher-bore")!;
+      const front = bore.getBoundingInfo().boundingBox.maximum.z;
+      const exit = Vector3.TransformCoordinates(new Vector3(0, 0, front), bore.computeWorldMatrix(true));
+      expect(Vector3.Distance(exit, point("rifle-muzzle"))).toBeLessThan(.0001);
       const { velocity } = grenadeArc(tip, target, -.9, 12);
       expect(axis.y).toBeGreaterThan(0);
       expect(Vector3.Dot(axis, new Vector3(velocity.x, velocity.y, velocity.z).normalize())).toBeCloseTo(1, 5);

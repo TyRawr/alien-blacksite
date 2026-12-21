@@ -17,12 +17,36 @@ const shapes: Record<string, string> = {
 };
 
 export function icon(name: string) {
+  if (name === "flamethrower") return `<svg viewBox="0 0 80 48" aria-hidden="true">
+    <path fill="#172638" stroke="currentColor" stroke-width="1.6" d="M3 17H14L19 13H39V18H62V25H38L32 29H24L20 39H13L16 26H8L3 31Z"/>
+    <path fill="#88a6b7" d="M17 11H37V24H17Z M40 17H57V22H40Z"/>
+    <path stroke="#172638" stroke-width="2" d="M43 16V24M48 16V24M53 16V24"/>
+    <path fill="none" stroke="#ffb532" stroke-width="2.5" d="M33 31H53L59 26H67"/>
+    <rect fill="#ff5823" x="21" y="7" width="16" height="28" rx="5"/>
+    <path stroke="#172638" stroke-width="3" d="M21 14H37M21 28H37"/>
+    <path fill="#ffb532" d="M24 5H34V8H24Z M62 14H65V26H62Z"/>
+    <path fill="#ff5823" d="M56 15H62V25H56Z M67 24Q62 17 72 10L71 17L78 14Q77 26 67 24Z"/>
+    <path fill="#fff2a3" d="M67 23L70 18V21L74 19Q72 25 67 23Z"/>
+    <path fill="#84f6ff" d="M65 24H69V27H65Z"/></svg>`;
   if (name === "grenadeLauncher") return `<svg viewBox="0 0 80 48" aria-hidden="true">
-    <path fill="#223247" stroke="currentColor" stroke-width="2" d="M3 18H16L21 13H46V31H34L28 27L24 39H16L19 26L3 30Z"/>
-    <path fill="#d0e2e7" d="M21 16H36V23H18Z M48 12H63V32H48Z"/>
-    <path stroke="#7795a7" stroke-width="3" d="M38 14V30M43 14V30M48 14V30"/>
-    <ellipse cx="65" cy="22" rx="10" ry="13" fill="#152336" stroke="#ffaa28" stroke-width="4"/>
-    <ellipse cx="65" cy="22" rx="4" ry="6" fill="#ffca67"/></svg>`;
+    <path fill="#152336" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"
+      d="M3 15H8L10 18H20L24 13H39V27H30L26 39H19L22 25H10L6 30H3Z"/>
+    <path fill="#7795a7" d="M9 19H21V22H9Z M23 16H32V20H23Z"/>
+    <path fill="#152336" stroke="#7795a7" stroke-width="2" d="M54 19H63L66 38H60Z"/>
+    <rect x="32" y="13" width="22" height="26" rx="5" fill="#7795a7"/>
+    <path stroke="#152336" stroke-width="3" stroke-linecap="round" d="M36 20H51M36 27H51M36 34H51"/>
+    <path stroke="#ffaa28" stroke-width="3" d="M35 15V37"/>
+    <ellipse cx="52" cy="26" rx="9" ry="13" fill="#d0e2e7" stroke="#152336" stroke-width="1.5"/>
+    <g fill="#152336">
+      <ellipse cx="52" cy="17.5" rx="2" ry="2.7"/><ellipse cx="57" cy="22" rx="2" ry="2.7"/>
+      <ellipse cx="57" cy="30" rx="2" ry="2.7"/><ellipse cx="52" cy="34.5" rx="2" ry="2.7"/>
+      <ellipse cx="47" cy="30" rx="2" ry="2.7"/><ellipse cx="47" cy="22" rx="2" ry="2.7"/>
+    </g>
+    <circle cx="52" cy="26" r="2" fill="#ffaa28"/>
+    <path fill="#d0e2e7" d="M22 10H58V14H22Z M26 6H37V10H26Z"/>
+    <path fill="#152336" stroke="#7795a7" stroke-width="1.5" d="M53 14H74V22H53Z"/>
+    <path stroke="#ffaa28" stroke-width="3" d="M69 14V22"/>
+    <ellipse cx="74" cy="18" rx="3" ry="5" fill="#152336" stroke="#d0e2e7" stroke-width="2"/></svg>`;
   if (name === "shotgun") return `<svg viewBox="0 0 80 48" aria-hidden="true">
     <path fill="#293441" stroke="currentColor" stroke-width="2" d="M3 20H19L24 15H42V18H76V24H66V29H37L32 26H28L25 36H19L20 26L3 32Z"/>
     <path fill="#ffbc45" d="M23 17H41V21H20Z M71 17H75V25H71Z"/>

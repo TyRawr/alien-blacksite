@@ -6,12 +6,12 @@ import { emptyBalance } from "./resources";
 type Key = EquipmentInstance["definition"];
 export const prices: Record<Key, number> = {
   optic: 24, phaseChip: 30, relay: 36, energyCore: 48, pistol: 60, blade: 48,
-  helmet: 36, boots: 36, vest: 72, rifle: 96, shotgun: 96, grenadeLauncher: 120,
+  helmet: 36, boots: 36, vest: 72, rifle: 96, shotgun: 96, grenadeLauncher: 120, flamethrower: 120,
 };
 const improvement: Record<Key, string> = {
   optic: "criticalChance", phaseChip: "reloadSpeed", relay: "energyRegen",
   energyCore: "maxEnergy", helmet: "armor", boots: "maxHealth", vest: "armor",
-  pistol: "damage", blade: "damage", rifle: "damage", shotgun: "damage", grenadeLauncher: "damage",
+  pistol: "damage", blade: "damage", rifle: "damage", shotgun: "damage", grenadeLauncher: "damage", flamethrower: "damage",
 };
 const tiers = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 };
 export const upgradeCosts = [

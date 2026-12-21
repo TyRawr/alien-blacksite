@@ -52,7 +52,7 @@ export function preparationRows({ bag, preparation: prep, funds }: Market, selec
     const slot = pack.slots.find(s => s.x === selection.x && s.y === selection.y);
     if (!slot) return "";
     const { item, width, height } = slot;
-    return `${details(item)}${"instanceId" in item && ["shotgun", "grenadeLauncher"].includes(item.definition) ? weaponSummary(bag.equipped, item) : ""}<nav>
+    return `${details(item)}${"instanceId" in item && ["shotgun", "grenadeLauncher", "flamethrower"].includes(item.definition) ? weaponSummary(bag.equipped, item) : ""}<nav>
       ${isPack(item) ? '<button data-act="wear">Equip backpack</button>' :
         bag.compatible(item).map(i =>
           `<button data-act="equip" data-slot="${i}">${bag.equipped.has(i) ? "Swap" : "Equip"} · ${sockets[i][0]}</button>`).join("") +

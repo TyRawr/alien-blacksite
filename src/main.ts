@@ -1,3 +1,4 @@
+import { createFlameView } from "./renderer/flames";
 /// <reference types="vite/client" />
 import { createDamageNumbers } from "./renderer/damage-numbers";
 import { bindSettings, defaults } from "./settings";
@@ -38,6 +39,7 @@ const cheat = new URLSearchParams(window.location.search).get("cheat") === "1";
 const market = createMarket(cheat ? cheatBackpack() : undefined);
 market.preparation.deposit(market.bag.make("shotgun"));
 market.preparation.deposit(market.bag.make("grenadeLauncher"));
+market.preparation.deposit(market.bag.make("flamethrower"));
 const marketDialog = document.querySelector<HTMLDialogElement>("#market")!;
 const openMarket = bindMarket(marketDialog, market);
 const preparation = document.querySelector<HTMLDialogElement>("#preparation")!;
@@ -68,6 +70,7 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
       updatePickups: createPickupView(scene),
       updateGear: createGearView(scene),
       explosions: createExplosionView(scene),
+      updateFlames: createFlameView(scene),
       updateShots: createProjectileView(scene),
       updateEnemyShots: createProjectileView(scene, true),
     };
@@ -206,6 +209,7 @@ function deploy() {
     damageNumbers.reset();
     active.updateEnemies.reset();
     active.explosions.reset();
+    active.updateFlames(encounter.flames, 0, 1);
     movement.clear();
     pointer.reset();
     view.reset(encounter.player);
@@ -251,6 +255,7 @@ engine.runRenderLoop(() => {
     const reloadBefore = encounter.ammo.reloadRemaining;
     const shotsBefore = encounter.pistolFeedback.shots;
     const launchesBefore = encounter.launches;
+    const flamesBefore = encounter.flames.pulses;
     const blastsBefore = encounter.shotgunShots;
     alpha = encounter.advance(seconds, movement.input, () => {
       // Each firing tick sees its own launch height, including a landing mid-frame.
@@ -264,11 +269,12 @@ engine.runRenderLoop(() => {
     });
     const remaining = encounter.ammo.reloadRemaining;
     if (remaining > 0 && encounter.state === "Playing") {
-      const gun = encounter.weapon.explosion ? "launcher" : encounter.weapon.spread ? "shotgun" : encounter.weapon.pistol ? "pistol" : "rifle";
+      const gun = encounter.weapon.flame ? "flamethrower" : encounter.weapon.explosion ? "launcher" : encounter.weapon.spread ? "shotgun" : encounter.weapon.pistol ? "pistol" : "rifle";
       const seat = encounter.weapon.reloadSeconds * .25;
       if (!reloadBefore) audio.reload(gun, "release");
       if (reloadBefore > seat && remaining <= seat) audio.reload(gun, "seat");
     }
+    if (encounter.flames.pulses !== flamesBefore) audio.flame();
     if (encounter.launches !== launchesBefore) audio.launch();
     encounter.bursts.forEach(() => audio.detonate());
     active.explosions.update(encounter.bursts, seconds, settings.reduced);
@@ -284,6 +290,9 @@ engine.runRenderLoop(() => {
     view.update(encounter.previous, player.position, alpha, seconds, hit, settings.follow);
     updateAim();
     view.face(player.aim);
+    const jet = encounter.flames.jet;
+    const nozzle = jet && !jet.release && encounter.weapon.flame ? view.weaponTip(player.aim) : undefined;
+    active.updateFlames(encounter.flames, seconds, alpha, nozzle);
     updateShots(encounter.shots, alpha, encounter.impact);
     updateEnemyShots(encounter.enemyShots, alpha);
     updateBarriers(encounter.barriers);
@@ -291,7 +300,7 @@ engine.runRenderLoop(() => {
     updatePickups(encounter.pickups);
     const target = encounter.gearTarget(projectPointer(camera, rect, cursor));
     active.updateGear(encounter.gear.active, player.position, target, movement.highlighting);
-    updateEnemies(encounter.enemies, seconds, alpha, encounter.solids);
+    updateEnemies(encounter.enemies, seconds, alpha, encounter.solids, encounter.flames.burning);
     updateHud(encounter, target, movement.highlighting);
   }
   view.setEquipment(encounter.loadout.bag.equipped, encounter.loadout.selected,

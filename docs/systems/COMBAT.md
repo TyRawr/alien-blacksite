@@ -80,6 +80,20 @@ measured from the firing position to the enemy center on the floor plane.
 Cover blocks individual pellets. A hit between the player and the muzzle
 intercepts the shell before it spreads.
 
+The flamethrower sends ten pulses per second through a 30° cone with
+6.5 units of reach. Nine rays trace from the nozzle and stop at the first
+enemy or solid. A muzzle obstruction intercepts the pulse. Each exposed
+enemy takes 8 base damage at most once per pulse, with one critical roll
+per pulse. The visual stream uses those same endpoints. It builds over 0.3 seconds
+and dissipates over 0.4 seconds on release. The ramp and tail are cosmetic.
+
+Each hit ignites the target for 2 seconds. Every 0.5 seconds the burn
+deals 5, 6 or 7 damage at one, two or three stacks. Hits increase the
+stack count up to three and refresh expiry without delaying the next tick.
+Burn damage continues during reload and weapon changes, pauses with the
+simulation and credits kills to the player. Only direct hits count toward
+shot accuracy.
+
 The grenade launcher fires one cylindrical round per second. Aimed shots
 follow a parabola from the sampled muzzle to the cursor surface at firing.
 The peak is normally 0.35 units above the standing robot’s head, relative
@@ -113,6 +127,9 @@ Normal hits appear in white and critical hits in red. A killing blow shows
 the enemy’s remaining health before impact. Hits leave the cursor unchanged.
 
 ### Ammunition and reloading
+
+A flamethrower starts in the preparation stash and fits either primary
+slot. Its 50-unit tank reloads from shared primary reserves in 2.2 seconds.
 
 The shotgun holds 4 shells and reloads in 2.1 seconds. A common shotgun
 starts in the preparation stash and fits either primary slot.

@@ -64,7 +64,8 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
     }
   }
 
-  function sync(active: ReadonlySet<Enemy>, seconds: number, alpha = 1, solids: readonly Block[] = []) {
+  function sync(active: ReadonlySet<Enemy>, seconds: number, alpha = 1, solids: readonly Block[] = [],
+    burning?: ReadonlyMap<Enemy, unknown>) {
     for (const [enemy, view] of views) {
       if (!active.has(enemy)) {
         if (enemy.state === "Dead") blood.spray(enemy, playerPosition, solids);
@@ -98,8 +99,10 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
       const { position, previous } = enemy;
       view.mesh.position.x = previous.x + (position.x - previous.x) * alpha;
       view.mesh.position.z = previous.z + (position.z - previous.z) * alpha;
-      if (enemy.health < view.health) blood.spray(enemy, playerPosition, solids);
-      view.remaining = enemy.health < view.health ? 0.065 : Math.max(0, view.remaining - seconds);
+      // Burning bodies already have a continuous hit effect. Avoid a 10 Hz white flash.
+      const hit = enemy.health < view.health && !burning?.has(enemy);
+      if (hit) blood.spray(enemy, playerPosition, solids);
+      view.remaining = hit ? 0.065 : Math.max(0, view.remaining - seconds);
       view.health = enemy.health;
       const windingUp = enemy.state === "AttackWindup";
       const warning = ranged ? charge : windup;

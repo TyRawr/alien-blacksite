@@ -156,3 +156,14 @@ test("launcher preview shows radius, falloff and primary slot actions", () => {
   expect(html).not.toContain("undefined");
   expect(bag.equipFrom(preparation.stash, slot, 0)).toBe("");
 });
+
+test("flamethrower preview explains the tank and lingering burn", () => {
+  const market = createMarket();
+  const { bag, preparation } = market;
+  preparation.deposit(bag.make("flamethrower"));
+  const slot = preparation.stash.slots.find(s => s.item.definition === "flamethrower")!;
+  const html = preparationRows(market, { container: "stash", x: slot.x, y: slot.y });
+  expect(html).toContain("50 fuel · 6.5 units · 30° cone");
+  expect(html).toContain("Burn 2s · Up to 3 stacks");
+  expect(bag.equipFrom(preparation.stash, slot, 0)).toBe("");
+});

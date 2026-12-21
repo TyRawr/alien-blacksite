@@ -1,3 +1,4 @@
+import { createFlamethrower } from "./flamethrower";
 import { createLauncher } from "./launcher";
 import { createPistol } from "./pistol";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
@@ -43,8 +44,8 @@ export function createGearView(scene: Scene) {
     } else {
       box(.55, .18, .44, .12, shell);
       box(.58, .05, .47, .2, color);
-      if (item.definition === "grenadeLauncher") {
-        const launcher = createLauncher(node);
+      if (item.definition === "grenadeLauncher" || item.definition === "flamethrower") {
+        const launcher = item.definition === "flamethrower" ? createFlamethrower(node) : createLauncher(node);
         launcher.position.set(-.13, .5, 0);
         launcher.rotation.set(-.28, 1.2, 0);
         launcher.scaling.setAll(.82);

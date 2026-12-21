@@ -97,8 +97,12 @@ export function createHud(root: Document, finalRotation = 0) {
     if (reloading) {
       fill(reloadBar, Math.floor(100 * (1 - remaining / weapon.reloadSeconds) + 1e-10));
       show(status, `Reloading ${(Math.ceil(remaining * 10 - 1e-10) / 10).toFixed(1)}s`);
+    } else if (switching) {
+      show(status, `Switching to ${nameplate}`);
+    } else if (weapon.flame) {
+      show(status, ammo.magazine ? "Fuel · Hold LMB" : ammo.reserve ? "Tank empty · R" : "Out of fuel");
     } else {
-      show(status, switching ? `Switching to ${nameplate}` : ammo.magazine ? "" : ammo.reserve ? "Magazine empty · R" : "Out of ammo");
+      show(status, ammo.magazine ? "" : ammo.reserve ? "Magazine empty · R" : "Out of ammo");
     }
   };
 }

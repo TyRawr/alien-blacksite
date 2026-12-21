@@ -107,9 +107,10 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
     const frame = loop.mock.calls[0][0];
     const scene = engine.scenes[0];
     expect(preparation.open).toBe(true);
-    expect(prepList.innerHTML).toContain("Stash · 22/168");
+    expect(prepList.innerHTML).toContain("Stash · 30/168");
     expect(factory.mock.calls[0][7]!.preparation.stash.slots.some(s => s.item.definition === "shotgun")).toBe(true);
     expect(factory.mock.calls[0][7]!.preparation.stash.slots.some(s => s.item.definition === "grenadeLauncher")).toBe(true);
+    expect(factory.mock.calls[0][7]!.preparation.stash.slots.some(s => s.item.definition === "flamethrower")).toBe(true);
     expect(game.state).toBe("Paused");
     window.dispatchEvent(new Event("focus"));
     expect(game.state).toBe("Paused");

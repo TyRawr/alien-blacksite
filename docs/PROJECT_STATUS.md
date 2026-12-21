@@ -1,11 +1,12 @@
 # BLACKSITE - Project Status
 
+[WPN-009](tickets/in-progress/BLACKSITE-WPN-009.md) awaits playtesting of randomized enemy flames and stream momentum.
 [VFX-005](tickets/in-progress/BLACKSITE-VFX-005.md) awaits visual review of the wall cap flicker fix.
 [VFX-004](tickets/in-progress/BLACKSITE-VFX-004.md) awaits visual review of environmental and optional enemy flashlight shadows.
 [VFX-003](tickets/in-progress/BLACKSITE-VFX-003.md) awaits review of the 105° melee slash and 2-unit reach.
 [INPUT-002](tickets/in-progress/BLACKSITE-INPUT-002.md) awaits playtesting of dash evasion, smaller jets, lower hover and removal of the window glow.
 [INPUT-001](tickets/in-progress/BLACKSITE-INPUT-001.md) awaits playtesting of arrow key movement.
-[WPN-003](tickets/in-progress/BLACKSITE-WPN-003.md) awaits playtesting of cursor-targeted grenade arcs.
+[WPN-003](tickets/in-progress/BLACKSITE-WPN-003.md) awaits review of the compact drum launcher, icon and cursor-targeted arcs.
 [WPN-006](tickets/in-progress/BLACKSITE-WPN-006.md) awaits playtesting of radial explosions.
 [WPN-008](tickets/in-progress/BLACKSITE-WPN-008.md) awaits playtesting of the four-shell shotgun.
 [VFX-002](tickets/in-progress/BLACKSITE-VFX-002.md) awaits visual review of 1.3-second enemy emergence.

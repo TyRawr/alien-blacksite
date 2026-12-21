@@ -1,4 +1,5 @@
-import { createLauncher } from "./launcher";
+import { createFlamethrower, flameMuzzle } from "./flamethrower";
+import { createLauncher, launcherMuzzle } from "./launcher";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Gear } from "../game-core/backpack";
 import { createPistol } from "./pistol";
@@ -95,6 +96,7 @@ export function robotEquipment(plate: ReturnType<typeof robotArmor>, head: Trans
   plate(shotgun, "steel", 0,.024,.765, .139,.139,.016);
   plate(shotgun, "seal", 0,.024,.775, .103,.103,.012);
   plate(shotgun, "cyan", 0,.111,.688, .029,.021,.045);
+  const torch = createFlamethrower(longGun);
   const launcher = createLauncher(longGun);
   const muzzle = mount(longGun, "rifle-muzzle", 0,0,.695);
   const rifleGrip = mount(longGun, "rifle-grip", .034,-.117,.012);
@@ -117,10 +119,12 @@ export function robotEquipment(plate: ReturnType<typeof robotArmor>, head: Trans
     const active = equipped.get(pose ? 3 : selected);
     const weapon = active?.definition;
     pistol.setEnabled(weapon === "pistol");
-    longGun.setEnabled(weapon === "rifle" || weapon === "shotgun" || weapon === "grenadeLauncher");
+    longGun.setEnabled(["rifle", "shotgun", "grenadeLauncher", "flamethrower"].includes(weapon ?? ""));
+    torch.setEnabled(weapon === "flamethrower");
     launcher.setEnabled(weapon === "grenadeLauncher");
     shotgun.setEnabled(weapon === "shotgun");
-    muzzle.position.z = weapon === "grenadeLauncher" ? .757 : weapon === "shotgun" ? .781 : .695;
+    muzzle.position.z = weapon === "flamethrower" ? flameMuzzle
+      : weapon === "grenadeLauncher" ? launcherMuzzle : weapon === "shotgun" ? .781 : .695;
     rifle.setEnabled(weapon === "rifle");
     blade.setEnabled(weapon === "blade");
     pistolSight.setEnabled(weapon === "pistol" && !!active?.attachments?.optic);

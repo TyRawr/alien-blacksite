@@ -319,6 +319,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get crawlerAttacked() { return crawlerAttacked; },
     get damageEvents() { return world.damageEvents; },
     get meleeHit() { return meleeHit; },
+    get flames() { return world.shots.flames; },
     get bursts() { return world.shots.bursts; },
     get launches() { return world.shots.launches; },
     get shotgunShots() { return world.shots.shotgunShots; },

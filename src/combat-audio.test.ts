@@ -102,7 +102,8 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
     expect(blast.some(value => Math.abs(value) > .2)).toBe(true);
     expect(blast.subarray(16500).some(value => Math.abs(value) > .05)).toBe(true);
     expect(blast.at(-1)).toBeCloseTo(0);
-    for (const [play, duration] of [[audio.launch, .28], [audio.detonate, .72],
+    for (const [play, duration] of [[audio.flame, .24],
+      [() => audio.reload("flamethrower", "seat"), .22 + .12], [audio.launch, .28], [audio.detonate, .72],
       [() => audio.reload("launcher", "seat"), .31]] as const) {
       const sound = new Float32Array(Math.ceil(48000 * duration));
       createBuffer.mockReturnValueOnce({ getChannelData: () => sound });
@@ -113,8 +114,8 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
       expect(sound.every(value => Math.abs(value) < 1)).toBe(true);
       expect(sound.at(-1)).toBeCloseTo(0);
     }
-    expect(createBuffer).toHaveBeenCalledTimes(14);
-    expect(start).toHaveBeenCalledTimes(28);
+    expect(createBuffer).toHaveBeenCalledTimes(16);
+    expect(start).toHaveBeenCalledTimes(32);
   } finally {
     vi.unstubAllGlobals();
   }

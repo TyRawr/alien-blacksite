@@ -1,3 +1,4 @@
+import { createFlames } from "./flames";
 import { grenadeArc } from "./grenade-arc";
 import { explosionHits, type Burst, type Explosion } from "../physics/explosion";
 import type { Player } from "./player";
@@ -13,6 +14,7 @@ interface Spread {
 }
 
 export interface Weapon {
+  flame?: boolean;
   spread?: Spread;
   explosion?: Explosion;
   name: string;
@@ -60,7 +62,13 @@ export const grenadeLauncher = {
   explosion: { radius: 2.5, edgeFraction: .5, knockback: 1.5 },
 } as const satisfies Weapon;
 
+export const flamethrower = {
+  ...assaultRifle, name: "Flamethrower", flame: true, damage: 8,
+  magazineCapacity: 50, reloadSeconds: 2.2, roundsPerMinute: 600,
+} as const satisfies Weapon;
+
 export function firearm(definition?: string) {
+  if (definition === "flamethrower") return flamethrower;
   if (definition === "grenadeLauncher") return grenadeLauncher;
   return definition === "shotgun" ? shotgun : definition === "pistol" ? sidearm : assaultRifle;
 }
@@ -96,6 +104,7 @@ export function createProjectiles(
   random = Math.random,
   moveEnemy?: (enemy: Enemy, delta: Point) => void,
 ) {
+  const flames = createFlames(cover, enemies);
   let criticalChance = 0;
   const active = new Set<Projectile>();
   let cooldown = 0;
@@ -170,6 +179,9 @@ export function createProjectiles(
   }
 
   function step(player: Player, firing: boolean, seconds: number, reload = false) {
+    const spraying = !!weapon.flame && firing && player.health > 0 && ammo.magazine > 0
+      && !ammo.reloadRemaining && !(reload && ammo.reserve && ammo.magazine < weapon.magazineCapacity);
+    flames.step(seconds, spraying);
     if (impact && --impact.ticks <= 0) impact = undefined;
     for (const shot of active) {
       shot.remaining -= seconds;
@@ -223,7 +235,7 @@ export function createProjectiles(
     }
     const spread = weapon.spread;
     const count = spread?.pellets ?? 1;
-    if (!firing || ammo.magazine === 0 || cooldown > 1e-10 || active.size + count > cap) return;
+    if (!firing || ammo.magazine === 0 || cooldown > 1e-10 || (!weapon.flame && active.size + count > cap)) return;
     const { aim, position, shotTarget } = player;
     const range = shotTarget ? Math.hypot(shotTarget.x - position.x, shotTarget.z - position.z) : Infinity;
     // Pull the origin back for close clicks so shots never reverse past the cursor.
@@ -244,6 +256,10 @@ export function createProjectiles(
     const height = tip?.y ?? baseHeight;
     const critical = criticalChance > 0 && random() * 100 < criticalChance;
     const damage = critical ? weapon.damage * 2 : weapon.damage;
+    if (weapon.flame) {
+      stats.hits += flames.fire({ ...position, y: baseHeight }, { ...start, y: height }, aim, shotTarget, damage, critical);
+      return;
+    }
     const blast = spread ? { source: { ...position }, spread, struck: new Set<Enemy>() } : undefined;
     const payload = { damage, critical, blast, explosion: weapon.explosion };
     if (impactPoint(position, start, baseHeight, height, payload)) return;
@@ -279,7 +295,7 @@ export function createProjectiles(
     }
   }
 
-  return { active, stats, impacts, pistolFeedback, step, equip, cancelReload, primaryAmmo, pistolAmmo, primary,
+  return { flames, active, stats, impacts, pistolFeedback, step, equip, cancelReload, primaryAmmo, pistolAmmo, primary,
     applyStats(stats: { damage: number; reloadSeconds: number; criticalChance: number }) {
       if (ammo.reloadRemaining && weapon.reloadSeconds !== stats.reloadSeconds)
         ammo.reloadRemaining *= stats.reloadSeconds / weapon.reloadSeconds;

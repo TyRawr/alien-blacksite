@@ -1,4 +1,4 @@
-type Gun = "pistol" | "rifle" | "shotgun" | "launcher";
+type Gun = "pistol" | "rifle" | "shotgun" | "launcher" | "flamethrower";
 type ReloadStage = "release" | "seat";
 type ImpactKind = "surface" | "enemy" | "melee";
 
@@ -7,6 +7,7 @@ export function combatAudio(canvas: HTMLCanvasElement) {
   let context: AudioContext | undefined;
   let launchSound: AudioBuffer | undefined;
   let detonation: AudioBuffer | undefined;
+  let roar: AudioBuffer | undefined;
   let blast: AudioBuffer | undefined;
   let rasp: AudioBuffer | undefined;
   let spit: AudioBuffer | undefined;
@@ -71,6 +72,9 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     source.connect(volume).connect(channels!.effects);
     source.start();
   }
+  function flame() {
+    if (context?.state === "running") play(context, roar ??= createRoar(context));
+  }
   function launch() {
     if (context?.state === "running") play(context, launchSound ??= createLauncherSound(context, false));
   }
@@ -104,7 +108,7 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     }
     play(context, buffer);
   }
-  return { unlock, mix, menuClick, reload, snap, launch, detonate, shotgunBlast, crawlerAttack, spitterAttack, hurt, impact };
+  return { unlock, mix, menuClick, reload, snap, flame, launch, detonate, shotgunBlast, crawlerAttack, spitterAttack, hurt, impact };
 }
 
 // Two rising bubbles under a longer breath of escaping pressure.
@@ -217,8 +221,8 @@ function createImpact(context: AudioContext, kind: ImpactKind) {
 function createReload(context: AudioContext, gun: Gun, stage: ReloadStage) {
   const rifle = gun === "rifle";
   const seating = stage === "seat";
-  const spacing = gun === "launcher" ? .19 : gun === "shotgun" ? .145 : rifle ? .115 : .065;
-  const pitch = (gun === "launcher" ? 185 : gun === "shotgun" ? 245 : rifle ? 330 : 620) * (seating ? .78 : 1);
+  const spacing = gun === "flamethrower" ? .22 : gun === "launcher" ? .19 : gun === "shotgun" ? .145 : rifle ? .115 : .065;
+  const pitch = (gun === "flamethrower" ? 155 : gun === "launcher" ? 185 : gun === "shotgun" ? 245 : rifle ? 330 : 620) * (seating ? .78 : 1);
   const rate = context.sampleRate;
   const buffer = context.createBuffer(1, Math.ceil(rate * (spacing + .12)), rate);
   const samples = buffer.getChannelData(0);
@@ -234,7 +238,8 @@ function createReload(context: AudioContext, gun: Gun, stage: ReloadStage) {
     const noise = Math.random() * 2 - 1;
     slide += (rifle ? .22 : .4) * (noise - slide);
     const scrape = t < spacing ? .075 * slide * Math.sin(Math.PI * t / spacing) : 0;
-    samples[i] = scrape + click(t, pitch, noise) * (seating ? .65 : 1)
+    const hiss = gun === "flamethrower" ? .09 * (noise - slide) * Math.sin(Math.PI * i / samples.length) : 0;
+    samples[i] = hiss + scrape + click(t, pitch, noise) * (seating ? .65 : 1)
       + click(t - spacing, pitch * .68, noise) * (seating ? 1.3 : .55);
   }
   return buffer;
@@ -278,6 +283,24 @@ function createLauncherSound(context: AudioContext, burst: boolean) {
     samples[i] = fade * Math.tanh(burst
       ? .39 * body + low * Math.exp(-6 * t) + .23 * noise * Math.exp(-42 * t) + .07 * ring
       : .34 * body + (.28 * low + .11 * Math.sin(phase * 2)) * Math.exp(-23 * t));
+  }
+  return buffer;
+}
+
+// Overlap short pressure bursts at the fuel cadence so releasing leaves only a soft tail.
+function createRoar(context: AudioContext) {
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(rate * .24), rate);
+  const samples = buffer.getChannelData(0);
+  let low = 0, mid = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const noise = Math.random() * 2 - 1;
+    low += .024 * (noise - low);
+    mid += .15 * (noise - mid);
+    const pressure = Math.min(1, t * 130) * (1 - t / .24) ** 1.3;
+    const spark = noise * .16 * Math.exp(-120 * t);
+    samples[i] = pressure * Math.tanh(2.3 * low + .46 * mid + .045 * noise + spark);
   }
   return buffer;
 }
