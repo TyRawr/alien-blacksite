@@ -80,8 +80,10 @@ build artifacts from commits.
    Record new issues without expanding scope or changing approved requirements.
 3. Add or update relevant tests and check acceptance criteria. Run only
    tests for affected systems and their directly affected interactions.
-   For example, run inventory tests for inventory changes. Run the full
-   suite only when changes affect many separate systems. Scope lint,
+   Pass relevant test paths to `npm test --` as shown in README.md.
+   Skip automated tests for documentation-only changes. Reserve the full
+   suite (`npm test` without filters) for larger builds that integrate
+   changes across multiple systems. Scope lint,
    type checks and builds to the work. Routine tickets require no full
    repository audit or commit.
 4. Keep the ticket in in-progress/ as Awaiting Human Validation. Briefly
@@ -115,7 +117,7 @@ until ready to specify.
 ## Session End
 
 1. Apply the same validation scope to accumulated session changes.
-   Session end alone does not require a full test run.
+   Do not run the full suite solely because a session is ending.
 2. Reconcile ticket statuses and docs/PROJECT_STATUS.md. Review accumulated
    changes and report validation results and unresolved issues.
 3. Request human approval for one session checkpoint. After explicit

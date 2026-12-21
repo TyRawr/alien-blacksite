@@ -41,6 +41,14 @@ Stop the server with Ctrl+C.
 
 ## Validation
 
+For routine changes, run only tests covering the affected behavior and
+its direct interactions. Skip automated tests for documentation-only edits.
+Reserve the full suite for larger builds that integrate changes across
+multiple systems.
+
+- `npm test -- src/game-core/inventory.test.ts` checks inventory behavior.
+- `npm test -- src/game-core/inventory.test.ts src/game-core/outcome.test.ts`
+  also checks expedition outcomes when a change affects both.
 - `npm test` runs the full Vitest suite, including headless physics checks.
 - `npm run build` checks strict TypeScript and builds the app into `dist/`.
 - `npm run build:physics` builds the separate probe into `physics/dist/`.
