@@ -1,3 +1,6 @@
+import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
+import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
+import { Frustum } from "@babylonjs/core/Maths/math.frustum";
 import { Ray } from "@babylonjs/core/Culling/ray";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -66,5 +69,29 @@ export function playerShadow(actor: Mesh, radius: number, surfaces: readonly Mes
     shadow.position.set(x, height + lift, z);
     Quaternion.FromUnitVectorsToRef(up, normal, shadow.rotationQuaternion!);
     shadow.visibility = 1 / (1 + Math.max(0, feet - height) * .55);
+  };
+}
+
+export function flashlightShadows(beam: SpotLight, casters: Mesh[]) {
+  beam.shadowMinZ = .05;
+  beam.shadowMaxZ = beam.range;
+  const shadows = new ShadowGenerator(512, beam);
+  shadows.usePercentageCloserFiltering = true;
+  shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+  shadows.bias = .0001;
+  shadows.normalBias = .006;
+
+  // Keep off-camera blockers, but skip rooms outside the flashlight's cone.
+  const map = shadows.getShadowMap()!;
+  map.renderList = casters;
+  const planes = Frustum.GetPlanes(shadows.getTransformMatrix());
+  const visible: Mesh[] = [];
+  map.getCustomRenderList = () => {
+    Frustum.GetPlanesToRef(shadows.getTransformMatrix(), planes);
+    visible.length = 0;
+    for (const mesh of casters) {
+      if (mesh.isInFrustum(planes)) visible.push(mesh);
+    }
+    return visible;
   };
 }

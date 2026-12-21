@@ -1,7 +1,9 @@
 # BLACKSITE - Project Status
 
+[VFX-005](tickets/in-progress/BLACKSITE-VFX-005.md) awaits visual review of the wall cap flicker fix.
+[VFX-004](tickets/in-progress/BLACKSITE-VFX-004.md) awaits visual review of environmental and optional enemy flashlight shadows.
 [VFX-003](tickets/in-progress/BLACKSITE-VFX-003.md) awaits review of the 105° melee slash and 2-unit reach.
-[INPUT-002](tickets/in-progress/BLACKSITE-INPUT-002.md) awaits playtesting of dashing through enemies and projectiles, smaller jets and lower hover.
+[INPUT-002](tickets/in-progress/BLACKSITE-INPUT-002.md) awaits playtesting of dash evasion, smaller jets, lower hover and removal of the window glow.
 [INPUT-001](tickets/in-progress/BLACKSITE-INPUT-001.md) awaits playtesting of arrow key movement.
 [WPN-003](tickets/in-progress/BLACKSITE-WPN-003.md) awaits playtesting of cursor-targeted grenade arcs.
 [WPN-006](tickets/in-progress/BLACKSITE-WPN-006.md) awaits playtesting of radial explosions.

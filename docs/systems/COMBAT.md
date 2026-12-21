@@ -45,7 +45,14 @@ slightly down. Tune range, cone angle, falloff exponent and intensity
 in `src/renderer/player.ts`. The light reaches floors, walls, cover and Crawler bodies. Reduced
 global lighting and a faint red material keep Crawlers dim outside
 the beam. Gold windups and white hit flashes remain self-lit.
-The flashlight casts no shadows and can illuminate surfaces behind cover.
+Each generated floor supplies a live 512×512 flashlight shadow map.
+Walls, closed gates, lockdown barriers, lab furniture and raised terrain
+block the beam. Open doorways let light through. Enemy models also cast shadows
+by default. Disable Enemy flashlight shadows under Interface & effects
+for the current session. This leaves environmental shadows and enemy
+contact shadows intact. The shadow pass skips geometry outside the beam.
+Floors, illuminated solids and enemy bodies receive flashlight shadows.
+Ambient lighting remains independent.
 
 The beam freezes with the view on pause, defeat or victory. Restart
 restores the starting pose without recreating the light. Lighting has

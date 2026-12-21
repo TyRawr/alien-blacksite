@@ -42,10 +42,14 @@ test("preview changes immediately, intercept gameplay keys and reset all setting
     Object.assign(field, { name: "scale", type: "select-one", value: "1.15" });
     change();
     expect(hud.style.zoom).toBe("1.15");
+    expect(state.enemyShadows).toBe(true);
+    Object.assign(field, { name: "enemyShadows", type: "checkbox", checked: false });
+    change();
+    expect(state.enemyShadows).toBe(false);
     reset.dispatchEvent(new Event("click"));
     expect(state).toEqual(defaults);
     expect(hud.style.zoom).toBe("1");
-    expect(project).toHaveBeenCalledTimes(3);
+    expect(project).toHaveBeenCalledTimes(4);
   } finally {
     vi.unstubAllGlobals();
   }

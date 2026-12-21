@@ -418,3 +418,27 @@ test("melee slash follows strike direction, height and reach, then fades", () =>
     engine.dispose();
   }
 });
+
+test("wall caps and upper trim each expose only one material at their outer plane", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const room = { ...testRoom, sockets: [] };
+  const { scene } = createScene(engine, room);
+  perimeter(room).forEach(({ width, depth, height }, index) => {
+    const wall = scene.getMeshByName("wall-" + index)!;
+    const positions = wall.getVerticesData("position")!;
+    const normals = wall.getVerticesData("normal")!;
+    const colors = wall.getVerticesData("color")!;
+    const side = width > depth ? 2 : 0;
+    const topColors = new Set<number>(), trimColors = new Set<number>();
+    for (let i = 0; i < positions.length; i += 3) {
+      const y = positions[i + 1] + height / 2;
+      const red = colors[i / 3 * 4];
+      if (normals[i + 1] > .99 && y > height - .001) topColors.add(red);
+      if (y > height * .93 && Math.abs(normals[i + side]) > .99 &&
+          Math.abs(positions[i + side]) > Math.min(width, depth) / 2 - .001) trimColors.add(red);
+    }
+    expect(topColors.size).toBe(1);
+    expect(trimColors.size).toBe(1);
+  });
+});

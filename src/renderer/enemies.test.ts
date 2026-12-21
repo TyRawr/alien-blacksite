@@ -3,7 +3,7 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import { createPlayer } from "../game-core/player";
 import { createPlayerView } from "./player";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { createEnemies, rangedCrawler } from "../game-core/enemies";
 import { testRoom } from "../game-core/room";
 import { createEnemyView } from "./enemies";
@@ -22,6 +22,8 @@ test("three Crawlers render, flash individually and release their meshes on deat
     expect(scene.meshes.filter(m => !m.name.startsWith("spawn-"))).toHaveLength(baseline + 24);
     const [first] = enemies.active;
     const mesh = scene.getMeshByName("crawler-0")!;
+    expect(mesh.receiveShadows).toBe(true);
+    expect(beam.getShadowGenerator()!.getShadowMap()!.renderList).toContain(mesh);
     expect(mesh.position.x).toBe(first.position.x);
     expect(mesh.position.z).toBe(first.position.z);
     first.state = "Pursue";
@@ -41,7 +43,7 @@ test("three Crawlers render, flash individually and release their meshes on deat
     expect(red.diffuseTexture).toBeTruthy();
     expect(red.emissiveColor.r).toBeLessThan(0.05);
     expect(mesh.lightSources).toContain(beam);
-    expect(beam.includedOnlyMeshes).toHaveLength(flashlightSurfaces.length + 21);
+    expect(beam.includedOnlyMeshes).toHaveLength(flashlightSurfaces.receivers.length + 21);
     enemies.damage(first, 25);
     sync(enemies.active, 1 / 60);
     expect(mesh.material?.name).toBe("crawler-hit");
@@ -52,7 +54,8 @@ test("three Crawlers render, flash individually and release their meshes on deat
     for (const enemy of enemies.active) enemies.damage(enemy, 100);
     sync(enemies.active, 0);
     expect(mesh.isDisposed()).toBe(true);
-    expect(beam.includedOnlyMeshes).toHaveLength(flashlightSurfaces.length);
+    expect(beam.getShadowGenerator()!.getShadowMap()!.renderList).not.toContain(mesh);
+    expect(beam.includedOnlyMeshes).toHaveLength(flashlightSurfaces.receivers.length);
     expect(scene.meshes.length).toBe(baseline);
   } finally {
     engine.dispose();
@@ -204,4 +207,39 @@ test("both species rise through liquid once and clear their splash at 1.3 second
   expect(scene.getMeshByName("spawn-pool")).toBeTruthy();
   sync.reset();
   expect(scene.meshes.some(m => m.name.startsWith("spawn-"))).toBe(false);
+});
+
+test("enemy shadows follow the beam and toggle independently of walls and gates", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const { scene, camera, flashlightSurfaces, updateBarriers } = createScene(engine);
+  const player = createPlayerView(camera, createPlayer({ x: 0, z: 0 }), flashlightSurfaces);
+  player.face({ x: 0, z: 1 });
+  const sync = createEnemyView(scene, player.beam, player.position);
+  const map = player.beam.getShadowGenerator()!.getShadowMap()!;
+  const select = vi.fn(map.getCustomRenderList!);
+  map.getCustomRenderList = select;
+  const environment = [...map.renderList!];
+  const enemies = createEnemies([{ x: 0, z: 3 }, { x: 0, z: -3 }, { x: 0, z: 15 }], rangedCrawler);
+  sync.setShadows(false);
+  sync(enemies.active, 0);
+  expect([...map.renderList!]).toEqual(environment);
+  updateBarriers([{ x: 0, z: 5, height: 2, width: 2, depth: .2 }]);
+  sync.setShadows(true);
+  sync.setShadows(true);
+  updateBarriers();
+  sync(enemies.active, 1.4);
+  scene.render();
+  expect(map.renderList).toHaveLength(environment.length + 21);
+  const visible = select.mock.results.at(-1)?.value;
+  expect(visible).toContain(scene.getMeshByName("crawler-0"));
+  expect(visible).not.toContain(scene.getMeshByName("crawler-1"));
+  expect(visible).not.toContain(scene.getMeshByName("crawler-2"));
+  expect(map.renderList).not.toContain(scene.getMeshByName("enemy-shadow"));
+  sync.setShadows(false);
+  expect([...map.renderList!]).toEqual(environment);
+  expect(scene.getMeshByName("crawler-0")!.receiveShadows).toBe(true);
+  sync.setShadows(true);
+  sync.reset();
+  expect([...map.renderList!]).toEqual(environment);
 });

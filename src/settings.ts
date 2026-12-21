@@ -3,7 +3,7 @@ import type { combatAudio } from "./combat-audio";
 
 export const defaults = {
   master: 100, muted: false, effects: 100, menu: 100, music: 100, ambience: 100,
-  zoom: 1.1, follow: 10, scale: 1, size: 29, hints: true, reduced: false,
+  zoom: 1.1, follow: 10, scale: 1, size: 29, hints: true, reduced: false, enemyShadows: true,
 };
 type Settings = typeof defaults;
 
@@ -37,6 +37,7 @@ export function bindSettings(state: Settings, audio: ReturnType<typeof combatAud
       <label>HUD scale<select name="scale"><option value="0.85">85%</option><option value="1">100%</option><option value="1.15">115%</option></select></label>
       <label>Crosshair size<select name="size"><option value="21">Small</option><option value="29">Standard</option><option value="39">Large</option></select><img alt=""></label>
       <label>Control hints<input name="hints" type="checkbox"></label>
+      <label>Enemy flashlight shadows<input name="enemyShadows" type="checkbox"></label>
       <label>Reduce screen flashes<input name="reduced" type="checkbox"></label>
     </fieldset>
     <footer><button>Reset defaults</button><small>Applies now · This session</small></footer>`;

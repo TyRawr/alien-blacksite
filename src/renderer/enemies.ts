@@ -47,6 +47,23 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
   flash.emissiveColor = Color3.White();
   const views = new Map<Enemy, { spawn?: ReturnType<typeof spawnPool>; mesh: Mesh; parts: Mesh[]; time: number; stride: number; health: number; remaining: number }>();
 
+  const casters = beam?.getShadowGenerator()?.getShadowMap()?.renderList;
+  let shadows = true;
+  function setShadows(enabled: boolean) {
+    if (enabled === shadows) return;
+    shadows = enabled;
+    if (!casters) return;
+    for (const { parts } of views.values()) {
+      for (const part of parts) {
+        if (enabled) casters.push(part);
+        else {
+          const index = casters.indexOf(part);
+          if (index >= 0) casters.splice(index, 1);
+        }
+      }
+    }
+  }
+
   function sync(active: ReadonlySet<Enemy>, seconds: number, alpha = 1, solids: readonly Block[] = []) {
     for (const [enemy, view] of views) {
       if (!active.has(enemy)) {
@@ -66,7 +83,10 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
         const parts = (ranged ? rangedGeometry : geometry).map((data, index) => {
           const part = new Mesh(names[index] || `crawler-${enemy.id}`, scene);
           data.applyToMesh(part);
+          part.receiveShadows = !!beam;
           beam?.includedOnlyMeshes.push(part);
+          // Babylon removes disposed parts from the light and shadow map.
+          if (shadows) casters?.push(part);
           return part;
         });
         const [mesh] = parts;
@@ -143,5 +163,5 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
     views.clear();
     blood.reset();
   }
-  return Object.assign(sync, { reset });
+  return Object.assign(sync, { reset, setShadows });
 }

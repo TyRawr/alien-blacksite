@@ -1,4 +1,4 @@
-import { playerShadow } from "./shadow";
+import { flashlightShadows, playerShadow } from "./shadow";
 import { addPlayerHighlight } from "./player-highlight";
 import { createRobot } from "./robot";
 import type { StrikePose } from "./robot-equipment";
@@ -20,7 +20,8 @@ import type { ActorPosition, Point } from "../game-core/room";
 
 const flashlight = { range: 12, angle: Math.PI / 3, exponent: 16, intensity: 1.65 };
 
-export function createPlayerView(camera: ArcRotateCamera, player: Player, surfaces: readonly Mesh[], dashing = () => false) {
+export function createPlayerView(camera: ArcRotateCamera, player: Player,
+  { receivers, casters }: { receivers: readonly Mesh[]; casters: Mesh[] }, dashing = () => false) {
   const scene = camera.getScene();
   const mesh = CreateCapsule("player", { height: playerHeight, radius: player.radius }, scene);
   const material = new StandardMaterial("player", scene);
@@ -50,9 +51,11 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   beam.intensity = flashlight.intensity;
   beam.diffuse = new Color3(0.92, 0.96, 1);
   beam.specular = Color3.Black();
-  beam.includedOnlyMeshes.push(...surfaces);
+  beam.includedOnlyMeshes.push(...receivers);
+  for (const surface of receivers) surface.receiveShadows = true;
+  flashlightShadows(beam, casters);
 
-  const updateShadow = playerShadow(mesh, player.radius, surfaces);
+  const updateShadow = playerShadow(mesh, player.radius, receivers);
   let hitAge = Infinity;
   function reset(current: Player) {
     hitAge = Infinity;

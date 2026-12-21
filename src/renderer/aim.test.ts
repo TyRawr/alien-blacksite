@@ -1,3 +1,4 @@
+import { generateFloor } from "../expedition";
 import { createEncounter } from "../game-core/encounter";
 import { createMarket } from "../game-core/market";
 import { createFacility } from "../game-core/facility";
@@ -139,4 +140,54 @@ test("a cursor shot from the held launcher lands across a lab bench", ({ onTestF
   expect(point.x).toBeCloseTo(3, 3);
   expect(point.z).toBeCloseTo(0, 3);
   expect(point.y).toBeCloseTo(0, 3);
+});
+
+test("flashlight shadow casters follow aim and lockdown doors", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const bench = { x: 0, z: 3, width: 2, depth: 1, height: .92 };
+  const room = { ...testRoom, obstacles: [bench, { ...bench, z: -3 }] };
+  const { scene, camera, flashlightSurfaces, updateBarriers } = createScene(engine, room);
+  const view = createPlayerView(camera, createPlayer({ x: 0, z: 0 }), flashlightSurfaces);
+  const map = view.beam.getShadowGenerator()!.getShadowMap()!;
+  expect(map.getSize().width).toBe(512);
+  const front = scene.getMeshByName("obstacle-0")!;
+  const back = scene.getMeshByName("obstacle-1")!;
+  const select = vi.fn(map.getCustomRenderList!);
+  map.getCustomRenderList = select;
+  function casters(z: number) {
+    view.face({ x: 0, z });
+    scene.render();
+    return select.mock.results.at(-1)?.value;
+  }
+  const doors = [{ ...bench, height: 2.4, z: 2 }];
+  updateBarriers(doors);
+  const barrier = scene.getMeshByName("lockdown")!;
+  const forward = casters(1);
+  expect(forward).toContain(front);
+  expect(forward).not.toContain(back);
+  expect(forward).toContain(barrier);
+  updateBarriers();
+  expect(casters(1)).not.toContain(barrier);
+  expect(map.renderList).not.toContain(barrier);
+  const reverse = casters(-1);
+  expect(reverse).toContain(back);
+  expect(reverse).not.toContain(front);
+});
+
+test("each generated floor supplies its own flashlight blockers and receivers", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  for (const index of [0, 1]) {
+    const [entry, ...rooms] = generateFloor(42, index).rooms;
+    const { scene, camera, flashlightSurfaces } = createScene(engine, entry, rooms);
+    const { beam } = createPlayerView(camera, createPlayer(entry.playerSpawn), flashlightSurfaces);
+    scene.render();
+    const blockers = beam.getShadowGenerator()!.getShadowMap()!.renderList!;
+    const environment = scene.meshes.filter(m => /^(wall-|gate-|obstacle-|platform-|step-|ramp$)/.test(m.name));
+    expect(new Set(blockers)).toEqual(new Set(environment));
+    expect(flashlightSurfaces.receivers.every(m => m.receiveShadows)).toBe(true);
+    expect(scene.getMeshByName("ground")!.receiveShadows).toBe(true);
+    scene.dispose();
+  }
 });

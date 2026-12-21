@@ -38,7 +38,9 @@ export function furnish(mesh: Mesh, block: Block & { vaultable?: boolean }, wall
   }
 
   if (wall) {
-    box(ink, 0, h / 2, 0, length, h, span * .76);
+    // Recess the core below the cap and the cap behind its light strip to avoid z-fighting.
+    const coreHeight = h * .98;
+    box(ink, 0, coreHeight / 2, 0, length, coreHeight, span * .76);
     const bays = Math.max(1, Math.round(length / 2.6));
     const pitch = length / bays;
     for (let i = 0; i < bays; i++) {
@@ -46,7 +48,7 @@ export function furnish(mesh: Mesh, block: Block & { vaultable?: boolean }, wall
       box("#819EAF", x, h * .56, 0, pitch * .96, h * .72, span * .92);
       box(steel, x, h * .1, 0, pitch * .96, h * .16, span);
       box(teal, x, h * .33, 0, pitch * .96, h * .085, span);
-      box(steel, x, h * .97, 0, pitch * .94, h * .06, span);
+      box(steel, x, h * .97, 0, pitch * .94, h * .06, span * .96);
       box(mint, x, h * .96, 0, pitch * .54, h * .035, span);
       if (i % 3 === 1) {
         for (let j = 0; j < 4; j++) box(ink, x, h * (.67 + j * .05), 0, pitch * .58, .055, span);

@@ -58,11 +58,13 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
     const { scene, camera, flashlightSurfaces } = world;
     camera.setZoom(settings.zoom);
     const view = createPlayerView(camera, encounter.player, flashlightSurfaces, () => encounter.energy.active);
+    const updateEnemies = createEnemyView(scene, view.beam, view.position);
+    updateEnemies.setShadows(settings.enemyShadows);
     const runtime = {
       ...world, floor, encounter, view,
       updateHud: createHud(document, floor.rooms.find(r => r.extraction)?.rotation),
       updateMelee: createMeleeView(scene),
-      updateEnemies: createEnemyView(scene, view.beam, view.position),
+      updateEnemies,
       updatePickups: createPickupView(scene),
       updateGear: createGearView(scene),
       explosions: createExplosionView(scene),
@@ -79,7 +81,10 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
 }
 
 let active = prepareFloor(initial);
-bindSettings(settings, audio, () => active.camera.setZoom(settings.zoom));
+bindSettings(settings, audio, () => {
+  active.camera.setZoom(settings.zoom);
+  active.updateEnemies.setShadows(settings.enemyShadows);
+});
 const movement = bindMovement(window, held => active.encounter.setDash(held), interact, menuKey,
   () => active.encounter.gear.release());
 const pointer = bindPointer(canvas);

@@ -40,3 +40,7 @@ Enemy pass-through already works with the room-only movement sweep.
 Added a regression test in energy.test.ts and documented it in ENERGY.md.
 All 52 focused tests and TypeScript passed. Dash through a group of
 Crawlers in open space and check for uninterrupted travel.
+
+Removed dash window glow and reduced-motion border from hud.css and
+settings.css. All 12 HUD and settings tests passed. Check that dashing
+highlights only the ability label in both display modes.

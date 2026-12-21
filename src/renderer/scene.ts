@@ -44,14 +44,15 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
   const camera = createIsometricCamera(scene, center, viewSize, viewSize / zoom);
   lightFacility(scene);
 
-  const flashlightSurfaces: Mesh[] = [];
+  const receivers: Mesh[] = [];
+  const casters: Mesh[] = [];
   const floor = new StandardMaterial("floor", scene);
   floor.diffuseColor = new Color3(0.17, 0.23, 0.28);
   for (const r of rooms) {
     const ground = CreateGround("ground", { width: r.width, height: r.depth }, scene);
     ground.position.set(r.origin.x, 0, r.origin.z);
     ground.material = floor;
-    flashlightSurfaces.push(ground);
+    receivers.push(ground);
     addAtmosphere(r, ground);
   }
 
@@ -67,7 +68,8 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
       mesh.position.set(x, height / 2, z);
       mesh.material = material;
       if (decorated) furnish(mesh, blocks[index], name === "wall", desks.has(blocks[index]));
-      if (name !== "gate") flashlightSurfaces.push(mesh);
+      if (name !== "gate") receivers.push(mesh);
+      casters.push(mesh);
     });
   }
 
@@ -88,7 +90,8 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
     const material = new StandardMaterial("ramp", scene);
     material.diffuseColor = steel;
     mesh.material = material;
-    flashlightSurfaces.push(mesh);
+    receivers.push(mesh);
+    casters.push(mesh);
   }
 
   const walls = rooms.flatMap(perimeter);
@@ -118,11 +121,17 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
   function updateBarriers(blocks?: readonly Block[]) {
     if (shown === blocks) return;
     shown = blocks;
-    for (const mesh of meshes) mesh.dispose();
+    // Enemy parts can be interleaved with doors in the same shadow map.
+    for (const mesh of meshes) {
+      const index = casters.indexOf(mesh);
+      if (index >= 0) casters.splice(index, 1);
+      mesh.dispose();
+    }
     meshes = (blocks ?? []).map(({ x, z, width, depth, height }) => {
       const mesh = CreateBox("lockdown", { width, depth, height }, scene);
       mesh.position.set(x, height / 2, z);
       mesh.material = barrier;
+      casters.push(mesh);
       return mesh;
     });
   }
@@ -153,5 +162,5 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
   function updateExtraction(unlocked = false) {
     signal.emissiveColor = unlocked ? ready : locked;
   }
-  return { scene, camera, flashlightSurfaces, updateBarriers, updateExtraction };
+  return { scene, camera, flashlightSurfaces: { receivers, casters }, updateBarriers, updateExtraction };
 }
