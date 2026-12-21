@@ -3,7 +3,7 @@ import type { combatAudio } from "./combat-audio";
 
 export const defaults = {
   master: 100, muted: false, effects: 100, menu: 100, music: 100, ambience: 100,
-  zoom: 1, follow: 10, scale: 1, size: 29, hints: true, reduced: false,
+  zoom: 1.1, follow: 10, scale: 1, size: 29, hints: true, reduced: false,
 };
 type Settings = typeof defaults;
 
@@ -30,7 +30,7 @@ export function bindSettings(state: Settings, audio: ReturnType<typeof combatAud
       <small>Music and ambience have no tracks yet.</small>
     </fieldset>
     <fieldset><legend>Camera</legend>
-      <label>Zoom<select name="zoom"><option value="0.85">Wide</option><option value="1">Standard</option><option value="1.2">Close</option></select></label>
+      <label>Zoom<select name="zoom"><option value="0.85">Wide</option><option value="${defaults.zoom}">Standard</option><option value="1.2">Close</option></select></label>
       <label>Follow smoothing<select name="follow"><option value="20">Low</option><option value="10">Standard</option><option value="5">High</option></select></label>
     </fieldset>
     <fieldset><legend>Interface & effects</legend>

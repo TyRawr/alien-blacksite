@@ -6,7 +6,7 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { junction } from "../game-core/templates";
 import { createFacility } from "../game-core/facility";
-import { createPlayerView } from "./player";
+import { createMeleeView, createPlayerView } from "./player";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { expect, test, vi } from "vitest";
 import { roomSolids } from "../game-core/collision";
@@ -393,4 +393,28 @@ test("player shadow tracks interpolated jumps, cabinet landings, ramps and reset
   expect(shadow.rotationQuaternion!.z).toBeGreaterThan(0);
   view.reset(player);
   expect(shadow.position.asArray()).toEqual([0, lift, 0]);
+});
+
+test("melee slash follows strike direction, height and reach, then fades", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene } = createScene(engine);
+    const show = createMeleeView(scene);
+    const slash = scene.getMeshByName("melee")!;
+    expect(slash.isEnabled()).toBe(false);
+    const strike = { position: { x: 3, y: 1, z: 2 }, aim: { x: 1, z: 0 }, range: 2, progress: 0 };
+    show(strike);
+    scene.render();
+    expect(slash.isPickable).toBe(false);
+    expect(slash.material!.getActiveTextures().length).toBeGreaterThan(0);
+    const edge = Vector3.TransformCoordinates(Vector3.Forward(), slash.computeWorldMatrix(true));
+    expect(edge.equalsWithEpsilon(new Vector3(5, 1.9, 2), .001)).toBe(true);
+    expect(slash.material!.alpha).toBe(1);
+    show({ ...strike, progress: .8 });
+    expect(slash.material!.alpha).toBeCloseTo(.36);
+    show();
+    expect(slash.isEnabled()).toBe(false);
+  } finally {
+    engine.dispose();
+  }
 });

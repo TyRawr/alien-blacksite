@@ -111,7 +111,7 @@ test("pause, defeat and restart cancel pending and active dashes", () => {
   expect(game.energy).toEqual(createDash().energy);
 });
 
-test("dash blocks hits on all 12 movement ticks and takes damage on the next tick", () => {
+test("dash lets shots pass on all 12 ticks and a new shot hits on the next tick", () => {
   const game = setup();
   game.setDash(true);
   for (let tick = 1; tick <= 13; tick++) {
@@ -121,8 +121,35 @@ test("dash blocks hits on all 12 movement ticks and takes damage on the next tic
       remaining: 1, damage: 10,
     });
     game.advance(dt, east, no);
-    expect(game.enemyShots.size).toBe(0);
+    expect(game.enemyShots.size).toBe(Math.min(tick, 12));
     expect(game.player.health).toBe(tick <= 12 ? 100 : 90);
     expect(game.stats.damageTaken).toBe(tick <= 12 ? 0 : 10);
+  }
+});
+
+test("a dash passes through two attacking enemies without stopping or pushing them", () => {
+  const enemySpawns = [{ x: 1, z: 0 }, { x: 2, z: 0 }];
+  const game = createEncounter({
+    ...testRoom, obstacles: [], enemySpawns, playerSpawn: { x: 0, z: 0 },
+  }, no);
+  onTestFinished(game.dispose);
+  expect(game.enemies.size).toBe(2);
+  for (const enemy of game.enemies) {
+    enemy.state = "AttackWindup";
+    // Each swipe lands exactly as the player crosses the attacker's center.
+    enemy.attackRemaining = enemy.position.x * 4 * dt;
+  }
+  game.setDash(true);
+  for (let tick = 1; tick <= 12; tick++) {
+    game.advance(dt, east, no);
+    expect(game.player.position.x).toBeCloseTo(tick * .25);
+    expect(game.player.position.z).toBeCloseTo(0);
+  }
+  expect(game.player.health).toBe(100);
+  expect(game.energy.current).toBe(75);
+  expect([...game.enemies].map(enemy => enemy.position.x)).toEqual([1, 2]);
+  for (const enemy of game.enemies) {
+    expect(enemy.position.z).toBe(0);
+    expect(enemy.state).toBe("AttackRecovery");
   }
 });

@@ -14,9 +14,12 @@ direction from WASD or the arrow keys. With no net input, use player facing.
 The defaults in `src/game-core/energy.ts` move the player 3 units over 12
 ticks (0.2 seconds). The first successful horizontal step spends 25 Energy
 and counts one dash. A blocked start or insufficient Energy costs nothing.
+Enemy units do not block a dash or get pushed by it.
 Use normal collision sweeps and wall sliding. Stop early if fully blocked.
 The player ignores damage on every successful dash step, including the
-last. Blocked starts grant no protection. Cancellation ends it immediately.
+last. Enemy shots pass through and still hit cover. Shots already overlapping
+when the dash ends can exit safely. A new crossing can hit normally.
+Blocked starts grant no protection.
 Hover and exhaust are visual only. Aim, weapon timing and gravity continue.
 
 ## Recovery and traversal

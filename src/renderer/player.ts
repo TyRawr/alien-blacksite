@@ -3,9 +3,10 @@ import { addPlayerHighlight } from "./player-highlight";
 import { createRobot } from "./robot";
 import type { StrikePose } from "./robot-equipment";
 import type { Gear } from "../game-core/backpack";
-import { CreateLines } from "@babylonjs/core/Meshes/Builders/linesBuilder";
+import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import type { Scene } from "@babylonjs/core/scene";
-import { halfArc, melee } from "../game-core/melee";
+import { halfArc } from "../game-core/melee";
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -114,22 +115,56 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
   };
 }
 
-export function createMeleeView(scene: Scene) {
-  const points = [Vector3.Zero()];
-  for (let i = 0; i <= 24; i++) {
-    const angle = halfArc * (i / 12 - 1);
-    points.push(new Vector3(Math.sin(angle) * melee.range, 0, Math.cos(angle) * melee.range));
+// Paint the slash once in polar coordinates. Local +Z is the strike direction.
+function slashTexture(scene: Scene) {
+  const size = 256;
+  const pixels = new Uint8Array(size * size * 4);
+  // Radius, half-width, start and end fractions along the swing.
+  const trails = [
+    [.962, .036, 0, 1], [.903, .012, .09, .84],
+    [.84, .022, .03, .95], [.76, .01, .3, .9], [.685, .016, .12, .67],
+  ];
+  for (let y = size / 2; y < size; y++) {
+    const z = (y + .5) * 2 / size - 1;
+    for (let x = 0; x < size; x++) {
+      const lateral = (x + .5) * 2 / size - 1;
+      const sweep = .5 - Math.atan2(lateral, z) / (2 * halfArc);
+      if (sweep <= 0 || sweep >= 1) continue;
+      const radius = Math.hypot(lateral, z);
+      let core = 0, glow = 0;
+      for (const [r, width, start, end] of trails) {
+        const t = (sweep - start) / (end - start);
+        if (t <= 0 || t >= 1) continue;
+        const taper = Math.sqrt(t) * Math.min(1, (1 - t) * 9);
+        const distance = Math.abs(radius - r + .06 * (1 - t) ** 2);
+        core = Math.max(core, Math.min(1, (width * taper - distance) * 128 + .5));
+        glow = Math.max(glow, taper * (1 - distance / (width * 3)));
+      }
+      const i = (y * size + x) * 4;
+      pixels[i] = 60 + 190 * core;
+      pixels[i + 1] = 185 + 70 * core;
+      pixels[i + 2] = 255;
+      pixels[i + 3] = 255 * Math.min(1, core + .42 * glow);
+    }
   }
-  points.push(Vector3.Zero());
-  const arc = CreateLines("melee", { points }, scene);
-  arc.color = new Color3(0.4, 1, 0.94);
+  return RawTexture.CreateRGBATexture(pixels, size, size, scene, true, false);
+}
+
+export function createMeleeView(scene: Scene) {
+  const arc = CreateGround("melee", { width: 2, height: 2 }, scene);
+  const material = new StandardMaterial("melee-slash", scene);
+  material.disableLighting = true;
+  material.emissiveTexture = material.opacityTexture = slashTexture(scene);
+  material.transparencyMode = StandardMaterial.MATERIAL_ALPHABLEND;
+  arc.material = material;
   arc.isPickable = false;
   arc.setEnabled(false);
-  return (strike?: { position: ActorPosition; aim: Point; range: number }) => {
+  return (strike?: { position: ActorPosition; aim: Point; range: number; progress: number }) => {
     arc.setEnabled(!!strike);
     if (!strike) return;
-    const { position, aim } = strike;
-    arc.scaling.setAll(strike.range / melee.range);
+    const { position, aim, range, progress } = strike;
+    material.alpha = 1 - progress * progress;
+    arc.scaling.setAll(range);
     arc.position.set(position.x, (position.y ?? 0) + playerHeight / 2, position.z);
     arc.rotation.y = Math.atan2(aim.x, aim.z);
   };

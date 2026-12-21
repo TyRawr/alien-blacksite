@@ -158,3 +158,37 @@ test("the third direct Spitter hit kills a full-health unarmored player", () => 
     expect(player.health).toBe(remaining);
   }
 });
+
+test("a shot can finish passing through after the dash and hit on a new crossing", () => {
+  const shots = createEnemyShots(testCover([]));
+  const [shooter] = createEnemies([{ x: 0, z: 0 }], rangedCrawler).active;
+  const player = createPlayer({ x: .5, z: 0 });
+  shots.launch(shooter, player);
+  const [shot] = shots.active;
+  player.invulnerable = true;
+  shots.step(player, player.position, tickSeconds);
+  player.invulnerable = false;
+  for (let i = 0; i < 10; i++) shots.step(player, player.position, tickSeconds);
+  expect(shots.active.has(shot)).toBe(true);
+  expect(shot.position.x).toBeGreaterThan(player.position.x + player.radius);
+  expect(player.health).toBe(100);
+  shots.step(player, { ...player.position }, tickSeconds);
+  const previous = { ...player.position };
+  player.position.x = shot.position.x + 1;
+  shots.step(player, previous, tickSeconds);
+  expect(player.health).toBe(65);
+  expect(shots.active.size).toBe(0);
+});
+
+test("a shot passing through a dash still hits cover behind the player in the same tick", () => {
+  const shots = createEnemyShots(testCover([{ x: 2, z: 0, width: .1, depth: 2, height: 1 }]));
+  const [shooter] = createEnemies([{ x: 0, z: 0 }], {
+    ...rangedCrawler, projectile: { height: .6, speed: 180, lifetime: 1 },
+  }).active;
+  const player = createPlayer({ x: 1, z: 0 });
+  player.invulnerable = true;
+  shots.launch(shooter, player);
+  shots.step(player, player.position, tickSeconds);
+  expect(shots.active.size).toBe(0);
+  expect(player.health).toBe(100);
+});

@@ -52,7 +52,7 @@ export function shotReach(enemy: Enemy, target: Point, height: number, cover: Co
 }
 
 export function enemyShotHit(start: Point, end: Point, height: number, cover: Cover,
-  player: Player, previous: ActorPosition) {
+  player: Player, previous: ActorPosition, passingThrough = false) {
   const origin = { ...start, y: height };
   const delta = { x: end.x - start.x, y: 0, z: end.z - start.z };
   const wall = cover(new RAPIER.Ray(origin, delta)) ?? Infinity;
@@ -67,8 +67,11 @@ export function enemyShotHit(start: Point, end: Point, height: number, cover: Co
   const body = new RAPIER.Capsule(playerHeight / 2 - radius, radius);
   const center = { ...previous, y: (previous.y ?? 0) + playerHeight / 2 };
   const t = body.castRay(new RAPIER.Ray(origin, relative), center, identity, 1, true);
-  if (t >= 0 && t < wall - 1e-6) return "player";
+  // A shot already inside at dash end can exit, but a fresh crossing can hit.
+  const evaded = player.invulnerable || (passingThrough && t === 0);
+  if (!evaded && t >= 0 && t < wall - 1e-6) return "player";
   if (Number.isFinite(wall)) return "cover";
+  if (evaded && t >= 0) return "evaded";
 }
 
 // Like projectiles, query live poses directly. Each enemy owns one hurtbox.

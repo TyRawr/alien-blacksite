@@ -22,6 +22,7 @@ test("preview changes immediately, intercept gameplay keys and reset all setting
   }));
   try {
     const state = { ...defaults };
+    expect(state.zoom).toBe(1.1);
     const mix = vi.fn();
     const project = vi.fn();
     bindSettings(state, { mix } as unknown as ReturnType<typeof combatAudio>, project);

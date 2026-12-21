@@ -1,6 +1,7 @@
 # BLACKSITE - Project Status
 
-[INPUT-002](tickets/in-progress/BLACKSITE-INPUT-002.md) awaits playtesting of dash invincibility, smaller orange exhaust and reduced hover.
+[VFX-003](tickets/in-progress/BLACKSITE-VFX-003.md) awaits review of the 105° melee slash and 2-unit reach.
+[INPUT-002](tickets/in-progress/BLACKSITE-INPUT-002.md) awaits playtesting of dashing through enemies and projectiles, smaller jets and lower hover.
 [INPUT-001](tickets/in-progress/BLACKSITE-INPUT-001.md) awaits playtesting of arrow key movement.
 [WPN-003](tickets/in-progress/BLACKSITE-WPN-003.md) awaits playtesting of cursor-targeted grenade arcs.
 [WPN-006](tickets/in-progress/BLACKSITE-WPN-006.md) awaits playtesting of radial explosions.
@@ -22,7 +23,7 @@
 [ART-005](tickets/in-progress/BLACKSITE-ART-005.md) awaits visual and listening review of player damage feedback.
 [ART-004](tickets/in-progress/BLACKSITE-ART-004.md) awaits visual and audio review of the Spitter and wet spit projectile.
 [AUDIO-001](tickets/in-progress/BLACKSITE-AUDIO-001.md) awaits listening review of the softened Crawler swoosh.
-[CAM-001](tickets/in-progress/BLACKSITE-CAM-001.md) awaits human validation of 10% closer framing.
+[CAM-001](tickets/in-progress/BLACKSITE-CAM-001.md) awaits review of an additional 10% zoom on Standard.
 [LOOT-001](tickets/in-progress/BLACKSITE-LOOT-001.md) awaits human validation of need-based enemy drops.
 [ART-003](tickets/in-progress/BLACKSITE-ART-003.md) awaits human validation of Crawler attack facing after deployment and restart.
 [DEPLOY-001](tickets/in-progress/BLACKSITE-DEPLOY-001.md) awaits portfolio validation.

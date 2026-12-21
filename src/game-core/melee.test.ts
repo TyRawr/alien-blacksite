@@ -2,7 +2,7 @@ import { rifleEncounter } from "./test-kit";
 import { expect, test } from "vitest";
 import { strikeHits } from "../physics/hits";
 import { createMovement } from "../physics/movement";
-import { createEnemies } from "./enemies";
+import { crawler, createEnemies } from "./enemies";
 import { createFacility } from "./facility";
 import { createMelee, halfArc, melee } from "./melee";
 import { createPlayer, damagePlayer } from "./player";
@@ -24,7 +24,7 @@ test("overlap includes hurtbox edges, excludes rear, distant and vertically sepa
   const player = createPlayer({ x: 0, z: 0 });
   player.aim = { x: 1, z: 0 };
   const enemies = createEnemies([
-    { x: 1.89, z: 0 }, { x: 1.91, z: 0 }, { x: 1, z: -1 },
+    { x: 2.39, z: 0 }, { x: 2.41, z: 0 }, { x: 1, z: -1 },
     { x: 0, z: 1 }, { x: -1, z: 0 }, { x: 1, z: 0 },
   ]);
   const [near, , edge, , , high] = enemies.active;
@@ -153,7 +153,7 @@ test("quick strikes use blade bonuses independently of the selected rifle", ({ o
   game.advance(9 * dt, idle, no, no, no, yes);
   expect([...game.enemies][0].health).toBe(62);
   expect(game.damageEvents).toMatchObject([{ amount: 38, critical: false }]);
-  expect(game.meleeArc?.range).toBeCloseTo(1.575);
+  expect(game.meleeArc?.range).toBeCloseTo(2.1);
   game.advance(26 * dt, idle, no, no, no, yes);
   expect(game.windingUp).toBe(true);
 });
@@ -165,4 +165,15 @@ test("a swing facing away from the enemy produces no impact", ({ onTestFinished 
   game.advance(9 * dt, idle, no, no, no, yes);
   expect(game.meleeArc).toBeDefined();
   expect(game.meleeHit).toBe(false);
+});
+
+test("melee reaches 52.5 degrees to either side of aim", () => {
+  const player = createPlayer({ x: 0, z: 0 });
+  player.aim = { x: 1, z: 0 };
+  const enemies = createEnemies([52.4, -52.4, 52.6, -52.6].map(degrees => {
+    const angle = degrees * Math.PI / 180;
+    return { x: 1.9 * Math.cos(angle), z: 1.9 * Math.sin(angle) };
+  }), { ...crawler, radius: .001 });
+  const [left, right] = enemies.active;
+  expect([...strikeHits(player, enemies.active, clear, melee.range, halfArc)]).toEqual([left, right]);
 });

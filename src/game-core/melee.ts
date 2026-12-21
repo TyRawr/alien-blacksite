@@ -5,7 +5,7 @@ import type { ActorPosition, Point } from "./room";
 import { ticksPerSecond } from "./time";
 
 export const melee = {
-  damage: 35, range: 1.5, arcDegrees: 90, knockback: 0.75,
+  damage: 35, range: 2, arcDegrees: 105, knockback: 0.75,
   windupSeconds: 0.15, recoverySeconds: 0.45,
 } as const;
 export const halfArc = melee.arcDegrees * Math.PI / 360;
@@ -18,7 +18,8 @@ export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Co
   let swing = stats;
   let windup = 0;
   let recovery = 0;
-  let arc: { position: ActorPosition; aim: Point; range: number } | undefined;
+  const strikeTicks = Math.round(0.15 * ticksPerSecond);
+  let arc: { progress: number; position: ActorPosition; aim: Point; range: number } | undefined;
   let displayTicks = 0;
 
   return {
@@ -30,6 +31,7 @@ export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Co
     beginTick(pressed: boolean) {
       if (displayTicks > 0) displayTicks--;
       if (!displayTicks) arc = undefined;
+      else if (arc) arc.progress = 1 - displayTicks / strikeTicks;
       if (recovery > 0) {
         recovery--;
         return true;
@@ -47,8 +49,8 @@ export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Co
       if (windup > 0) return;
       const duration = Math.round((swing.windupSeconds + swing.recoverySeconds) * ticksPerSecond);
       recovery = duration - Math.round(swing.windupSeconds * ticksPerSecond);
-      arc = { range: swing.range, position: { ...player.position }, aim: { ...player.aim } };
-      displayTicks = Math.round(0.15 * ticksPerSecond);
+      arc = { progress: 0, range: swing.range, position: { ...player.position }, aim: { ...player.aim } };
+      displayTicks = strikeTicks;
       const hits = strikeHits(player, enemies.active, cover, swing.range, halfArc);
       for (const enemy of hits) {
         const critical = swing.criticalChance > 0 && random() * 100 < swing.criticalChance;

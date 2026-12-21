@@ -29,3 +29,14 @@ tests passed, including a check for damage returning on tick 13. The 14
 energy and facility tests passed again after extra cancellation checks.
 TypeScript and whitespace checks passed. Playtest by dashing through a
 swipe and a projectile, then taking a hit after landing.
+
+Projectile evasion revision in physics/hits.ts and game-core/enemy-shots.ts
+keeps shots moving through the player, including overlaps at dash end.
+Updated ENERGY.md and energy and enemy shot tests. All 51 focused tests
+and TypeScript passed. Dash across a Spitter shot and verify it continues
+behind the robot without hit feedback, then stops at cover.
+
+Enemy pass-through already works with the room-only movement sweep.
+Added a regression test in energy.test.ts and documented it in ENERGY.md.
+All 52 focused tests and TypeScript passed. Dash through a group of
+Crawlers in open space and check for uninterrupted travel.

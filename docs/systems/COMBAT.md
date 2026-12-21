@@ -293,8 +293,8 @@ fallback when ammunition runs out and pushes nearby groups back.
 | --- | --- |
 | Input | F |
 | Damage per target | 35 |
-| Range | 1.5 world units |
-| Horizontal arc | 90° centered on current mouse aim |
+| Range | 2 world units |
+| Horizontal arc | 105° centered on current mouse aim |
 | Windup | 0.15 s (9 ticks at 60 Hz) |
 | Recovery | 0.45 s (27 ticks at 60 Hz) |
 | Knockback | 0.75 world units away from the player |
@@ -320,5 +320,5 @@ targets away using collision-constrained movement that stops at walls,
 obstacles and locked doors.
 
 Clear pending input on focus loss without shortening recovery. Death
-cancels pending strikes. Restart clears attack state and effects. The HUD lists F. A Babylon.js outline shows the full strike sector for
+cancels pending strikes. Restart clears attack state and effects. The HUD lists F. A transparent sprite traces the strike sector with tapered motion streaks for
 0.15 seconds, including portions where cover blocks damage.

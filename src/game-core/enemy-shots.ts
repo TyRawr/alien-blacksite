@@ -6,6 +6,7 @@ import type { ActorPosition } from "./room";
 
 export function createEnemyShots(cover: Cover) {
   const active = new Set<Projectile>();
+  const passingThrough = new WeakSet<Projectile>();
 
   function launch(enemy: Enemy, target: Player) {
     const config = enemy.definition.projectile;
@@ -29,9 +30,11 @@ export function createEnemyShots(cover: Cover) {
       shot.position.x += shot.velocity.x * dt;
       shot.position.z += shot.velocity.z * dt;
       shot.remaining -= dt;
-      const hit = enemyShotHit(shot.previous, shot.position, shot.height, cover, player, previous);
+      const hit = enemyShotHit(shot.previous, shot.position, shot.height, cover, player, previous, passingThrough.has(shot));
       if (hit === "player") damagePlayer(player, shot.damage);
-      if (hit || shot.remaining <= 1e-10) active.delete(shot);
+      if (hit === "evaded") passingThrough.add(shot);
+      else passingThrough.delete(shot);
+      if (hit === "player" || hit === "cover" || shot.remaining <= 1e-10) active.delete(shot);
     }
   }
 
