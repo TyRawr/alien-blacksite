@@ -45,6 +45,7 @@ export function robotArmor(scene: Scene) {
     ceramic: finish("ceramic", "#E0E9E4"), seal: finish("seal", "#142330"),
     glass: finish("glass", "#06131E"), yellow: finish("yellow", "#FFB327"),
     caution: finish("caution", "#FFFFFF"), cyan: finish("cyan", "#55EDFF", true),
+    flame: finish("flame", "#FF630D", true), ember: finish("ember", "#FFAB38", true),
     white: finish("white", "#EAFFFF", true),
   };
 

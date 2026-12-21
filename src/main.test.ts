@@ -73,7 +73,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
   const outcome = { textContent: "" };
   elements["#outcome"] = outcome;
   elements["#extraction"] = { value: "" };
-  for (const id of ["elapsed", "roomsCleared", "enemiesDefeated", "shotsFired", "hits", "damageTaken", "sprintDuration", "pickups"]) {
+  for (const id of ["elapsed", "roomsCleared", "enemiesDefeated", "shotsFired", "hits", "damageTaken", "dashes", "pickups"]) {
     elements["#" + id] = {};
   }
   const keys = vi.spyOn(window, "addEventListener");
@@ -378,10 +378,10 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
     expect(arc.isEnabled()).toBe(false);
     window.dispatchEvent(Object.assign(new Event("keydown"), { code: "ShiftLeft" }));
     frame();
-    expect(ability.value).toBe("Ready");
+    expect(ability.value).toBe("Dashing");
     window.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyD" }));
     frame();
-    expect(ability.value).toBe("Sprinting");
+    expect(ability.value).toBe("Dashing");
     expect(canvas.toggleAttribute).toHaveBeenCalledWith("data-playing", true);
     expect(hud.toggleAttribute).toHaveBeenLastCalledWith("data-active", true);
     window.dispatchEvent(new Event("blur"));

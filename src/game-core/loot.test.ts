@@ -2,7 +2,7 @@ import { rifleEncounter } from "./test-kit";
 import { expect, test, vi } from "vitest";
 import { createFacility } from "./facility";
 import { createLoot } from "./loot";
-import { createSprint } from "./energy";
+import { createDash } from "./energy";
 import { createNavigation } from "./navigation";
 import { createProjectiles } from "./projectiles";
 import { aimAt, createPlayer, damagePlayer } from "./player";
@@ -104,20 +104,19 @@ test.each([0.8, 0.92])("restores 25 health or energy when capacity allows (%f)",
   expect(game.energy.current).toBe(roll === 0.92 ? 65 : 40);
 });
 
-test("a pickup restores Energy without bypassing the sprint release requirement", () => {
+test("a pickup restores Energy without bypassing the dash release requirement", () => {
   const { game, tick } = kill(0.95);
   game.energy.current = 0;
-  game.energy.exhausted = true;
   game.energy.delay = 1.5;
-  game.setSprint(true);
+  game.setDash(true);
   game.player.position = { ...[...game.pickups][0].position };
   tick();
   expect(game.energy.current).toBe(25);
   expect(game.energy.delay).toBeCloseTo(1.5 - dt);
   game.advance(dt, { right: 1, up: -1 }, no);
   expect(game.energy.active).toBe(false);
-  game.setSprint(false);
-  game.setSprint(true);
+  game.setDash(false);
+  game.setDash(true);
   game.advance(dt, { right: 1, up: -1 }, no);
   expect(game.energy.active).toBe(true);
 });
@@ -140,7 +139,7 @@ test("ammo drops use equipped reserves and stay assigned through weapon changes"
   const player = createPlayer(room.playerSpawn);
   const shots = createProjectiles();
   const equipped = new Map([[2, "pistol"]]);
-  const loot = createLoot(() => .91, player, shots, createSprint().energy, equipped);
+  const loot = createLoot(() => .91, player, shots, createDash().energy, equipped);
   const position = { x: -4, z: -4 };
   loot.drop(position, room, nav);
   expect(loot.active.size).toBe(0); // No rifle equipped and pistol full.

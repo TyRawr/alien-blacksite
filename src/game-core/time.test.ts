@@ -35,12 +35,12 @@ test("fractional ticks interpolate and reset discards remainder", () => {
   expect(game.stats.elapsed).toBe(0);
 });
 
-test("sprint leaves shots, cooldowns, projectile speed and reload unchanged", () => {
+test("dash leaves shots, cooldowns, projectile speed and reload unchanged", () => {
   const game = rifleEncounter(arena, no);
   aimAt(game.player, { x: 8, z: 0 });
   game.advance(dt, idle, yes);
   const [shot] = game.shots;
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(6 * dt, east, yes);
   expect(game.stats.shotsFired).toBe(2);
   expect(shot.position.x).toBeCloseTo(3.8);
@@ -48,16 +48,16 @@ test("sprint leaves shots, cooldowns, projectile speed and reload unchanged", ()
   game.advance(dt, east, no, yes);
   game.advance(0.8, east, no);
   expect(game.ammo.reloadRemaining).toBeCloseTo(1);
-  game.setSprint(false);
+  game.setDash(false);
   game.advance(1, idle, no);
   expect(game.ammo.magazine).toBe(30);
 });
 
-test("sprint can evade an attack without changing windup or recovery", () => {
+test("dash can evade an attack without changing windup or recovery", () => {
   const game = createEncounter({ ...arena, enemySpawns: [{ x: -1, z: 0 }] }, no);
   const [enemy] = game.enemies;
   game.advance(dt, idle, no);
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(23 * dt, east, no);
   expect(enemy.state).toBe("AttackWindup");
   game.advance(dt, east, no);
@@ -84,14 +84,14 @@ test("vault, lockdown and a jump over the opening shot agree across frame rates"
         }
       }
       const north = { right: 1, up: 1 };
-      game.setSprint(true);
+      game.setDash(true);
       run(0.5, north);
       expect(game.player.position.z).toBeCloseTo(-2.602);
       run(0.5, north, true);
       expect(game.player.position.z).toBeGreaterThan(-1.1);
       expect(game.player.grounded).toBe(true);
       const vault = { position: { ...game.player.position }, energy: game.energy.current,
-        sprintDuration: game.stats.sprintDuration };
+        dashes: game.stats.dashes };
 
       game.reset();
       game.player.position = { x: 9, z: 0 };

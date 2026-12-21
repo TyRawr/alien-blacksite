@@ -83,7 +83,7 @@ test("the doorway preserves resources and pending reload, and restart clears vis
   damagePlayer(game.player, 20);
   game.advance(dt, idle, () => true);
   game.advance(dt, idle, no, () => true);
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(2 * dt, east, no);
   expect(game.currentRoom).toBe(combat);
   expect(game.player.health).toBe(80);
@@ -91,7 +91,8 @@ test("the doorway preserves resources and pending reload, and restart clears vis
   expect(game.ammo.reserve).toBe(120);
   expect(game.ammo.reloadRemaining).toBeCloseTo(1.8 - 2 * dt);
   expect(game.energy.active).toBe(true);
-  expect(game.energy.current).toBeCloseTo(100 - 40 * dt);
+  expect(game.energy.current).toBeCloseTo(75);
+  game.advance(10 * dt, idle, no);
   damagePlayer(game.player, 100);
   game.advance(dt, idle, no);
   game.reset();

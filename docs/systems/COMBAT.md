@@ -31,7 +31,7 @@ shots and melee reach. [Traversal](TRAVERSAL.md) changes actual player height.
 
 Movement is available independently of combat. The player starts at
 the room spawn and moves at 5 world units per second by default.
-`createPlayer` accepts a custom speed. Mouse aiming is independent of WASD.
+`createPlayer` accepts a custom speed. Use WASD or the arrow keys to move independently of mouse aim.
 The initial direction is screen up. Ranged aim projects the cursor at launch height.
 Melee uses the last grounded height. Targets closer than 0.01 world units, non-finite inputs
 and missing pointers preserve the last valid direction. Leaving the
@@ -134,10 +134,10 @@ transfers only the missing rounds available in reserve. Held fire can
 resume on the completion tick. At 0 / 0 the display reads Out of ammo.
 Death cancels pending transfer. Restart restores the initial counts.
 
-### Sprint
+### Jetpack dash
 
-Hold Shift while moving to spend [Energy](ENERGY.md). The default
-multiplier raises speed from 5 to 8 units/s. Keep aiming independent
+Press Shift to dash along movement or facing for 25 [Energy](ENERGY.md).
+The dash covers 3 units in 0.2 seconds. Keep aiming independent
 and preserve collision, firing cadence, reloads, enemy behavior,
 projectiles and environmental timers. Crossing a doorway preserves
 Energy, recovery and the release requirement.
@@ -195,9 +195,9 @@ No browser reload is required.
 The top-left panel identifies the current room and shows health and Energy as current and
 maximum values with bars. The weapon panel reads the equipped name
 and reload duration from the active weapon definition. Reload progress
-and remaining simulation seconds track the same timer. Sprint leaves the countdown unchanged.
+and remaining simulation seconds track the same timer. Dash leaves the countdown unchanged.
 An empty magazine with reserve rounds prompts R. Exhausting both
-counts shows Out of ammo. The control legend includes Shift and a text sprint status.
+counts shows Out of ammo. The control legend includes Shift and a text dash status.
 Narrow screens stack controls below ammunition. Victory and defeat
 dialogs remain interactive over the frozen encounter. At viewport heights
 up to 520 CSS pixels, both use tighter spacing and a smaller heading to
@@ -239,12 +239,12 @@ renderer cover timing, velocity, cap enforcement and mesh cleanup.
 
 The room changes at the threshold. The encounter remains NotStarted
 until the current and previous player circles both clear the prospective
-gates to accommodate visual interpolation at sprint speed. Red barriers block movement and
+gates to accommodate visual interpolation at dash speed. Red barriers block movement and
 shots during Active and BetweenWaves. Static preview gates stay closed.
 
 The HUD counts living and queued enemies. Once both counts reach zero,
 the next wave starts after two active simulation seconds (120 ticks),
-including while sprinting. Pause and defeat stop simulation. The final kill immediately
+including while dashing. Pause and defeat stop simulation. The final kill immediately
 removes temporary gates, emits one room-cleared callback and shows
 “Room cleared” for two active simulation seconds or until departure. Returning
 keeps the room Cleared. Restart discards all wave and door state.
@@ -275,8 +275,8 @@ mint. The HUD shows locked, ready and in-range states. Press E within
 not trigger extraction. Defeat and victory both stop simulation.
 
 The report shows outcome, active seconds, enemies defeated, shots
-fired, projectile hits, damage taken, rooms cleared, sprint
-seconds and pickups collected. Entry has no encounter and does not
+fired, projectile hits, damage taken, rooms cleared, dash
+count and pickups collected. Entry has no encounter and does not
 count toward the two rooms cleared. Times use active simulation
 ticks and exclude pauses. Damage counts HP lost before healing.
 Each collected item counts once even for a partial gain.
@@ -301,7 +301,7 @@ fallback when ammunition runs out and pushes nearby groups back.
 | Energy and ammunition costs | 0 each |
 
 A fresh press while ready starts windup on the shared simulation clock.
-Ignore repeats and presses during windup or recovery. Movement, sprint,
+Ignore repeats and presses during windup or recovery. Movement, dash,
 jumping and reload progress continue. Neither resource gates melee.
 
 Melee takes priority over new fire requests through recovery. Existing

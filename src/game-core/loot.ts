@@ -1,4 +1,4 @@
-import type { createSprint } from "./energy";
+import type { createDash } from "./energy";
 import { canOccupy, segmentBlocked } from "./collision";
 import { distance, type createNavigation } from "./navigation";
 import type { Player } from "./player";
@@ -30,7 +30,7 @@ export const enemyLoot: {
 };
 
 export function createLoot(random: () => number, player: Player,
-  shots: ReturnType<typeof createProjectiles>, energy: ReturnType<typeof createSprint>["energy"],
+  shots: ReturnType<typeof createProjectiles>, energy: ReturnType<typeof createDash>["energy"],
   equipped: ReadonlyMap<number, unknown>, config = enemyLoot) {
   const noDrop = config.table.find(row => !row.drop)?.chance ?? 0;
   function need(current: number, maximum: number) {

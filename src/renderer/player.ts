@@ -19,7 +19,7 @@ import type { ActorPosition, Point } from "../game-core/room";
 
 const flashlight = { range: 12, angle: Math.PI / 3, exponent: 16, intensity: 1.65 };
 
-export function createPlayerView(camera: ArcRotateCamera, player: Player, surfaces: readonly Mesh[]) {
+export function createPlayerView(camera: ArcRotateCamera, player: Player, surfaces: readonly Mesh[], dashing = () => false) {
   const scene = camera.getScene();
   const mesh = CreateCapsule("player", { height: playerHeight, radius: player.radius }, scene);
   const material = new StandardMaterial("player", scene);
@@ -29,7 +29,7 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player, surfac
 
   // The capsule remains the shared pivot and the legacy model's loading fallback.
   const legacy = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("robot") === "0";
-  const robot = legacy ? undefined : createRobot(mesh, () => player.grounded);
+  const robot = legacy ? undefined : createRobot(mesh, () => player.grounded, dashing);
   const bindHighlight = addPlayerHighlight(mesh);
   let model: Awaited<ReturnType<typeof import("./player-model").loadPlayerModel>>;
   if (legacy && scene.getEngine().getRenderingCanvas()) {

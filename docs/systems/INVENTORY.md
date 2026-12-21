@@ -27,7 +27,7 @@ The Energy core uses a provisional 1×1 footprint. Numeric tuning remains open.
 
 ### Controls and feedback
 
-Keep movement, sprint, jump, reload and interaction bindings. Select large
+Keep movement, dash, jump, reload and interaction bindings. Select large
 slots with 1/2, sidearm with 3 and melee with 4. Wheel cycles, Q returns to
 the previous weapon. Left click attacks, right click is reserved for precision
 aim or alternate action. F performs quick melee then returns to the selection.
@@ -202,7 +202,7 @@ The inventory footer previews equipped defenses and Energy. Inspect a weapon
 to preview it with installed attachments and equipped accessories. Changes
 apply on resume, direct ground equip, selection and floor entry. Recompute
 from base values each time. Higher caps grant no free health or Energy.
-Lower caps clamp current values. Sprint speed, costs, thresholds and delay
+Lower caps clamp current values. Dash distance, duration, cost and delay
 remain unchanged.
 
 Provisional base bonuses are 1 armor for helmets, 2 armor for vests, 5 health

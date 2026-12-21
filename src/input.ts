@@ -11,8 +11,10 @@ export function bindMovement(target: Window, onShift?: (held: boolean) => void, 
   let shiftHeld = false;
   const input: Movement = { right: 0, up: 0 };
   function update() {
-    input.right = Number(held.has("KeyD")) - Number(held.has("KeyA"));
-    input.up = Number(held.has("KeyW")) - Number(held.has("KeyS"));
+    input.right = Number(held.has("KeyD") || held.has("ArrowRight"))
+      - Number(held.has("KeyA") || held.has("ArrowLeft"));
+    input.up = Number(held.has("KeyW") || held.has("ArrowUp"))
+      - Number(held.has("KeyS") || held.has("ArrowDown"));
     const nextShift = held.has("ShiftLeft") || held.has("ShiftRight");
     if (nextShift !== shiftHeld) {
       shiftHeld = nextShift;
@@ -21,6 +23,10 @@ export function bindMovement(target: Window, onShift?: (held: boolean) => void, 
   }
   target.addEventListener("keydown", event => {
     if (menuKey?.(event)) return;
+    if (event.code.startsWith("Arrow")) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+    }
     if (event.code === "Space" && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       if (!event.repeat) jump = true;

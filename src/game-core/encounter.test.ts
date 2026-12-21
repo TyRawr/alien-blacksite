@@ -101,7 +101,7 @@ test("defeat on an unlocked pad excludes victory and counts only actual lost HP"
   expect(game.stats.elapsed).toBeCloseTo(dt);
 });
 
-test("active time excludes pauses, counts sprinting at real speed and freezes on extraction", () => {
+test("active time excludes pauses, counts dashing at real speed and freezes on extraction", () => {
   const room = { ...testRoom, enemySpawns: [], extraction: { ...testRoom.playerSpawn, radius: 1.5 } };
   const game = createEncounter(room, vi.fn());
   game.advance(1, idle, () => false);
@@ -109,11 +109,13 @@ test("active time excludes pauses, counts sprinting at real speed and freezes on
   expect(game.extract()).toBe(false);
   game.advance(10, idle, () => true);
   game.setPaused(false);
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(1, { right: -1, up: 1 }, () => false);
+  game.setDash(false);
+  game.setDash(true);
   game.advance(1, { right: 1, up: -1 }, () => false);
   expect(game.stats.elapsed).toBeCloseTo(3);
-  expect(game.stats.sprintDuration).toBeCloseTo(2);
+  expect(game.stats.dashes).toBe(2);
   game.advance(dt, idle, () => true);
   expect(game.stats.shotsFired).toBe(1);
   expect(game.stats.hits).toBe(0);

@@ -1,64 +1,70 @@
-export const sprintConfig = {
-  maximum: 100, minimum: 10, multiplier: 1.6,
-  drainPerSecond: 20, regenPerSecond: 15, regenDelay: 1.5,
+import type { Point } from "./room";
+import { tickSeconds } from "./time";
+
+export const dashConfig = {
+  maximum: 100, cost: 25, distance: 3, ticks: 12,
+  regenPerSecond: 15, regenDelay: 1.5,
 };
 
-export function createSprint(config = sprintConfig) {
+export function createDash(config = dashConfig) {
   const energy = {
-    regenPerSecond: config.regenPerSecond, current: config.maximum, maximum: config.maximum, minimum: config.minimum,
-    active: false, held: false, exhausted: false, delay: 0,
+    regenPerSecond: config.regenPerSecond, current: config.maximum, maximum: config.maximum, cost: config.cost,
+    active: false, held: false, delay: 0,
   };
-
-  function stop() {
-    if (energy.active) energy.delay = config.regenDelay;
-    energy.active = false;
-  }
+  let pending = false;
+  let remaining = 0;
+  let delta: Point | undefined;
 
   function setHeld(held: boolean) {
+    // Preserve a short tap between ticks, but never queue a second dash during one.
+    if (held && !energy.held && !remaining) pending = true;
     energy.held = held;
-    if (!held) {
-      stop();
-      energy.exhausted = false;
-    }
   }
 
-  function requested() {
-    return energy.held && !energy.exhausted &&
-      (energy.active || energy.current + 1e-10 >= config.minimum);
+  function cancel() {
+    pending = energy.held = energy.active = false;
+    remaining = 0;
+    delta = undefined;
   }
 
-  // Resolve movement first so a blocked tick costs nothing.
-  function step(seconds: number, moved: boolean) {
-    if (moved && requested()) {
-      energy.active = true;
-      energy.current -= config.drainPerSecond * seconds;
-      if (energy.current <= 1e-10) {
-        energy.current = 0;
-        energy.exhausted = true;
-        stop();
-      }
-      return true;
-    }
-    stop();
-    const waiting = Math.min(seconds, energy.delay);
-    energy.delay -= waiting;
-    energy.current = Math.min(energy.maximum,
-      energy.current + (seconds - waiting) * energy.regenPerSecond);
-    return false;
-  }
-
-  function spendTraversal(cost: number) {
+  function spend(cost: number) {
     if (energy.current + 1e-10 < cost) return false;
-    if (cost > 0) {
-      energy.current = Math.max(0, energy.current - cost);
-      energy.delay = config.regenDelay;
-      if (energy.active && energy.current <= 1e-10) {
-        energy.exhausted = true;
-        stop();
-      }
-    }
+    energy.current = Math.max(0, energy.current - cost);
+    energy.delay = config.regenDelay;
     return true;
   }
 
-  return { spendTraversal, energy, setHeld, step, get multiplier() { return requested() ? config.multiplier : 1; } };
+  // The first tick locks the direction. Vault paths own movement exclusively.
+  function beginTick(direction?: Point) {
+    if (!direction) {
+      remaining = 0;
+      delta = undefined;
+    } else if (pending && energy.current + 1e-10 >= config.cost) {
+      const scale = config.distance / config.ticks;
+      delta = { x: direction.x * scale, z: direction.z * scale };
+      remaining = config.ticks;
+    }
+    pending = false;
+    return delta;
+  }
+
+  function finishTick(moved: boolean) {
+    // Pay once, after the sweep confirms that the dash can actually start.
+    const started = moved && remaining === config.ticks;
+    if (started) spend(config.cost);
+    if (remaining && moved) {
+      remaining--;
+    } else {
+      remaining = 0;
+      const waiting = Math.min(tickSeconds, energy.delay);
+      energy.delay -= waiting;
+      energy.current = Math.min(energy.maximum,
+        energy.current + (tickSeconds - waiting) * energy.regenPerSecond);
+    }
+    energy.active = remaining > 0;
+    if (!remaining) delta = undefined;
+    return started;
+  }
+
+  return { spend, energy, setHeld, cancel, beginTick, finishTick };
 }

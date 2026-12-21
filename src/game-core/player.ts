@@ -1,4 +1,4 @@
-import { createSprint } from "./energy";
+import { createDash } from "./energy";
 import { tickSeconds, ticksPerSecond } from "./time";
 import type { ActorPosition, Point } from "./room";
 
@@ -13,6 +13,7 @@ export const baseHealth = 100;
 
 export interface Player {
   armor: number;
+  invulnerable: boolean;
   grounded: boolean;
   lastGroundedY: number;
   verticalSpeed: number;
@@ -36,12 +37,12 @@ export function createPlayer(spawn: Point, speed = 5, radius = 0.45): Player {
   return {
     position: { ...spawn }, speed, radius, aim: { x: -Math.SQRT1_2, z: Math.SQRT1_2 },
     grounded: true, lastGroundedY: 0, verticalSpeed: 0,
-    armor: 0, maxHealth, health: maxHealth,
+    invulnerable: false, armor: 0, maxHealth, health: maxHealth,
   };
 }
 
 export function damagePlayer(player: Player, amount: number) {
-  if (player.health <= 0 || !(amount > 0)) return;
+  if (player.invulnerable || player.health <= 0 || !(amount > 0)) return;
   const damage = Math.min(amount, Math.max(1, amount - player.armor));
   player.health = Math.max(0, Math.min(player.maxHealth, player.health - damage));
 }
@@ -66,11 +67,10 @@ export function movePlayer(
   input: Movement,
   seconds: number,
   resolve: PlayerMotion["movePlayer"],
-  multiplier = 1,
 ) {
   const forward = direction(input);
   if (!forward || player.health <= 0) return;
-  const scale = player.speed * multiplier * seconds;
+  const scale = player.speed * seconds;
   const delta = { x: forward.x * scale, z: forward.z * scale };
   resolve(player.position, delta, player.radius, player.grounded);
 }
@@ -80,10 +80,14 @@ export function createSimulation(player: Player, motion: PlayerMotion) {
   let remainder = 0;
   let vault: readonly ActorPosition[] | undefined;
   let vaultTick = 0;
-  const sprint = createSprint();
+  const dash = createDash();
   return {
-    previous, sprint,
-    advance(seconds: number, input: Movement, onStep?: (seconds: number, sprinted: boolean) => void,
+    previous, dash,
+    cancelDash() {
+      dash.cancel();
+      player.invulnerable = false;
+    },
+    advance(seconds: number, input: Movement, onStep?: (seconds: number, startedDash: boolean) => void,
       consumeJump?: () => boolean) {
       remainder += seconds * ticksPerSecond;
       while (player.health > 0 && remainder + 1e-10 >= 1) {
@@ -92,7 +96,7 @@ export function createSimulation(player: Player, motion: PlayerMotion) {
         if (consumeJump?.() && player.grounded) {
           const forward = direction(input);
           const path = forward && motion.planVault(player.position, forward, player.radius);
-          if (sprint.spendTraversal(path ? vaultConfig.cost : jumpConfig.cost)) {
+          if (dash.spend(path ? vaultConfig.cost : jumpConfig.cost)) {
             player.grounded = false;
             if (path) {
               vault = path;
@@ -100,7 +104,7 @@ export function createSimulation(player: Player, motion: PlayerMotion) {
             } else player.verticalSpeed = jumpConfig.launchSpeed;
           }
         }
-        const vaulting = !!vault;
+        const burst = dash.beginTick(vault ? undefined : direction(input) ?? player.aim);
         if (vault) {
           Object.assign(player.position, vault[vaultTick++]);
           if (vaultTick === vault.length) {
@@ -108,7 +112,8 @@ export function createSimulation(player: Player, motion: PlayerMotion) {
             vault = undefined;
           }
         } else {
-          movePlayer(player, input, tickSeconds, motion.movePlayer, sprint.multiplier);
+          if (burst) motion.movePlayer(player.position, burst, player.radius, player.grounded);
+          else movePlayer(player, input, tickSeconds, motion.movePlayer);
           player.verticalSpeed -= jumpConfig.gravity * tickSeconds;
           const contact = motion.moveVertical(player.position, player.radius,
             player.verticalSpeed * tickSeconds, player.grounded);
@@ -117,8 +122,11 @@ export function createSimulation(player: Player, motion: PlayerMotion) {
         }
         if (player.grounded) player.lastGroundedY = player.position.y ?? 0;
         const moved = Math.hypot(player.position.x - previous.x, player.position.z - previous.z) > 1e-10;
-        const sprinted = sprint.step(tickSeconds, !vaulting && moved);
-        onStep?.(tickSeconds, sprinted);
+        const startedDash = dash.finishTick(moved);
+        // Combat resolves after movement, including the final dash step.
+        player.invulnerable = !!burst && moved;
+        onStep?.(tickSeconds, startedDash);
+        player.invulnerable = dash.energy.active;
         remainder -= 1;
       }
       return player.health === 0 ? 1 : Math.max(0, remainder);

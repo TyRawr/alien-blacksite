@@ -66,7 +66,7 @@ test("melee wins over firing and does not interrupt a reload or airborne movemen
   game.advance(dt, idle, yes);
   expect(game.stats.shotsFired).toBe(1);
   game.advance(dt, idle, no, yes);
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(9 * dt, { right: 1, up: -1 }, no, no, yes, yes);
   expect(game.ammo.reloadRemaining).toBeCloseTo(1.8 - 9 * dt);
   expect(game.energy.active).toBe(true);

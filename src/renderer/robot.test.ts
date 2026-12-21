@@ -156,3 +156,47 @@ test.for(["rifle", "shotgun", "grenadeLauncher"] as const)("%s aligns with both 
     engine.dispose();
   }
 });
+
+test("dash lifts both boots together and pulses twin jets without shifting the collider", () => {
+  const engine = new NullEngine();
+  try {
+    const { scene } = createScene(engine);
+    const anchor = new Mesh("anchor", scene);
+    let active = false;
+    const robot = createRobot(anchor, () => true, () => active);
+    const jets = scene.transformNodes.filter(node => node.name === "robot-jet");
+    const boots = scene.transformNodes.filter(node => node.name === "robot-boot");
+    scene.render();
+    const standing = boots[0].absolutePosition.y;
+    robot.update(.25,0,.1);
+    scene.render();
+    active = true;
+    robot.update(.5,0,.04);
+    scene.render();
+    expect(jets).toHaveLength(2);
+    expect(jets.every(jet => jet.isEnabled())).toBe(true);
+    for (const jet of jets) {
+      expect(jet.scaling.x).toBe(.4);
+      expect(jet.scaling.z).toBe(.4);
+      expect(jet.scaling.y).toBeGreaterThanOrEqual(.4 * .84);
+      expect(jet.scaling.y).toBeLessThanOrEqual(.4 * 1.16);
+      expect(jet.getChildMeshes().map(mesh => mesh.material?.name)).toEqual(["robot-flame", "robot-ember"]);
+    }
+    const length = jets[0].scaling.y;
+    const hovering = boots.map(boot => boot.absolutePosition.clone());
+    robot.update(.75,0,.05);
+    scene.render();
+    expect(jets[0].scaling.y).not.toBe(length);
+    boots.forEach((boot, i) => {
+      expect(boot.absolutePosition.y).toBeCloseTo(standing + .064, 4);
+      expect(boot.absolutePosition.equalsWithEpsilon(hovering[i])).toBe(true);
+    });
+    expect(anchor.position.y).toBe(0);
+    active = false;
+    scene.render();
+    expect(jets.some(jet => jet.isEnabled())).toBe(false);
+    expect(boots[0].absolutePosition.y).toBeCloseTo(standing);
+  } finally {
+    engine.dispose();
+  }
+});

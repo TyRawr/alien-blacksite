@@ -38,7 +38,7 @@ export function createHud(root: Document, finalRotation = 0) {
 
   return (state: HudState, target?: GroundItem, highlight = false) => {
     const { player, ammo, weapon } = state;
-    const { active, current, exhausted, maximum, minimum } = state.energy;
+    const { active, current, held, maximum, cost } = state.energy;
     const units = Math.floor(current + 1e-10);
     const { instanceId, id, mandatoryEncounter } = state.currentRoom;
     const name = state.currentRoom.transition ? "Lift" : id;
@@ -70,8 +70,8 @@ export function createHud(root: Document, finalRotation = 0) {
     fill(healthBar, 100 * player.health / player.maxHealth);
     show(energy, `${units} / ${maximum}`);
     fill(energyBar, Math.round(100 * current / maximum));
-    show(ability, active ? "Sprinting" : exhausted ? "Release Shift"
-      : current + 1e-10 < minimum ? "Charging" : "Ready");
+    show(ability, active ? "Dashing" : held ? "Release Shift"
+      : current + 1e-10 < cost ? "Charging" : "Ready");
     if (panel.hasAttribute("data-active") !== active) panel.toggleAttribute("data-active", active);
 
     const { selected, switching, ranged, bag } = state.loadout;

@@ -10,22 +10,22 @@ const west = { right: -1, up: 1 };
 const east = { right: 1, up: -1 };
 const noFire = () => false;
 
-test("only playing ticks step Rapier and sustained wall contact stops sprint cost", ({ onTestFinished }) => {
+test("only playing ticks step Rapier and holding Shift against a wall cannot repeat a dash", ({ onTestFinished }) => {
   const [entry, ...rest] = createFacility();
   const game = createEncounter(entry, () => {}, rest);
   const step = vi.spyOn(RAPIER.World.prototype, "step");
   onTestFinished(() => { step.mockRestore(); game.dispose(); });
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(15 * tickSeconds, west, noFire);
   expect(step).toHaveBeenCalledTimes(15);
   expect(game.player.position.x).toBeCloseTo(-7.15);
   const stop = { ...game.player.position };
-  const duration = game.stats.sprintDuration;
+  expect(game.stats.dashes).toBe(1);
   game.advance(2, west, noFire);
-  expect(game.stats.sprintDuration).toBe(duration);
+  expect(game.stats.dashes).toBe(1);
   expect(game.player.position).toEqual(stop);
   game.advance(0.25, { right: -1, up: 0 }, noFire);
-  expect(game.player.position.z).toBeLessThan(stop.z - 1);
+  expect(game.player.position.z).toBeCloseTo(stop.z - 1.25 * Math.SQRT1_2);
   expect(game.player.position.x).toBeCloseTo(stop.x);
   game.setPaused(true);
   game.advance(2, west, noFire);
@@ -38,12 +38,12 @@ test("lockdown stops retreat and a restart opens the same doorway", ({ onTestFin
   onTestFinished(game.dispose);
   for (let run = 0; run < 2; run++) {
     game.player.position = { x: 7, z: 0 };
-    game.setSprint(true);
+    game.setDash(true);
     game.advance(0.3, east, noFire);
-    expect(game.player.position.x).toBeCloseTo(9.4);
+    expect(game.player.position.x).toBeCloseTo(10.5);
     expect(game.currentRoom).toBe(combat);
     expect(game.barriers).toHaveLength(2);
-    game.advance(0.3, west, noFire);
+    game.advance(0.4, west, noFire);
     expect(game.player.position.x).toBeCloseTo(8.85);
     game.reset();
   }
@@ -95,7 +95,7 @@ test("jump rises once, lifts shots, lands and resets", ({ onTestFinished }) => {
   expect(game.energy.current).toBe(100);
 });
 
-test("low Energy rejects jumping and sprint cannot boost jump height", ({ onTestFinished }) => {
+test("low Energy rejects jumping and dash cannot boost jump height", ({ onTestFinished }) => {
   const [entry] = createFacility();
   const game = createEncounter(entry, () => {});
   onTestFinished(game.dispose);
@@ -104,12 +104,12 @@ test("low Energy rejects jumping and sprint cannot boost jump height", ({ onTest
   expect(game.player.grounded).toBe(true);
   expect(game.energy.current).toBeGreaterThanOrEqual(9);
   game.energy.current = 100;
-  game.setSprint(true);
+  game.setDash(true);
   const start = game.player.position.x;
   game.advance(0.5, east, noFire, undefined, jump);
-  expect(game.player.position.x).toBeCloseTo(start + 4);
+  expect(game.player.position.x).toBeCloseTo(start + 4.5);
   expect(game.player.position.y).toBeCloseTo(1.23, 1);
-  expect(game.energy.current).toBeCloseTo(80);
+  expect(game.energy.current).toBeCloseTo(65);
 });
 
 test("airborne movement cannot cross outer walls or locked gates", ({ onTestFinished }) => {

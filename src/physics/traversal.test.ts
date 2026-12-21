@@ -13,7 +13,7 @@ test.for([1, -1, 1.6, -1.6])("traverse both approaches at speed factor %s", (fac
   const sign = Math.sign(factor);
   const start = sign > 0 ? -0.45 : 6.6;
   game.player.position = { x: start, z: 4 };
-  game.setSprint(Math.abs(factor) > 1);
+  game.setDash(Math.abs(factor) > 1);
   let reached = false;
   for (let i = 0; i < 120; i++) {
     game.advance(tickSeconds, { right: sign, up: -sign }, no);
@@ -85,15 +85,15 @@ test("stopping on the ramp holds height and allows a jump", ({ onTestFinished })
   expect(player.position.y).toBeCloseTo(landing.y! + 1.23, 1);
 });
 
-test("sprinting into a tall platform face stops draining Energy", ({ onTestFinished }) => {
+test("dashing into a tall platform face stops draining Energy", ({ onTestFinished }) => {
   const game = createEncounter(createFacility()[0], () => {});
   onTestFinished(game.dispose);
   game.player.position = { x: 3.25, z: 2 };
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(0.25, north, no);
-  const duration = game.stats.sprintDuration;
+  const duration = game.stats.dashes;
   game.advance(1, north, no);
-  expect(game.stats.sprintDuration).toBe(duration);
+  expect(game.stats.dashes).toBe(duration);
   expect(game.player.position.y).toBe(0);
 });
 

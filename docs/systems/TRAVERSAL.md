@@ -27,7 +27,7 @@ BLACKSITE into a precision platforming game.
 ## Supported Mechanics
 
 - Walking.
-- Sprinting.
+- Dashing.
 - Jumping.
 - Landing.
 - Falling.
@@ -39,11 +39,11 @@ BLACKSITE into a precision platforming game.
 
 ## Controls
 
-WASD:
+WASD or arrow keys:
 - Existing horizontal movement.
 
 Shift:
-- Existing Energy-based sprinting.
+- Existing Energy-based dashing.
 
 Space:
 - Jump when grounded.
@@ -60,7 +60,7 @@ during play.
 | Attribute | Proposed default |
 |-----------|------------------|
 | Walking speed | 5 units/s |
-| Sprint speed | 8 units/s |
+| Dash distance | 3 units in 0.2 s |
 | Gravity | 9.81 units/s^2 |
 | Initial jump velocity | 5 units/s |
 | Automatic step height | 0.3 units |
@@ -91,7 +91,7 @@ Potential states:
 - Vaulting.
 - Defeated.
 
-Reuse existing sprint and game lifecycle state.
+Reuse existing dash and game lifecycle state.
 
 Avoid introducing a complex general-purpose movement
 framework.
@@ -128,7 +128,7 @@ expedition objectives until the mechanic is validated.
 [PHYS-007](../tickets/completed/BLACKSITE-PHYS-007.md) adds the yellow-banded
 barrier in Entry. From level ground, move toward its broad face within
 0.5 units of capsule clearance and press Space. The route crosses straight
-over the face in 27 ticks. Steering and sprint resume after landing.
+over the face in 27 ticks. Steering and dash resume after landing.
 Aim and fire remain active. Stationary Space or an ineligible path gives
 an ordinary jump. A valid vault requires 15 Energy and never falls back
 to a cheaper jump when Energy is low.
@@ -167,7 +167,7 @@ Reuse the existing Energy resource.
 
 Do not introduce a separate stamina resource.
 
-Energy governs sprinting, jumping
+Energy governs dashing, jumping
 and vaulting.
 
 Jump and vault costs require gameplay balancing.

@@ -1,5 +1,7 @@
 # BLACKSITE - Project Status
 
+[INPUT-002](tickets/in-progress/BLACKSITE-INPUT-002.md) awaits playtesting of dash invincibility, smaller orange exhaust and reduced hover.
+[INPUT-001](tickets/in-progress/BLACKSITE-INPUT-001.md) awaits playtesting of arrow key movement.
 [WPN-003](tickets/in-progress/BLACKSITE-WPN-003.md) awaits playtesting of cursor-targeted grenade arcs.
 [WPN-006](tickets/in-progress/BLACKSITE-WPN-006.md) awaits playtesting of radial explosions.
 [WPN-008](tickets/in-progress/BLACKSITE-WPN-008.md) awaits playtesting of the four-shell shotgun.
@@ -28,8 +30,8 @@
 ## Phase 3 — Inventory and weapon customization
 
 The game opens preparation for a generated two-floor expedition. Use ?fixed=1 for the original map.
-One 60 Hz simulation drives combat, waves and Shift sprint (5 to 8 units/s).
-The HUD shows Energy, drops can restore it and results track sprint time.
+One 60 Hz simulation drives combat, waves and Shift dash (3 units in 0.2 s for 25 Energy).
+The HUD shows Energy, drops can restore it and results count dashes.
 Clear required encounters, then press E on Final’s extraction ring.
 Victory and defeat allow restart. Rapier resolves player and
 Crawler movement, projectile hits and melee visibility. Navigation remains planar.

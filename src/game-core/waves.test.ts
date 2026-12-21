@@ -37,7 +37,7 @@ test("entry is empty and a threshold retreat is safe before lockdown", () => {
   enter(8.4);
   expect(game.waveStatus?.phase).toBe("NotStarted");
   expect(game.barriers).toBeUndefined();
-  game.advance(0.2, { right: -1, up: 1 }, no);
+  game.advance(1, { right: -1, up: 1 }, no);
   expect(game.currentRoom.id).toBe("entry");
   enter(9);
   expect(game.barriers).toHaveLength(2);
@@ -50,7 +50,7 @@ test("entry is empty and a threshold retreat is safe before lockdown", () => {
   expect(game.enemies.size).toBe(3);
 });
 
-test("only the last kill starts the two-second delay, including pause and sprinting", () => {
+test("only the last kill starts the two-second delay, including pause and dashing", () => {
   const { game, enter, defeat } = setup();
   enter(10);
   defeat(2);
@@ -64,10 +64,10 @@ test("only the last kill starts the two-second delay, including pause and sprint
   game.setPaused(true);
   game.advance(10, idle, no);
   game.setPaused(false);
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(0.5, { right: 1, up: -1 }, no);
   expect(game.waveStatus!.timer).toBeCloseTo(remaining - 0.5);
-  game.setSprint(false);
+  game.setDash(false);
   game.advance(remaining - 0.5 - dt, idle, no);
   expect(game.enemies.size).toBe(0);
   game.advance(dt, idle, no);
@@ -132,16 +132,16 @@ test("defeat blocks pending spawns and restart discards gates, visits and progre
   expect(game.waveStatus).toMatchObject({ phase: "Active", wave: 1, remaining: 3 });
 });
 
-test("sprint clears the interpolated doorway before lockdown and cannot cross a closed gate", () => {
+test("dash clears the interpolated doorway before lockdown and cannot cross a closed gate", () => {
   const { game, enter } = setup();
   enter(8.75);
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(dt, { right: 1, up: -1 }, no);
   expect(game.barriers).toBeUndefined();
   game.advance(dt, { right: 1, up: -1 }, no);
   expect(game.barriers).toHaveLength(2);
   expect(canOccupy(game.previous, game.player.radius, game.barriers!)).toBe(true);
-  game.advance(0.2, { right: -1, up: 1 }, no);
+  game.advance(1, { right: -1, up: 1 }, no);
   expect(game.player.position.x).toBeCloseTo(8.85);
   expect(game.energy.active).toBe(false);
 });

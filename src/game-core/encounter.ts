@@ -3,7 +3,6 @@ import { createRun } from "./outcome";
 import { createMarket, type Market } from "./market";
 import { createResources, type ResourceState } from "./resources";
 import { effectiveStats } from "./equipment-stats";
-import { sprintConfig } from "./energy";
 import { createLoadout, type Selection, initialLoadout } from "./loadout";
 import { createMelee } from "./melee";
 import { createMovement } from "../physics/movement";
@@ -34,7 +33,7 @@ export interface FloorCarry {
   reserve: number;
   pistolReserve: number;
   stats: {
-    elapsed: number; sprintDuration: number; enemiesDefeated: number; damageTaken: number;
+    elapsed: number; dashes: number; enemiesDefeated: number; damageTaken: number;
     roomsCleared: number; shotsFired: number; hits: number; pickups: number;
   };
 }
@@ -64,7 +63,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     const resources = createResources(carry?.resources, floorNumber);
     const run = carry?.run ?? createRun(session);
     resources.state.secured = session.funds;
-    const stats = { elapsed: 0, sprintDuration: 0, enemiesDefeated: 0, damageTaken: 0, roomsCleared: 0 };
+    const stats = { elapsed: 0, dashes: 0, enemiesDefeated: 0, damageTaken: 0, roomsCleared: 0 };
     const solids = [...layout];
     const player = createPlayer(room.playerSpawn);
     const visited = new Map<string, Set<Enemy>>();
@@ -98,14 +97,14 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       player.maxHealth = values.maxHealth;
       player.health = Math.min(player.health, player.maxHealth);
       player.armor = values.armor;
-      const { energy } = simulation.sprint;
+      const { energy } = simulation.dash;
       energy.maximum = values.maxEnergy;
       energy.current = Math.min(energy.current, energy.maximum);
       energy.regenPerSecond = values.energyRegen;
       if (selected >= 0 && selected < 3) shots.applyStats(values.ranged);
       melee.applyStats(values.blade);
     });
-    const loot = createLoot(random, player, shots, simulation.sprint.energy, saved.bag.equipped);
+    const loot = createLoot(random, player, shots, simulation.dash.energy, saved.bag.equipped);
     // Loot rolls never consume generation or proximity pickup randomness.
     const gear = createGearLoot(loadout, gearRandom(floor?.seed, floor?.floorIndex), resources.award);
     gear.supply(room, navigation.get(room)!);
@@ -134,13 +133,13 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     const enemyShots = createEnemyShots(motion.castCover);
     if (!carry) {
       player.health = player.maxHealth;
-      simulation.sprint.energy.current = simulation.sprint.energy.maximum;
+      simulation.dash.energy.current = simulation.dash.energy.maximum;
     } else {
       player.health = carry.health;
-      simulation.sprint.energy.current = carry.energy;
-      simulation.sprint.energy.delay = carry.regenDelay;
+      simulation.dash.energy.current = carry.energy;
+      simulation.dash.energy.delay = carry.regenDelay;
     }
-    return { damageEvents, run, resources, melee, loadout, gear, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, sprint: simulation.sprint };
+    return { damageEvents, run, resources, melee, loadout, gear, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, dash: simulation.dash };
   }
 
   let world = initialState();
@@ -172,9 +171,9 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
   }
 
   function finish(extracted: boolean) {
-    const { run, loadout, resources, sprint, shots } = world;
+    const { run, loadout, resources, simulation, shots } = world;
     state = extracted ? "Victorious" : "Defeated";
-    sprint.setHeld(false);
+    simulation.cancelDash();
     shots.cancelReload();
     run.finish(extracted, loadout.bag, resources.state);
     loadout.bag.restore(session.bag);
@@ -194,10 +193,10 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     world.shots.bursts.length = 0;
     if (state !== "Playing") return 1;
     const { player, enemies, shots, enemyShots, simulation } = world;
-    const alpha = simulation.advance(seconds, movement, (dt, sprinted) => {
+    const alpha = simulation.advance(seconds, movement, (dt, startedDash) => {
       world.resources.tick();
       world.stats.elapsed += dt;
-      if (sprinted) world.stats.sprintDuration += dt;
+      if (startedDash) world.stats.dashes++;
       const next = roomAt(rooms, player.position, world.current);
       if (next !== world.current) {
         for (const enemy of world.visited.get(world.current.instanceId)!) {
@@ -260,13 +259,13 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     transitionState(): FloorCarry | undefined {
       const pad = padStatus(destination?.transition);
       if (state !== "Playing" || world.player.health <= 0 || !pad?.unlocked || !pad.inRange) return;
-      const { energy } = world.sprint;
+      const { energy } = world.dash;
       const reserve = world.shots.primaryAmmo.reserve;
       return {
         run: world.run, resources: structuredClone(world.resources.state), nextFloor: floorNumber + 1,
         health: world.player.health, energy: energy.current, loadout: world.loadout.snapshot(), reserve,
         pistolReserve: world.shots.pistolAmmo.reserve,
-        regenDelay: energy.active ? sprintConfig.regenDelay : energy.delay, stats: stats(),
+        regenDelay: energy.delay, stats: stats(),
       };
     },
     extract() {
@@ -278,14 +277,14 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       finish(true);
       return true;
     },
-    get energy() { return world.sprint.energy; },
-    setSprint(held: boolean) {
-      if (state === "Playing") world.sprint.setHeld(held);
+    get energy() { return world.dash.energy; },
+    setDash(held: boolean) {
+      if (state === "Playing") world.dash.setHeld(held);
     },
     setPaused(paused: boolean) {
       if (state !== "Playing" && state !== "Paused") return;
       if (paused) {
-        world.sprint.setHeld(false);
+        world.simulation.cancelDash();
         world.gear.cancel();
       }
       else {

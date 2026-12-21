@@ -196,14 +196,14 @@ test("recovering dropped equipment retains attachments, magazine and identity wi
   expect(game.ammo.magazine).toBe(29);
 });
 
-test("gear recalculates caps and regen without refills, stacking or changing sprint rules", ({ onTestFinished }) => {
+test("gear recalculates caps and regen without refills, stacking or changing dash rules", ({ onTestFinished }) => {
   const { game, bag, tick } = setup();
   onTestFinished(game.dispose);
   const core = { ...bag.make("energyCore"), attributes: { maxEnergy: 3, energyRegen: 5, maxHealth: 2 } };
   for (let i = 0; i < 3; i++) {
     bag.equipped.set(7, core);
     game.loadout.reconcile();
-    expect(game.energy).toMatchObject({ maximum: 113, current: 100, minimum: 10 });
+    expect(game.energy).toMatchObject({ maximum: 113, current: 100, cost: 25 });
     expect(game.player).toMatchObject({ maxHealth: 102, health: 100 });
     tick();
     expect(game.energy.current).toBeCloseTo(100 + 20 * dt);
@@ -215,9 +215,9 @@ test("gear recalculates caps and regen without refills, stacking or changing spr
   }
   bag.equipped.set(7, core);
   game.loadout.reconcile();
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(dt, { right: 1, up: 0 }, no);
-  expect(game.energy.current).toBeCloseTo(100 - 20 * dt);
+  expect(game.energy.current).toBeCloseTo(75);
   expect(game.player.speed).toBe(5);
 });
 

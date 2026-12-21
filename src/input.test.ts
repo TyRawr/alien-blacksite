@@ -174,3 +174,32 @@ test("Alt highlights loot while E begins and ends one interaction", () => {
   controls.clear();
   expect(controls.highlighting).toBe(false);
 });
+
+test("arrows share movement with WASD without stacking or releasing another held key", () => {
+  const target = new EventTarget();
+  const dash: boolean[] = [];
+  const { input } = bindMovement(target as Window, held => dash.push(held));
+  function key(code: string, type = "keydown", repeat = false) {
+    const event = Object.assign(new Event(type, { cancelable: true }), { code, repeat });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+  key("ShiftLeft");
+  expect(key("ArrowUp")).toBe(true);
+  expect(key("ArrowUp", "keydown", true)).toBe(true);
+  key("KeyW");
+  key("ArrowLeft");
+  expect(input).toEqual({ right: -1, up: 1 });
+  key("KeyW", "keyup");
+  expect(input.up).toBe(1);
+  key("KeyD");
+  key("ArrowDown");
+  expect(input).toEqual({ right: 0, up: 0 });
+  key("ArrowRight");
+  key("ArrowLeft", "keyup");
+  key("ArrowUp", "keyup");
+  expect(input).toEqual({ right: 1, up: -1 });
+  target.dispatchEvent(new Event("blur"));
+  expect(input).toEqual({ right: 0, up: 0 });
+  expect(dash).toEqual([true, false]);
+});

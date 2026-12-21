@@ -1,5 +1,5 @@
 import type { Gear } from "./backpack";
-import { sprintConfig } from "./energy";
+import { dashConfig } from "./energy";
 import { melee } from "./melee";
 import { baseHealth } from "./player";
 import { firearm } from "./projectiles";
@@ -26,8 +26,8 @@ export function bonuses(item?: Gear) {
 }
 
 export function effectiveStats(equipped: ReadonlyMap<number, Gear>, selected: number) {
-  let maxHealth = baseHealth, maxEnergy = sprintConfig.maximum;
-  let energyRegen = sprintConfig.regenPerSecond, armor = 0, criticalChance = 0;
+  let maxHealth = baseHealth, maxEnergy = dashConfig.maximum;
+  let energyRegen = dashConfig.regenPerSecond, armor = 0, criticalChance = 0;
   for (const [slot, item] of equipped) {
     if (slot < 4) continue;
     const b = bonuses(item);

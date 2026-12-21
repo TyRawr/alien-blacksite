@@ -8,7 +8,7 @@ import type { ActorPosition } from "../game-core/room";
 import { robotEquipment } from "./robot-equipment";
 import { robotArmor } from "./robot-armor";
 
-export function createRobot(anchor: Mesh, grounded = () => true) {
+export function createRobot(anchor: Mesh, grounded = () => true, dashing = () => false) {
   const scene = anchor.getScene();
   const plate = robotArmor(scene);
   function joint(parent: TransformNode, name: string, x = 0, y = 0, z = 0) {
@@ -38,6 +38,19 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
     plate(chest, "cyan", s*.109,.385,-.305, .022,.17,.02);
     plate(chest, "steel", s*.175,.32,-.23, .037,.28,.137);
   }
+  const jets = [-1,1].map(sign => {
+    const pod = joint(chest, "thruster", sign*.22,.32,-.28);
+    pod.rotation.set(.4,0,sign*.18);
+    plate(pod,"steel",0,0,0,.16,.32,.18,.85);
+    plate(pod,"shell",0,.05,0,.175,.19,.19,.85);
+    plate(pod,"cyan",0,-.09,0,.165,.035,.185);
+    plate(pod,"seal",0,-.165,0,.19,.09,.2,.78);
+    const jet = joint(pod, "jet", 0,-.21,0);
+    jet.scaling.setAll(.4);
+    plate(jet,"flame",0,-.32,0,.15,.64,.15,.12).rotation.x = Math.PI;
+    plate(jet,"ember",0,-.12,0,.16,.24,.16,.68).rotation.x = Math.PI;
+    return jet;
+  });
   plate(chest,"seal",0,.52,0,.18,.13,.18);
   const head = joint(chest, "head", 0,.65,.035);
   plate(head, "seal", 0,-.016,0, .346,.287,.32,.76);
@@ -152,6 +165,13 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
       node.rotationQuaternion ?? Quaternion.Identity());
   }
   function pose() {
+    const boosting = dashing();
+    root.position.y = -playerHeight / 2 + (boosting ? .064 : 0);
+    jets.forEach((jet, i) => {
+      jet.setEnabled(boosting);
+      if (boosting) jet.scaling.y = jet.scaling.x * (1 + .16*Math.sin(clock*92 + i*2));
+    });
+    if (boosting) weight = airborne = 0;
     const sin = Math.sin(anchor.rotation.y), cos = Math.cos(anchor.rotation.y);
     const lateral = cos*travelX - sin*travelZ, forward = sin*travelX + cos*travelZ;
     const breath = Math.sin(clock*2.4);
@@ -159,6 +179,7 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
     hips.rotation.y = -.12*weight*Math.sin(phase);
     chest.rotation.set(.035 + weight*forward*.13, .105*weight*Math.sin(phase), -lateral*weight*.11);
     head.rotation.set(-.025 + .028*breath, -chest.rotation.y + .09*Math.sin(clock*1.35)*(1-weight), 0);
+    if (boosting) chest.rotation.x += .15;
     chest.rotation.x -= .22 * flinch;
     chest.rotation.z += .16 * flinch;
     head.rotation.x += .32 * flinch;
@@ -218,6 +239,7 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
     update(dx: number, dz: number, seconds: number, reaction = 0) {
       flinch = reaction;
       clock += seconds;
+      if (dashing()) return;
       const distance = Math.hypot(dx,dz);
       const moving = distance > .0001;
       const blend = 1 - Math.exp(-18*seconds);

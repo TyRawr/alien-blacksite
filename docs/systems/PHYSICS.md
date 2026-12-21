@@ -40,7 +40,7 @@ for enemies. For XZ checks their bases sit 0.01 above the flat floor to clear se
 The adapter repositions a nonblocking capsule per shape for each
 query. Progress
 along the request must exceed 0.001 units per tick to exclude contact
-corrections from sprint costs. AI still owns separation and navigation.
+corrections from dash costs. AI still owns separation and navigation.
 Loot, spawns and gate safety checks remain planar. Revisit
 clearance and the progress threshold for slopes and slow movement.
 
@@ -104,7 +104,7 @@ The browser page and Vitest use the same renderer-independent replay.
 
 The controller uses 0.01 clearance. For this flat fixture, horizontal
 requests avoid the travel loss seen with a constant downward push.
-Sprint counts progress along requested motion above 0.001 units per
+Dash counts progress along requested motion above 0.001 units per
 tick to exclude tiny contact corrections.
 
 The Crawler sensor receives ray queries but does not obstruct movement.
@@ -245,7 +245,7 @@ validated library-provided solution.
 Support:
 
 - Walking.
-- Sprinting.
+- Dashing.
 - Wall sliding.
 - Ground detection.
 - Jumping.
@@ -360,7 +360,7 @@ removed when no longer needed.
 
 ## Required Regression Coverage
 
-- Player movement and sprinting.
+- Player movement and dashing.
 - Wall and obstacle collision.
 - Enemy pursuit.
 - Enemy attacks.

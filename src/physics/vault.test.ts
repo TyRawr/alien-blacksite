@@ -18,7 +18,7 @@ test.for([-2.602, -3, -1.198])("vault from z=%s follows 27 ticks and spends once
   const sign = z < -1.9 ? 1 : -1;
   const { player } = game;
   player.position = { x: -4.9, z };
-  game.setSprint(true);
+  game.setDash(true);
   game.advance(tickSeconds, { right: sign, up: sign }, no, no, press);
   expect(game.energy.current).toBe(85);
   for (let i = 1; i < 27; i++) {
@@ -34,7 +34,7 @@ test.for([-2.602, -3, -1.198])("vault from z=%s follows 27 ticks and spends once
   expect(player.position.y).toBe(0);
   expect(player.grounded).toBe(true);
   expect(game.energy.current).toBe(85);
-  expect(game.stats.sprintDuration).toBe(0);
+  expect(game.stats.dashes).toBe(0);
 });
 
 test("from spawn, approach with W+D, pause during the vault and restart cleanly", ({ onTestFinished }) => {

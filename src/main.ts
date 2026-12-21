@@ -57,7 +57,7 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
     const world = createScene(engine, room, others);
     const { scene, camera, flashlightSurfaces } = world;
     camera.setZoom(settings.zoom);
-    const view = createPlayerView(camera, encounter.player, flashlightSurfaces);
+    const view = createPlayerView(camera, encounter.player, flashlightSurfaces, () => encounter.energy.active);
     const runtime = {
       ...world, floor, encounter, view,
       updateHud: createHud(document, floor.rooms.find(r => r.extraction)?.rotation),
@@ -80,7 +80,7 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
 
 let active = prepareFloor(initial);
 bindSettings(settings, audio, () => active.camera.setZoom(settings.zoom));
-const movement = bindMovement(window, held => active.encounter.setSprint(held), interact, menuKey,
+const movement = bindMovement(window, held => active.encounter.setDash(held), interact, menuKey,
   () => active.encounter.gear.release());
 const pointer = bindPointer(canvas);
 
@@ -128,6 +128,7 @@ function closeMenu() {
   syncFocus();
 }
 function menuKey(event: KeyboardEvent) {
+  if (event.code.startsWith("Arrow") && active.encounter.state !== "Playing" && !menuOpen) return true;
   if (menuOpen) {
     panel!.key(event);
     return true;
@@ -176,7 +177,7 @@ function showResults() {
   results.toggleAttribute("data-victory", victory);
   document.querySelector("#outcome")!.textContent = victory ? "Victory" : "Game over";
   for (const [key, value] of Object.entries(encounter.stats)) {
-    document.querySelector("#" + key)!.textContent = key === "elapsed" || key === "sprintDuration"
+    document.querySelector("#" + key)!.textContent = key === "elapsed"
       ? value.toFixed(1) + " s" : String(value);
   }
   document.querySelector("#earnings")!.textContent =

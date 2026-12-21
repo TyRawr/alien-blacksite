@@ -1,7 +1,7 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import { ready } from "../physics/ready";
 import { crawler } from "../game-core/enemies";
-import { createSprint } from "../game-core/energy";
+import { createDash } from "../game-core/energy";
 import { createPlayer } from "../game-core/player";
 import { combatTemplate } from "../game-core/room";
 import { tickSeconds, ticksPerSecond } from "../game-core/time";
@@ -54,7 +54,7 @@ export async function runProbe(fps: 30 | 60 | 120) {
     const targetFirst = cast(-3, 0.9, 0) === target;
     const aboveTarget = cast(-3, 1.3, 0) === backWall;
 
-    const sprint = createSprint();
+    const dash = createDash();
     let ticks = 0;
     // Replay the same input schedule at virtual frame boundaries. No second timer.
     function replay(seconds: number, x: number, z: number, paused = false) {
@@ -64,8 +64,9 @@ export async function runProbe(fps: 30 | 60 | 120) {
         if (paused) continue;
         const due = start + Math.floor(frame * ticksPerSecond / fps);
         while (ticks < due) {
-          const distance = player.speed * sprint.multiplier * tickSeconds / length;
-          controller.computeColliderMovement(capsule, { x: x * distance, y: 0, z: z * distance },
+          const distance = player.speed * tickSeconds / length;
+          const deltaXZ = dash.beginTick({ x: x / length, z: z / length }) ?? { x: x * distance, z: z * distance };
+          controller.computeColliderMovement(capsule, { ...deltaXZ, y: 0 },
             RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
           const delta = controller.computedMovement();
           const p = body.translation();
@@ -73,7 +74,7 @@ export async function runProbe(fps: 30 | 60 | 120) {
           world.step();
           const next = body.translation();
           const progress = ((next.x - p.x) * x + (next.z - p.z) * z) / length;
-          sprint.step(tickSeconds, progress > minimumProgress);
+          dash.finishTick(progress > minimumProgress);
           ticks++;
         }
       }
@@ -82,16 +83,16 @@ export async function runProbe(fps: 30 | 60 | 120) {
     const seam = replay(1, 1, 0);
     const paused = replay(1, 1, 0, true);
     const slide = replay(0.5, 1, 1);
-    sprint.setHeld(true);
+    dash.setHeld(true);
     const blocked = replay(0.5, 1, 0);
-    const blockedEnergy = sprint.energy.current;
-    sprint.setHeld(false);
+    const blockedEnergy = dash.energy.current;
+    dash.setHeld(false);
     const corner = replay(0.5, 0, 1);
-    sprint.setHeld(true);
+    dash.setHeld(true);
     const run = replay(0.5, 0, -1);
     return {
       fps, ticks, offset: controller.offset(), seam, paused, slide, blocked, corner, run,
-      blockedEnergy, remaining: sprint.energy.current,
+      blockedEnergy, remaining: dash.energy.current,
       grounded: controller.computedGrounded(), gateTravel, gateFirst, thinCover, targetFirst, aboveTarget,
       bodies: world.bodies.len(), colliders: world.colliders.len(),
     };
@@ -109,9 +110,9 @@ export function checks(t: Trial) {
     "Pause and resume": t.ticks === 180 && t.seam.x === t.paused.x &&
       t.seam.y === t.paused.y && t.seam.z === t.paused.z,
     "Wall slide": near(t.slide.x, 3.44) && near(t.slide.z, 2.5 / Math.SQRT2),
-    "Blocked sprint": near(t.blocked.x, t.slide.x) && near(t.blocked.z, t.slide.z) && t.blockedEnergy === 100,
+    "Blocked dash": near(t.blocked.x, t.slide.x) && near(t.blocked.z, t.slide.z) && t.blockedEnergy === 100,
     "Corner clearance": near(t.corner.x, 3.44) && near(t.corner.z, 3.44) && t.grounded,
-    "Moving sprint": near(t.corner.z - t.run.z, 4) && near(t.remaining, 90),
+    "Moving dash": near(t.corner.z - t.run.z, 4.5) && near(t.remaining, 75),
     "Closed gate": t.gateFirst && near(t.gateTravel, 2.34),
     "Thin cover": t.thinCover,
     "Open gate and target": t.targetFirst,
