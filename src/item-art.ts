@@ -17,6 +17,12 @@ const shapes: Record<string, string> = {
 };
 
 export function icon(name: string) {
+  if (name === "shotgun") return `<svg viewBox="0 0 80 48" aria-hidden="true">
+    <path fill="#293441" stroke="currentColor" stroke-width="2" d="M3 20H19L24 15H42V18H76V24H66V29H37L32 26H28L25 36H19L20 26L3 32Z"/>
+    <path fill="#ffbc45" d="M23 17H41V21H20Z M71 17H75V25H71Z"/>
+    <path fill="#b0cad9" d="M42 20H70V22H42Z M40 24H60V30H40Z"/>
+    <path stroke="#263345" stroke-width="2" d="M44 24V30M48 24V30M52 24V30M56 24V30"/>
+    <path fill="#63fbd3" d="M65 14H69V17H65Z"/></svg>`;
   if (name === "pistol") return `<svg viewBox="0 0 80 48" aria-hidden="true">
     <path fill="#293441" stroke="currentColor" stroke-width="2" d="${shapes.pistol}"/>
     <path fill="#edf5fa" d="M33 10H65L58 18H26Z"/><path stroke="#293441" stroke-width="2" d="M50 18l6-8M55 18l6-8"/>

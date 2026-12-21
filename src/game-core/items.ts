@@ -16,6 +16,7 @@ export const itemCatalog = {
   boots: { kind: "equipment", category: "boots", width: 2, height: 2 },
   vest: { kind: "equipment", category: "bodyArmor", width: 2, height: 3 },
   rifle: { kind: "equipment", category: "largeWeapon", slots: ["optic", "chip"], width: 4, height: 2 },
+  shotgun: { kind: "equipment", category: "largeWeapon", slots: ["optic", "chip"], width: 4, height: 2 },
 } as const satisfies Record<string, ItemDefinition & { category?: string; slot?: AttachmentSlot; slots?: readonly AttachmentSlot[] }>;
 
 type Catalog = typeof itemCatalog;

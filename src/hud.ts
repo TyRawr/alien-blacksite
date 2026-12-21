@@ -85,7 +85,7 @@ export function createHud(root: Document, finalRotation = 0) {
       show(magazine, "–");
       show(reserve, "–");
       reloadBar.hidden = true;
-      show(status, switching ? "Switching" : selected === 3 ? "LMB · Strike" : "Tab · Equip a weapon");
+      show(status, switching ? `Switching to ${nameplate}` : selected === 3 ? "LMB · Strike" : "Tab · Equip a weapon");
       return;
     }
     show(magazine, String(ammo.magazine));
@@ -97,7 +97,7 @@ export function createHud(root: Document, finalRotation = 0) {
       fill(reloadBar, Math.floor(100 * (1 - remaining / weapon.reloadSeconds) + 1e-10));
       show(status, `Reloading ${(Math.ceil(remaining * 10 - 1e-10) / 10).toFixed(1)}s`);
     } else {
-      show(status, switching ? "Switching" : ammo.magazine ? "" : ammo.reserve ? "Magazine empty · R" : "Out of ammo");
+      show(status, switching ? `Switching to ${nameplate}` : ammo.magazine ? "" : ammo.reserve ? "Magazine empty · R" : "Out of ammo");
     }
   };
 }

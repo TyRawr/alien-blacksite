@@ -2,7 +2,7 @@ import type { Gear } from "./backpack";
 import { sprintConfig } from "./energy";
 import { melee } from "./melee";
 import { baseHealth } from "./player";
-import { assaultRifle, sidearm } from "./projectiles";
+import { firearm } from "./projectiles";
 
 const base: Record<string, Record<string, number>> = {
   helmet: { armor: 1 }, vest: { armor: 2 }, boots: { maxHealth: 5 },
@@ -37,7 +37,7 @@ export function effectiveStats(equipped: ReadonlyMap<number, Gear>, selected: nu
     armor += b.armor ?? 0;
     criticalChance += b.criticalChance ?? 0;
   }
-  const weapon = selected === 2 ? sidearm : assaultRifle;
+  const weapon = firearm(equipped.get(selected)?.definition);
   const gun = bonuses(selected >= 0 && selected < 3 ? equipped.get(selected) : undefined);
   const blade = bonuses(equipped.get(3));
   const speed = 1 + (blade.attackSpeed ?? 0) / 100;

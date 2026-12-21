@@ -19,7 +19,7 @@ test("three Crawlers render, flash individually and release their meshes on deat
     const baseline = scene.meshes.length;
     sync(enemies.active, 0);
     scene.render();
-    expect(scene.meshes.length).toBe(baseline + 24);
+    expect(scene.meshes.filter(m => !m.name.startsWith("spawn-"))).toHaveLength(baseline + 24);
     const [first] = enemies.active;
     const mesh = scene.getMeshByName("crawler-0")!;
     expect(mesh.position.x).toBe(first.position.x);
@@ -45,6 +45,7 @@ test("three Crawlers render, flash individually and release their meshes on deat
     enemies.damage(first, 25);
     sync(enemies.active, 1 / 60);
     expect(mesh.material?.name).toBe("crawler-hit");
+    expect(mesh.position.y).toBe(0);
     expect(scene.getMeshByName("crawler-1")!.material).toBe(red);
     sync(enemies.active, 0.1);
     expect(mesh.material).toBe(red);
@@ -65,7 +66,7 @@ test("swipe draws back, crosses the target at impact and follows through without
     const enemies = createEnemies([{ x: 0, z: 0 }]);
     const [enemy] = enemies.active;
     const sync = createEnemyView(scene);
-    sync(enemies.active, 0);
+    sync(enemies.active, .7); // Measure the resting pose after emergence.
     const body = scene.getMeshByName("crawler-0")!;
     const claw = scene.getMeshByName("swipe-claw")!;
     const eyes = scene.getMeshByName("eyes")!;
@@ -108,15 +109,18 @@ test("stationary attackers face the rendered player after deployment and during 
     sync(enemies.active, 0);
     const west = scene.getMeshByName("crawler-0")!;
     const north = scene.getMeshByName("crawler-1")!;
+    expect(west.position.y).toBe(0);
     expect(west.rotation.y).toBeCloseTo(Math.PI / 2);
     expect(north.rotation.y).toBeCloseTo(Math.PI);
 
     player.update({ x: 0, z: 0 }, { x: 0, z: -2 }, .5, 1 / 60);
     sync(enemies.active, 1 / 60, .5);
+    expect(west.position.y).toBe(0);
     expect(west.rotation.y).toBeCloseTo(3 * Math.PI / 4);
     for (const enemy of enemies.active) enemy.state = "AttackRecovery";
     player.update({ x: 0, z: -2 }, { x: -1, z: -1 }, 1, 1 / 60);
     sync(enemies.active, 1 / 60);
+    expect(west.position.y).toBe(0);
     expect(west.rotation.y).toBeCloseTo(Math.PI);
     expect(north.rotation.y).toBeCloseTo(Math.atan2(-1, -2));
   } finally {
@@ -162,4 +166,42 @@ test("Spitter sacs fill and contract as the spout recoils independently of melee
   } finally {
     engine.dispose();
   }
+});
+
+test("both species rise through liquid once and clear their splash at 1.3 seconds", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const { scene } = createScene(engine);
+  const sync = createEnemyView(scene);
+  const enemies = createEnemies([{ x: 1, z: 2 }]);
+  enemies.spawnGroup([{ x: 4, z: 3 }], rangedCrawler);
+  const original = structuredClone(enemies.active);
+  sync(enemies.active, 0);
+  const pools = scene.meshes.filter(m => m.name === "spawn-pool");
+  expect(pools.map(m => m.material?.name)).toEqual(["crawler-pool", "spitter-pool"]);
+  const bodies = [0, 1].map(i => scene.getMeshByName("crawler-" + i)!);
+  for (const body of bodies) expect(body.position.y).toBeCloseTo(-1.2);
+  sync(enemies.active, .3);
+  scene.render();
+  for (const body of bodies) {
+    expect(body.position.y).toBeGreaterThan(-1.2);
+    expect(body.position.y).toBeLessThan(0);
+  }
+  const effects = scene.meshes.filter(m => m.name.startsWith("spawn-"));
+  expect(effects.every(m => !m.isPickable)).toBe(true);
+  expect(effects.some(m => m.name === "spawn-drop" && m.position.y > .1)).toBe(true);
+  sync(enemies.active, .4);
+  for (const body of bodies) expect(body.position.y).toBe(0);
+  sync(enemies.active, .59);
+  expect(pools.every(pool => !pool.isDisposed())).toBe(true);
+  sync(enemies.active, .02);
+  expect(effects.every(m => m.isDisposed())).toBe(true);
+  sync(enemies.active, .1);
+  expect(scene.getMeshByName("spawn-pool")).toBeNull();
+  expect(enemies.active).toEqual(original);
+  enemies.spawnGroup([{ x: 0, z: 1 }]);
+  sync(enemies.active, .01);
+  expect(scene.getMeshByName("spawn-pool")).toBeTruthy();
+  sync.reset();
+  expect(scene.meshes.some(m => m.name.startsWith("spawn-"))).toBe(false);
 });

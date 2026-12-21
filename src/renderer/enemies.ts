@@ -1,3 +1,4 @@
+import { createSpawnPools } from "./spawn-pool";
 import { contactShadow } from "./shadow";
 import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
@@ -16,6 +17,7 @@ function ease(t: number) {
 }
 
 export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?: Point) {
+  const spawnPool = createSpawnPools(scene);
   const blood = createBloodView(scene);
   const red = new StandardMaterial("crawler", scene);
   red.diffuseTexture = crawlerSkin(scene);
@@ -43,12 +45,13 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
   const flash = new StandardMaterial("crawler-hit", scene);
   flash.disableLighting = true;
   flash.emissiveColor = Color3.White();
-  const views = new Map<Enemy, { mesh: Mesh; parts: Mesh[]; time: number; stride: number; health: number; remaining: number }>();
+  const views = new Map<Enemy, { spawn?: ReturnType<typeof spawnPool>; mesh: Mesh; parts: Mesh[]; time: number; stride: number; health: number; remaining: number }>();
 
   function sync(active: ReadonlySet<Enemy>, seconds: number, alpha = 1, solids: readonly Block[] = []) {
     for (const [enemy, view] of views) {
       if (!active.has(enemy)) {
         if (enemy.state === "Dead") blood.spray(enemy, playerPosition, solids);
+        view.spawn?.dispose();
         view.mesh.dispose();
         views.delete(enemy);
       }
@@ -69,7 +72,7 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
         const [mesh] = parts;
         contactShadow(scene, "enemy-shadow", enemy.definition.radius).parent = mesh;
         for (const part of parts.slice(1)) part.parent = mesh;
-        view = { mesh, parts, time: enemy.id * 1.7, stride: 0, health: enemy.definition.maxHealth, remaining: 0 };
+        view = { spawn: spawnPool(enemy, mesh), mesh, parts, time: enemy.id * 1.7, stride: 0, health: enemy.definition.maxHealth, remaining: 0 };
         views.set(enemy, view);
       }
       const { position, previous } = enemy;
@@ -85,6 +88,7 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
         : 0;
       const [body, , eyes, left, right] = view.parts;
       body.position.y = position.y ?? 0;
+      if (view.spawn?.update(seconds)) view.spawn = undefined;
       const dx = position.x - previous.x, dz = position.z - previous.z;
       const moving = enemy.state === "Pursue" && Math.hypot(dx, dz) > .00001;
       if (moving) body.rotation.y = Math.atan2(dx, dz);
@@ -132,7 +136,10 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
     blood.update(seconds);
   }
   function reset() {
-    for (const view of views.values()) view.mesh.dispose();
+    for (const view of views.values()) {
+      view.spawn?.dispose();
+      view.mesh.dispose();
+    }
     views.clear();
     blood.reset();
   }

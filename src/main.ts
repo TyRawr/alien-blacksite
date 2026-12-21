@@ -35,6 +35,7 @@ const results = document.querySelector<HTMLDialogElement>("#results")!;
 const restart = document.querySelector<HTMLButtonElement>("#restart")!;
 const cheat = new URLSearchParams(window.location.search).get("cheat") === "1";
 const market = createMarket(cheat ? cheatBackpack() : undefined);
+market.preparation.deposit(market.bag.make("shotgun"));
 const marketDialog = document.querySelector<HTMLDialogElement>("#market")!;
 const openMarket = bindMarket(marketDialog, market);
 const preparation = document.querySelector<HTMLDialogElement>("#preparation")!;
@@ -239,6 +240,7 @@ engine.runRenderLoop(() => {
     const damageBefore = encounter.damageTaken;
     const reloadBefore = encounter.ammo.reloadRemaining;
     const shotsBefore = encounter.pistolFeedback.shots;
+    const blastsBefore = encounter.shotgunShots;
     alpha = encounter.advance(seconds, movement.input, () => {
       // Each firing tick sees its own launch height, including a landing mid-frame.
       const fire = pointer.consumeFire();
@@ -251,11 +253,12 @@ engine.runRenderLoop(() => {
     });
     const remaining = encounter.ammo.reloadRemaining;
     if (remaining > 0 && encounter.state === "Playing") {
-      const gun = encounter.weapon.pistol ? "pistol" : "rifle";
+      const gun = encounter.weapon.spread ? "shotgun" : encounter.weapon.pistol ? "pistol" : "rifle";
       const seat = encounter.weapon.reloadSeconds * .25;
       if (!reloadBefore) audio.reload(gun, "release");
       if (reloadBefore > seat && remaining <= seat) audio.reload(gun, "seat");
     }
+    if (encounter.shotgunShots !== blastsBefore) audio.shotgunBlast();
     if (encounter.pistolFeedback.shots !== shotsBefore) audio.snap();
     if (encounter.impacts.surface !== surface) audio.impact("surface");
     if (encounter.impacts.enemy !== enemy) audio.impact("enemy");

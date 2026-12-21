@@ -6,7 +6,7 @@ import type { InventoryItem } from "./game-core/inventory";
 import type { Market } from "./game-core/market";
 import { icon } from "./item-art";
 import { balances } from "./resource-display";
-import { characterSummary } from "./stat-display";
+import { characterSummary, weaponSummary } from "./stat-display";
 
 const label = (name: string) => name.replace(/[A-Z]/g, c => " " + c.toLowerCase());
 
@@ -52,7 +52,7 @@ export function preparationRows({ bag, preparation: prep, funds }: Market, selec
     const slot = pack.slots.find(s => s.x === selection.x && s.y === selection.y);
     if (!slot) return "";
     const { item, width, height } = slot;
-    return `${details(item)}<nav>
+    return `${details(item)}${"instanceId" in item && item.definition === "shotgun" ? weaponSummary(bag.equipped, item) : ""}<nav>
       ${isPack(item) ? '<button data-act="wear">Equip backpack</button>' :
         bag.compatible(item).map(i =>
           `<button data-act="equip" data-slot="${i}">${bag.equipped.has(i) ? "Swap" : "Equip"} · ${sockets[i][0]}</button>`).join("") +

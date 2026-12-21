@@ -1,10 +1,11 @@
-type Gun = "pistol" | "rifle";
+type Gun = "pistol" | "rifle" | "shotgun";
 type ReloadStage = "release" | "seat";
 type ImpactKind = "surface" | "enemy" | "melee";
 
 // Create the browser audio context inside a user gesture, never on a simulation tick.
 export function combatAudio(canvas: HTMLCanvasElement) {
   let context: AudioContext | undefined;
+  let blast: AudioBuffer | undefined;
   let rasp: AudioBuffer | undefined;
   let spit: AudioBuffer | undefined;
   let groan: AudioBuffer | undefined;
@@ -68,6 +69,9 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     source.connect(volume).connect(channels!.effects);
     source.start();
   }
+  function shotgunBlast() {
+    if (context?.state === "running") play(context, blast ??= createBlast(context));
+  }
   function crawlerAttack() {
     if (context?.state === "running") play(context, rasp ??= createRasp(context));
   }
@@ -92,7 +96,7 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     }
     play(context, buffer);
   }
-  return { unlock, mix, menuClick, reload, snap, crawlerAttack, spitterAttack, hurt, impact };
+  return { unlock, mix, menuClick, reload, snap, shotgunBlast, crawlerAttack, spitterAttack, hurt, impact };
 }
 
 // Two rising bubbles under a longer breath of escaping pressure.
@@ -205,8 +209,8 @@ function createImpact(context: AudioContext, kind: ImpactKind) {
 function createReload(context: AudioContext, gun: Gun, stage: ReloadStage) {
   const rifle = gun === "rifle";
   const seating = stage === "seat";
-  const spacing = rifle ? .115 : .065;
-  const pitch = (rifle ? 330 : 620) * (seating ? .78 : 1);
+  const spacing = gun === "shotgun" ? .145 : rifle ? .115 : .065;
+  const pitch = (gun === "shotgun" ? 245 : rifle ? 330 : 620) * (seating ? .78 : 1);
   const rate = context.sampleRate;
   const buffer = context.createBuffer(1, Math.ceil(rate * (spacing + .12)), rate);
   const samples = buffer.getChannelData(0);
@@ -224,6 +228,26 @@ function createReload(context: AudioContext, gun: Gun, stage: ReloadStage) {
     const scrape = t < spacing ? .075 * slide * Math.sin(Math.PI * t / spacing) : 0;
     samples[i] = scrape + click(t, pitch, noise) * (seating ? .65 : 1)
       + click(t - spacing, pitch * .68, noise) * (seating ? 1.3 : .55);
+  }
+  return buffer;
+}
+
+// Broad initial crack, downward bass sweep and two short pump contacts.
+function createBlast(context: AudioContext) {
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(rate * .68), rate);
+  const samples = buffer.getChannelData(0);
+  let rumble = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const noise = Math.random() * 2 - 1;
+    rumble += .12 * (noise - rumble);
+    const boom = Math.sin(2 * Math.PI * (49 * t + 2.8 * (1 - Math.exp(-56 * t))));
+    const pump = Math.exp(-90 * Math.abs(t - .37)) + Math.exp(-100 * Math.abs(t - .52));
+    const crack = noise * .26 * Math.exp(-40 * t);
+    const tail = (.31 * boom + .62 * rumble) * Math.exp(-12 * t);
+    samples[i] = Math.min(1, t / .002, (.68 - t) / .03) *
+      Math.tanh(crack + tail + pump * (.16 * noise + .09 * Math.sin(1700 * t)));
   }
   return buffer;
 }

@@ -194,3 +194,4 @@ canvas[data-playing] {
   paint-order: stroke fill;
 }
 #damage-numbers .critical { color: #ff4545; font-size: 21px; }
+.switch-hint { display: block; color: var(--ice); font-size: 10px; margin-top: 4px; }

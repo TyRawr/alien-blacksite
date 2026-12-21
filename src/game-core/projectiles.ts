@@ -1,9 +1,17 @@
 import type { Player } from "./player";
-import type { createEnemies } from "./enemies";
+import type { createEnemies, Enemy } from "./enemies";
 import { projectileHit, type Cover } from "../physics/hits";
 import type { ActorPosition, Point } from "./room";
 
+interface Spread {
+  pellets: number;
+  degrees: number;
+  fullRange: number;
+  maxRange: number;
+}
+
 export interface Weapon {
+  spread?: Spread;
   name: string;
   pistol?: boolean;
   damage: number;
@@ -37,7 +45,25 @@ export const sidearm: Readonly<Weapon> = {
   initialReserve: 108, maxReserve: 108, roundsPerMinute: 225, spawnOffset: 1.06, damage: 20,
 };
 
+export const shotgun = {
+  ...assaultRifle, name: "Shotgun", damage: 87.5, roundsPerMinute: 75,
+  magazineCapacity: 4, reloadSeconds: 2.1,
+  spread: { pellets: 11, degrees: 45, fullRange: 3, maxRange: 9 },
+} as const satisfies Weapon;
+
+export function firearm(definition?: string) {
+  return definition === "shotgun" ? shotgun : definition === "pistol" ? sidearm : assaultRifle;
+}
+
+// Pellets share one damage budget per target, even across simulation ticks.
+interface Blast {
+  source: Point;
+  spread: Spread;
+  struck: Set<Enemy>;
+}
+
 export interface Projectile {
+  blast?: Blast;
   critical?: boolean;
   pistol?: boolean;
   position: Point;
@@ -60,6 +86,7 @@ export function createProjectiles(
   let criticalChance = 0;
   const active = new Set<Projectile>();
   let cooldown = 0;
+  let shotgunShots = 0;
   const pistolFeedback = { shots: 0 };
   const stats = { shotsFired: 0, hits: 0 };
   const primary = weapon.pistol ? assaultRifle : weapon;
@@ -83,8 +110,21 @@ export function createProjectiles(
   const impacts = { surface: 0, enemy: 0 };
   let impact: { point: Required<ActorPosition>; ticks: number } | undefined;
 
-  function impactPoint(start: Point, end: Point, height: number, damage: number, critical: boolean, endY = height) {
+  function impactPoint(start: Point, end: Point, height: number, damage: number, critical: boolean, endY = height, blast?: Blast) {
     const hit = projectileHit(start, end, height, cover, enemies?.active ?? [], endY);
+    if (blast && hit) {
+      const { source, spread, struck } = blast;
+      // A grazing pellet and a center hit on the same enemy must yield the same falloff.
+      const target = hit.victim?.position ?? hit.point;
+      const distance = Math.hypot(target.x - source.x, target.z - source.z);
+      if (distance >= spread.maxRange) return hit.point;
+      if (hit.victim) {
+        if (struck.has(hit.victim)) return hit.point;
+        struck.add(hit.victim);
+        const fraction = (spread.maxRange - distance) / (spread.maxRange - spread.fullRange);
+        damage = Math.max(1, Math.round(2 * damage * Math.min(1, fraction)) / 2);
+      }
+    }
     if (hit && !hit.victim) {
       impacts.surface++;
       impact = { point: hit.point, ticks: 5 };
@@ -110,7 +150,7 @@ export function createProjectiles(
       shot.position.z += shot.velocity.z * seconds;
       shot.previousHeight = shot.height;
       shot.height += (shot.velocity.y ?? 0) * seconds;
-      const impact = impactPoint(shot.previous, shot.position, shot.previousHeight, shot.damage, shot.critical ?? false, shot.height);
+      const impact = impactPoint(shot.previous, shot.position, shot.previousHeight, shot.damage, shot.critical ?? false, shot.height, shot.blast);
       if (impact) {
         shot.position = { x: impact.x, z: impact.z };
         shot.height = impact.y;
@@ -135,7 +175,9 @@ export function createProjectiles(
       ammo.reloadRemaining = weapon.reloadSeconds;
       return;
     }
-    if (!firing || ammo.magazine === 0 || cooldown > 1e-10 || active.size >= cap) return;
+    const spread = weapon.spread;
+    const count = spread?.pellets ?? 1;
+    if (!firing || ammo.magazine === 0 || cooldown > 1e-10 || active.size + count > cap) return;
     const { aim, position, shotTarget } = player;
     const range = shotTarget ? Math.hypot(shotTarget.x - position.x, shotTarget.z - position.z) : Infinity;
     // Pull the origin back for close clicks so shots never reverse past the cursor.
@@ -149,12 +191,14 @@ export function createProjectiles(
     ammo.magazine--;
     stats.shotsFired++;
     if (weapon.pistol) pistolFeedback.shots++;
+    if (spread) shotgunShots++;
     cooldown = 60 / weapon.roundsPerMinute;
     const baseHeight = (position.y ?? 0) + weapon.muzzleHeight;
     const height = tip?.y ?? baseHeight;
     const critical = criticalChance > 0 && random() * 100 < criticalChance;
     const damage = critical ? weapon.damage * 2 : weapon.damage;
-    if (impactPoint(position, start, baseHeight, damage, critical, height)) return;
+    const blast = spread ? { source: { ...position }, spread, struck: new Set<Enemy>() } : undefined;
+    if (impactPoint(position, start, baseHeight, damage, critical, height, blast)) return;
     const velocity: ActorPosition = { x: aim.x * weapon.speed, z: aim.z * weapon.speed };
     if (shotTarget) {
       const dx = shotTarget.x - start.x, dy = shotTarget.y - height, dz = shotTarget.z - start.z;
@@ -166,16 +210,20 @@ export function createProjectiles(
         velocity.z = dz * scale;
       }
     }
-    active.add({
-      pistol: weapon.pistol, critical,
-      origin: tip,
-      position: start,
-      height,
-      previous: { ...start },
-      velocity,
-      remaining: weapon.lifetime,
-      damage,
-    });
+    // Fan out around the aimed trajectory, preserving its elevation and muzzle position.
+    for (let i = 0; i < count; i++) {
+      const angle = spread ? (i / (count - 1) - .5) * spread.degrees * Math.PI / 180 : 0;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      active.add({
+        pistol: weapon.pistol, critical, blast,
+        origin: tip, position: { ...start }, height, previous: { ...start },
+        velocity: angle === 0 ? velocity : {
+          x: velocity.x * c - velocity.z * s, z: velocity.x * s + velocity.z * c, y: velocity.y,
+        },
+        remaining: spread ? spread.maxRange / weapon.speed : weapon.lifetime,
+        damage,
+      });
+    }
   }
 
   return { active, stats, impacts, pistolFeedback, step, equip, cancelReload, primaryAmmo, pistolAmmo, primary,
@@ -185,6 +233,7 @@ export function createProjectiles(
       criticalChance = stats.criticalChance;
       weapon = { ...weapon, damage: stats.damage, reloadSeconds: stats.reloadSeconds };
     },
+    get shotgunShots() { return shotgunShots; },
     get impact() { return impact; },
     get ammo() { return ammo; }, get weapon() { return weapon; } };
 }

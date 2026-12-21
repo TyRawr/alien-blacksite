@@ -319,6 +319,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get crawlerAttacked() { return crawlerAttacked; },
     get damageEvents() { return world.damageEvents; },
     get meleeHit() { return meleeHit; },
+    get shotgunShots() { return world.shots.shotgunShots; },
     get pistolFeedback() { return world.shots.pistolFeedback; },
     targetUnderPointer(top: Required<ActorPosition>, floor: Required<ActorPosition>) {
       return projectileHit(top, floor, top.y, motion.castCover, world.enemies.active, floor.y)?.point ?? floor;

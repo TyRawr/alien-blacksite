@@ -95,8 +95,8 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
   let phase = 0, clock = 0, weight = 0, travelX = 0, travelZ = 0;
   // Solve the elbow in chest space, with the upper arm and forearm kept rigid.
   function reach({ shoulder, elbow, hand, sign }: typeof arm, grip: TransformNode) {
-    const wrist = grip.position.applyRotationQuaternion(Quaternion.FromEulerVector(gear.rifle.rotation))
-      .addInPlace(gear.rifle.position);
+    const wrist = grip.position.applyRotationQuaternion(Quaternion.FromEulerVector(gear.longGun.rotation))
+      .addInPlace(gear.longGun.position);
     const axis = wrist.subtract(shoulder.position);
     const a = elbow.position.z, b = hand.position.z;
     const distance = Math.min(a + b, Math.max(Math.abs(a - b), axis.length()));
@@ -119,16 +119,16 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
       arm.elbow.rotation.x = swing ? -.22 : -.74;
       return;
     }
-    const rifle = gear.rifle.isEnabled();
-    if (!rifle && !gear.pistol.isEnabled()) return;
-    const pivot = rifle ? gear.rifle : arm.shoulder;
+    const longGun = gear.longGun.isEnabled();
+    if (!longGun && !gear.pistol.isEnabled()) return;
+    const pivot = longGun ? gear.longGun : arm.shoulder;
     pivot.rotation.setAll(0);
     if (target) {
       const local = Vector3.TransformCoordinates(new Vector3(target.x,target.y,target.z),
         chest.computeWorldMatrix(true).clone().invert()).subtractInPlace(pivot.position);
       pivot.rotation.set(-Math.atan2(local.y, Math.hypot(local.x,local.z)), Math.atan2(local.x,local.z), 0);
     }
-    if (rifle) {
+    if (longGun) {
       reach(arm, gear.rifleGrip);
       reach(limbs[0], gear.support);
     } else arm.elbow.rotation.x = 0;
@@ -186,10 +186,10 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
       pose();
     },
     setEquipment(...args: Parameters<typeof gear.sync>) {
-      const wasRifle = gear.rifle.isEnabled();
+      const wasLongGun = gear.longGun.isEnabled();
       gear.sync(...args);
       // A shot can be sampled before the next animation frame after a swap.
-      if (wasRifle && !gear.rifle.isEnabled()) {
+      if (wasLongGun && !gear.longGun.isEnabled()) {
         for (const {shoulder, elbow} of limbs) {
           shoulder.rotationQuaternion = null;
           elbow.rotationQuaternion = null;
@@ -198,7 +198,7 @@ export function createRobot(anchor: Mesh, grounded = () => true) {
     },
     aimWeapon(point?: Required<ActorPosition>) { target = point; },
     weaponTip() {
-      const muzzle = gear.rifle.isEnabled() ? gear.rifleTip : gear.pistolTip;
+      const muzzle = gear.longGun.isEnabled() ? gear.muzzle : gear.pistolTip;
       if (!muzzle.isEnabled()) return;
       poseWeapon();
       const {x,y,z} = muzzle.computeWorldMatrix(true).getTranslation();

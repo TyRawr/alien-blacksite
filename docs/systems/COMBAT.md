@@ -65,6 +65,14 @@ initial velocity until impact or expiry. Cooldowns, reloads, projectile
 movement and lifetime advance by the same interval each tick.
 Configured intervals round up to the next 60 Hz tick.
 
+The shotgun fires one shell every 0.8 seconds. Eleven pellets spread across
+a 45° horizontal cone from the aimed muzzle. Each enemy can take damage
+once per shell. The shell shares a critical roll across its pellets.
+Base damage is 87.5 through 3 world units and falls linearly to zero at 9,
+measured from the firing position to the enemy center on the floor plane.
+Cover blocks individual pellets. A hit between the player and the muzzle
+intercepts the shell before it spreads.
+
 The pistol fires at 225 rounds per minute (16 ticks apart). Its initial
 point is 1.06 units forward. The visible streak is one third of the rifle
 streak in each dimension. It starts at the animated pistol and blends onto
@@ -79,6 +87,8 @@ the enemy’s remaining health before impact. Hits leave the cursor unchanged.
 
 ### Ammunition and reloading
 
+The shotgun holds 4 shells and reloads in 2.1 seconds. A common shotgun
+starts in the preparation stash and fits either primary slot.
 A newly equipped rifle has 30 rounds loaded and 120 in reserve. Both primary
 slots share reserves. Preplaced ammo replenishes that pool even while the
 sidearm or blade is selected. The sidearm starts with 12 rounds loaded and 108 in reserve.

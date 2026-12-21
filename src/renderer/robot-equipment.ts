@@ -68,8 +68,9 @@ export function robotEquipment(plate: ReturnType<typeof robotArmor>, head: Trans
   plate(blade, "cyan", 0,-.051,.16, .033,.013,.295);
   plate(blade, "steel", 0,.022,.327, .038,.068,.098).rotation.x = -.43;
 
-  // Rifle uses a chest-relative mount so both arms can follow its grips.
-  const rifle = mount(chest, "rifle", .09,.344,.409);
+  // Both long guns use a chest-relative mount so both arms can follow its grips.
+  const longGun = mount(chest, "long-gun", .09,.344,.409);
+  const rifle = mount(longGun, "rifle");
   plate(rifle, "seal", 0,0,.066, .118,.133,.706);
   plate(rifle, "shell", 0,.018,.187, .158,.151,.537);
   plate(rifle, "ceramic", 0,.081,.109, .163,.054,.32);
@@ -78,9 +79,24 @@ export function robotEquipment(plate: ReturnType<typeof robotArmor>, head: Trans
   plate(rifle, "yellow", 0,.002,.668, .123,.13,.025);
   plate(rifle, "seal", 0,-.135,.108, .092,.194,.104).rotation.x = -.16;
   for (const s of [-1,1]) plate(rifle, "cyan", s*.08,.026,.313, .012,.026,.198);
-  const rifleTip = mount(rifle, "rifle-muzzle", 0,0,.695);
-  const rifleGrip = mount(rifle, "rifle-grip", .034,-.117,.012);
-  const support = mount(rifle, "rifle-support", -.106,-.076,.108);
+
+  // Short square receiver, ribbed fore-end, wide bore and under-barrel tube.
+  const shotgun = mount(longGun, "shotgun", 0,-.024);
+  plate(shotgun, "seal", 0,0,-.139, .125,.159,.344);
+  plate(shotgun, "shell", 0,0,.089, .175,.184,.36);
+  plate(shotgun, "yellow", 0,.073,.092, .18,.042,.32);
+  plate(shotgun, "steel", 0,.024,.47, .12,.12,.46);
+  plate(shotgun, "seal", 0,-.067,.412, .09,.084,.388);
+  plate(shotgun, "seal", 0,-.088,.155, .168,.111,.272);
+  for (let i = 0; i < 5; i++) plate(shotgun, "steel", 0,-.091,.056 + .05*i, .18,.12,.021);
+  plate(shotgun, "seal", 0,.024,.692, .163,.163,.138);
+  plate(shotgun, "yellow", 0,.024,.728, .17,.17,.026);
+  plate(shotgun, "steel", 0,.024,.765, .139,.139,.016);
+  plate(shotgun, "seal", 0,.024,.775, .103,.103,.012);
+  plate(shotgun, "cyan", 0,.111,.688, .029,.021,.045);
+  const muzzle = mount(longGun, "rifle-muzzle", 0,0,.695);
+  const rifleGrip = mount(longGun, "rifle-grip", .034,-.117,.012);
+  const support = mount(longGun, "rifle-support", -.106,-.076,.108);
   function optic(parent: TransformNode, name: string, y: number, z: number) {
     const sight = mount(parent, name, 0,y,z);
     plate(sight, "seal", 0,0,0, .092,.084,.122);
@@ -88,8 +104,8 @@ export function robotEquipment(plate: ReturnType<typeof robotArmor>, head: Trans
     return sight;
   }
   const pistolSight = optic(grip, "pistol-optic", .095,.095);
-  const rifleSight = optic(rifle, "rifle-optic", .14,.052);
-  const chip = mount(rifle, "phase-chip", .085,0,.103);
+  const rifleSight = optic(longGun, "rifle-optic", .14,.052);
+  const chip = mount(longGun, "phase-chip", .085,0,.103);
   plate(chip, "yellow", 0,0,0, .023,.079,.113);
   plate(chip, "cyan", .013,0,0, .009,.043,.073);
 
@@ -99,6 +115,9 @@ export function robotEquipment(plate: ReturnType<typeof robotArmor>, head: Trans
     const active = equipped.get(pose ? 3 : selected);
     const weapon = active?.definition;
     pistol.setEnabled(weapon === "pistol");
+    longGun.setEnabled(weapon === "rifle" || weapon === "shotgun");
+    shotgun.setEnabled(weapon === "shotgun");
+    muzzle.position.z = weapon === "shotgun" ? .781 : .695;
     rifle.setEnabled(weapon === "rifle");
     blade.setEnabled(weapon === "blade");
     pistolSight.setEnabled(weapon === "pistol" && !!active?.attachments?.optic);
@@ -114,5 +133,5 @@ export function robotEquipment(plate: ReturnType<typeof robotArmor>, head: Trans
     relays.forEach((relay,i) => relay.setEnabled(equipped.has(8+i)));
   }
   sync(new Map(), -1);
-  return { sync, pistol, pistolTip, rifle, rifleGrip, support, rifleTip, blade, get strike() { return strike; } };
+  return { sync, pistol, pistolTip, longGun, rifleGrip, support, muzzle, blade, get strike() { return strike; } };
 }

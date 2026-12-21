@@ -1,5 +1,7 @@
 # BLACKSITE - Project Status
 
+[WPN-008](tickets/in-progress/BLACKSITE-WPN-008.md) awaits playtesting of the four-shell shotgun.
+[VFX-002](tickets/in-progress/BLACKSITE-VFX-002.md) awaits visual review of 1.3-second enemy emergence.
 [UI-002](tickets/in-progress/BLACKSITE-UI-002.md) awaits visual review of enemy damage numbers.
 [UI-001](tickets/in-progress/BLACKSITE-UI-001.md) awaits review of the blue reload cursor and gun sounds.
 [AUDIO-003](tickets/in-progress/BLACKSITE-AUDIO-003.md) awaits listening review of melee hit audio.
@@ -88,7 +90,7 @@ The phase chip is available at the market. Loot tuning is provisional.
 
 Equipment bonuses apply in play. Accuracy and legendary effects remain inactive.
 
-The laboratory and combat feedback checkpoint passed TypeScript and 182 focused tests.
+The shotgun and enemy spawn checkpoint passed TypeScript and 169 focused tests.
 The preceding baseline passed 433 tests and both builds. Earlier default
 parallel runs timed out in main.test.ts.
 No gameplay blocker recorded. Player shots sample enemies once per tick.

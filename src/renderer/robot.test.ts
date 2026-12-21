@@ -102,6 +102,14 @@ test("equipment follows the selected item, quick melee and removal without rebui
     model.setEquipment(equipped, 2);
     expect(active("pistol-optic")).toBe(true);
     expect(active("rifle")).toBe(false);
+    equipped.set(1, make("shotgun"));
+    model.setEquipment(equipped, 1);
+    expect(active("shotgun")).toBe(true);
+    expect(active("rifle")).toBe(false);
+    expect(model.weaponTip()).toBeDefined();
+    model.setEquipment(equipped, 1, "strike");
+    expect(active("shotgun")).toBe(false);
+    expect(active("blade")).toBe(true);
     delete equipped.get(2)!.attachments!.optic;
     model.setEquipment(equipped, 2);
     expect(active("pistol-optic")).toBe(false);
@@ -115,13 +123,13 @@ test("equipment follows the selected item, quick melee and removal without rebui
   }
 });
 
-test("the rifle aligns with both hands and the aim point, then releases the pistol arm", () => {
+test.for(["rifle", "shotgun"] as const)("%s aligns with both hands and the aim point, then releases the pistol arm", weapon => {
   const engine = new NullEngine();
   try {
     const { scene } = createScene(engine);
     const model = createRobot(new Mesh("player", scene));
     const { equipped, make } = starterBackpack();
-    equipped.set(0, make("rifle"));
+    equipped.set(0, make(weapon));
     const target = new Vector3(0,0,5);
     model.setEquipment(equipped, 0);
     model.aimWeapon(target);
@@ -131,8 +139,8 @@ test("the rifle aligns with both hands and the aim point, then releases the pist
     expect(Vector3.Distance(hands[0].absolutePosition, point("rifle-support"))).toBeLessThan(.005);
     expect(Vector3.Distance(hands[1].absolutePosition, point("rifle-grip"))).toBeLessThan(.005);
     const tip = model.weaponTip()!;
-    const axis = new Vector3(tip.x,tip.y,tip.z).subtract(point("rifle")).normalize();
-    expect(Vector3.Dot(axis, target.subtract(point("rifle")).normalize())).toBeCloseTo(1,5);
+    const axis = new Vector3(tip.x,tip.y,tip.z).subtract(point("long-gun")).normalize();
+    expect(Vector3.Dot(axis, target.subtract(point("long-gun")).normalize())).toBeCloseTo(1,5);
     model.setEquipment(equipped, 2);
     const arm = scene.transformNodes.filter(n => n.name === "robot-shoulder")[1];
     expect(arm.rotationQuaternion).toBeNull();

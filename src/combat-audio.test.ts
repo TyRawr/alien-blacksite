@@ -18,6 +18,7 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
   } });
   try {
     const audio = combatAudio(new EventTarget() as HTMLCanvasElement);
+    audio.shotgunBlast();
     audio.reload("pistol", "release");
     audio.crawlerAttack();
     expect(start).not.toHaveBeenCalled();
@@ -89,6 +90,16 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
     }
     expect(createBuffer).toHaveBeenCalledTimes(10);
     expect(start).toHaveBeenCalledTimes(20);
+    const blast = new Float32Array(48000 * .68);
+    createBuffer.mockReturnValueOnce({ getChannelData: () => blast });
+    audio.shotgunBlast();
+    audio.shotgunBlast();
+    expect(createBuffer).toHaveBeenCalledTimes(11);
+    expect(start).toHaveBeenCalledTimes(22);
+    expect(blast.every(value => Math.abs(value) < 1)).toBe(true);
+    expect(blast.some(value => Math.abs(value) > .2)).toBe(true);
+    expect(blast.subarray(16500).some(value => Math.abs(value) > .05)).toBe(true);
+    expect(blast.at(-1)).toBeCloseTo(0);
   } finally {
     vi.unstubAllGlobals();
   }

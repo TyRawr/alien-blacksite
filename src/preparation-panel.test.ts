@@ -127,3 +127,19 @@ test("pack swaps follow the player into a raid and reject a smaller grid until e
 test("the starting pistol uses the common color even when selected", () => {
   expect(preparationRows(createMarket())).toContain('data-index="2" data-equipped class="common selected"');
 });
+
+test("a stashed shotgun shows shell count and range and fits either primary", () => {
+  const market = createMarket();
+  const { bag, preparation } = market;
+  preparation.deposit(bag.make("shotgun"));
+  const slot = preparation.stash.slots.find(s => s.item.definition === "shotgun")!;
+  const html = preparationRows(market, { container: "stash", x: slot.x, y: slot.y });
+  expect(html).toContain("4 shells · 45° cone");
+  expect(html).toContain("Damage 87.5");
+  expect(html).toContain("Full damage to 3 units");
+  expect(html).toContain("Equip · Primary I");
+  expect(html).toContain("Equip · Primary II");
+  expect(html).not.toContain("undefined");
+  expect(bag.equipFrom(preparation.stash, slot, 1)).toBe("");
+  expect(market.deploy().equipped.get(1)?.definition).toBe("shotgun");
+});

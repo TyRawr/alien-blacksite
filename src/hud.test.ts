@@ -140,7 +140,7 @@ test("loadout HUD marks the active slot, switching, pistol reserve and melee", (
   game.advance(tick, idle, no, no, no, no, () => 2);
   sync();
   expect(get("loadout").value).toContain("[3 pistol]");
-  expect(get("ammo-status").value).toBe("Switching");
+  expect(get("ammo-status").value).toBe("Switching to Sidearm");
   expect(get("reserve").value).toBe("108");
   game.advance(0.3, idle, no);
   game.advance(tick, idle, no, no, no, no, () => 3);
@@ -160,4 +160,24 @@ test("supply crate feedback names the source and pending payout", ({ onTestFinis
   expect(get("reward").value).toBe("Supply crate · +3 scrap");
   expect(game.resources.pending.scrap).toBe(3);
   expect(game.resources.secured.scrap).toBe(0);
+});
+
+test("switching to a shotgun shows its slot, shell count and reload time", ({ onTestFinished }) => {
+  const { game, get, sync } = setup({ ...testRoom, enemySpawns: [] });
+  onTestFinished(game.dispose);
+  const { bag } = game.loadout;
+  bag.equipped.set(1, bag.make("shotgun"));
+  const no = () => false;
+  game.advance(tick, idle, no, no, no, no, () => 1);
+  sync();
+  expect(get("loadout").value).toContain("[2 shotgun]");
+  expect(get("ammo-status").value).toBe("Switching to Shotgun");
+  expect(get("magazine").value).toBe("4");
+  game.advance(.25, idle, no);
+  game.advance(tick, idle, () => true);
+  expect(game.shotgunShots).toBe(1);
+  game.advance(tick, idle, no, () => true);
+  sync();
+  expect(get("magazine").value).toBe("3");
+  expect(get("ammo-status").value).toBe("Reloading 2.1s");
 });

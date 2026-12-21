@@ -1,5 +1,5 @@
 import { starterBackpack } from "./backpack";
-import { assaultRifle, sidearm, type createProjectiles } from "./projectiles";
+import { firearm, type createProjectiles } from "./projectiles";
 import { ticksPerSecond } from "./time";
 
 export type Selection = number | "previous" | "next" | "back";
@@ -30,7 +30,7 @@ export function createLoadout(shots: ReturnType<typeof createProjectiles>, saved
     activeId = item?.instanceId;
     shots.cancelReload();
     if (item && index !== 3) {
-      const weapon = index === 2 ? sidearm : assaultRifle;
+      const weapon = firearm(item.definition);
       shots.equip(weapon, magazines.get(item.instanceId) ?? weapon.magazineCapacity);
     }
     refresh(selected);
