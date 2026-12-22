@@ -10,7 +10,7 @@ test.each([21, 29, 39])("the %i px cursor stays centered", size => {
 
 test("preview changes immediately, intercept gameplay keys and reset all settings", () => {
   const reset = new EventTarget();
-  const field = { name: "music", type: "range", value: "35", nextElementSibling: { textContent: "" } };
+  const field = { name: "music", type: "range", value: "45", nextElementSibling: { textContent: "" } };
   const hud = { style: { zoom: "" }, toggleAttribute: vi.fn() };
   const dialog = Object.assign(new EventTarget(), {
     querySelector: (selector: string) => selector === "footer button" ? reset : new EventTarget(),
@@ -36,9 +36,13 @@ test("preview changes immediately, intercept gameplay keys and reset all setting
       dialog.dispatchEvent(input);
     };
     change();
-    expect(state.music).toBe(35);
-    expect(field.nextElementSibling.textContent).toBe("35%");
+    expect(state.music).toBe(45);
+    expect(field.nextElementSibling.textContent).toBe("45%");
     expect(mix).toHaveBeenCalledWith(state);
+    Object.assign(field, { name: "menuMusic", value: "20" });
+    change();
+    expect(state.menuMusic).toBe(20);
+    expect(state.music).toBe(45);
     Object.assign(field, { name: "scale", type: "select-one", value: "1.15" });
     change();
     expect(hud.style.zoom).toBe("1.15");
@@ -49,7 +53,7 @@ test("preview changes immediately, intercept gameplay keys and reset all setting
     reset.dispatchEvent(new Event("click"));
     expect(state).toEqual(defaults);
     expect(hud.style.zoom).toBe("1");
-    expect(project).toHaveBeenCalledTimes(4);
+    expect(project).toHaveBeenCalledTimes(5);
   } finally {
     vi.unstubAllGlobals();
   }

@@ -4,6 +4,7 @@ import { createFlameView } from "./renderer/flames";
 import { createDamageNumbers } from "./renderer/damage-numbers";
 import { bindSettings, defaults } from "./settings";
 import { reloadCursor } from "./reload-cursor";
+import explorationTrack from "./audio/music/exploration/dark-sci-fi.mp3";
 import { combatAudio } from "./combat-audio";
 import { bindPreparation } from "./preparation-panel";
 import { createMarket } from "./game-core/market";
@@ -32,8 +33,13 @@ if (initial.notice) seedLabel.value = initial.notice;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#viewport")!;
 const damageNumbers = createDamageNumbers(document.querySelector<HTMLElement>("#damage-numbers")!);
-const audio = combatAudio(canvas);
+const soundtrack = new Audio(explorationTrack);
+soundtrack.loop = true;
+const audio = combatAudio(canvas, soundtrack);
+document.addEventListener("pointerdown", audio.unlock, { once: true, capture: true });
+document.addEventListener("keydown", audio.unlock, { once: true, capture: true });
 const settings = { ...defaults };
+audio.mix(settings);
 const results = document.querySelector<HTMLDialogElement>("#results")!;
 const restart = document.querySelector<HTMLButtonElement>("#restart")!;
 const hitboxes = new URLSearchParams(window.location.search).get("hitboxes") === "1";
@@ -183,6 +189,7 @@ document.addEventListener("visibilitychange", syncFocus);
 if (!focused || document.hidden) syncFocus();
 
 function showResults() {
+  audio.music("menu");
   const { encounter, updateHud } = active;
   movement.clear();
   pointer.reset();
@@ -222,11 +229,13 @@ function deploy() {
     active.updateHitboxes?.(encounter, view.position, 1);
   }
   if (results.open) results.close();
+  audio.music("raid");
   syncFocus();
 }
 restart.addEventListener("click", deploy);
 document.querySelector("#deploy")!.addEventListener("click", deploy);
 openPreparation();
+audio.music("menu");
 syncFocus();
 
 engine.runRenderLoop(() => {

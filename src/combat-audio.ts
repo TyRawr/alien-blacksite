@@ -5,8 +5,12 @@ type Gun = "pistol" | "rifle" | "shotgun" | "launcher" | "flamethrower";
 type ReloadStage = "release" | "seat";
 type ImpactKind = "surface" | "enemy" | "melee";
 
+const channelNames = ["effects", "menu", "music", "ambience", "menuMusic"] as const;
+type Channel = typeof channelNames[number];
+type Levels = Record<Channel, number> & { master: number; muted: boolean };
+
 // Create the browser audio context inside a user gesture, never on a simulation tick.
-export function combatAudio(canvas: HTMLCanvasElement) {
+export function combatAudio(canvas: HTMLCanvasElement, track?: HTMLAudioElement) {
   let context: AudioContext | undefined;
   let launchSound: AudioBuffer | undefined;
   let detonation: AudioBuffer | undefined;
@@ -22,26 +26,62 @@ export function combatAudio(canvas: HTMLCanvasElement) {
   const impacts: Partial<Record<ImpactKind, AudioBuffer>> = {};
   const reloads = new Map<string, AudioBuffer>();
   let nextGroan = 0;
-  let channels: Record<"effects" | "menu" | "music" | "ambience", GainNode> | undefined;
+  let channels: Record<Channel, GainNode> | undefined;
+  let mixLevels: Levels | undefined;
   let master: GainNode | undefined;
+  let musicSource: MediaElementAudioSourceNode | undefined;
+  let musicChannel: "menuMusic" | "music" = "menuMusic";
+
+  function playMusic() {
+    if (!track?.paused) return;
+    // Autoplay may be blocked until the first pointer or keyboard gesture.
+    void track.play().catch(error => {
+      if (error.name !== "NotAllowedError" && error.name !== "AbortError")
+        console.warn("Music playback failed", error);
+    });
+  }
+  function music(mode: "menu" | "raid") {
+    if (!track) return;
+    const next = mode === "menu" ? "menuMusic" : "music";
+    if (next !== musicChannel && musicSource && channels) {
+      musicSource.disconnect();
+      musicSource.connect(channels[next]);
+    }
+    musicChannel = next;
+    if (!musicSource && mixLevels) mix(mixLevels);
+    if (mode === "raid") track.currentTime = 0;
+    playMusic();
+  }
   function unlock() {
-    if (!window.AudioContext) return;
+    if (!window.AudioContext) return playMusic();
     context ??= new window.AudioContext();
     if (!master) {
       master = context.createGain();
       master.connect(context.destination);
       channels = { effects: context.createGain(), menu: context.createGain(),
-        music: context.createGain(), ambience: context.createGain() };
+        music: context.createGain(), ambience: context.createGain(), menuMusic: context.createGain() };
       for (const channel of Object.values(channels)) channel.connect(master);
+      if (track) {
+        musicSource = context.createMediaElementSource(track);
+        musicSource.connect(channels[musicChannel]);
+        track.volume = 1;
+      }
+      if (mixLevels) mix(mixLevels);
     }
     if (context.state === "suspended") void context.resume();
+    playMusic();
   }
   canvas.addEventListener("pointerdown", unlock);
-  function mix(levels: { muted: boolean; master: number; effects: number; menu: number; music: number; ambience: number }) {
-    if (!master || !channels) return;
-    master.gain.value = levels.muted ? 0 : levels.master / 100;
-    for (const name of ["effects", "menu", "music", "ambience"] as const)
-      channels[name].gain.value = levels[name] / 100;
+  function mix(levels: Levels) {
+    mixLevels = levels;
+    const volume = levels.muted ? 0 : levels.master / 100;
+    // Before the first gesture the media element can play without a Web Audio graph.
+    if (!master || !channels) {
+      if (track) track.volume = volume * levels[musicChannel] / 100;
+      return;
+    }
+    master.gain.value = volume;
+    for (const name of channelNames) channels[name].gain.value = levels[name] / 100;
   }
   function menuClick() {
     if (!context || !channels) return;
@@ -149,7 +189,7 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     }
     play(context, buffer);
   }
-  return { unlock, mix, menuClick, reload, laser, teleport, meleeSwing, jetpack, flame, launch, detonate, shotgunBlast, enemyDeath, crawlerAttack, spitterAttack, hurt, impact };
+  return { unlock, mix, music, menuClick, reload, laser, teleport, meleeSwing, jetpack, flame, launch, detonate, shotgunBlast, enemyDeath, crawlerAttack, spitterAttack, hurt, impact };
 }
 
 // Two rising tones settle into a fifth over a soft rush of air.

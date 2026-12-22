@@ -29,6 +29,8 @@ Settings, secured gear and market balances last until reload.
 
 [AUDIO-007](tickets/in-progress/BLACKSITE-AUDIO-007.md) awaits listening review of simultaneous and staggered teleports.
 
+[AUDIO-008](tickets/in-progress/BLACKSITE-AUDIO-008.md) awaits listening review of preparation and raid music.
+
 ## Awaiting human validation
 
 Use the [active tickets](tickets/in-progress/) for individual checks and history.

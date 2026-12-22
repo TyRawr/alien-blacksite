@@ -20,6 +20,17 @@ Move with WASD or arrow keys. Aim with the mouse, fire with left click and
 reload with R. Shift dashes along movement or facing. Space jumps. Use 1–4
 to switch weapons, F for a blade strike, Tab for inventory and Escape for settings.
 
+## Music
+
+Preparation and results share the menu mix. Deploy and Restart rewind the
+exploration loop. Floor changes and the pause menu keep the raid mix playing.
+If the browser blocks autoplay, click or press a key to start audio. Settings
+has separate Menu music, Raid music and Menu sounds controls.
+
+Keep source tracks in `src/audio/music/` by use, such as `exploration/` and
+`menu/`. The placeholder in `exploration/dark-sci-fi.mp3` currently serves both
+modes. Import tracks through Vite so production builds include the audio files.
+
 ## Playtest options
 
 Append options to the game URL, for example `?fixed=1&cheat=1&hitboxes=1`.

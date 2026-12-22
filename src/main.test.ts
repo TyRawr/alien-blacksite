@@ -79,6 +79,8 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
   }
   const keys = vi.spyOn(window, "addEventListener");
   const clicks = vi.spyOn(canvas, "addEventListener");
+  const track = { loop: false, paused: true, currentTime: 0, play: vi.fn(async () => { track.paused = false; }) };
+  vi.stubGlobal("Audio", class { constructor() { return track; } });
   vi.stubGlobal("window", window);
   const page = Object.assign(new EventTarget(), {
     createElement: () => ({ style: {}, remove() {} }),
@@ -102,6 +104,9 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
       key(event) { if (event.code === "Tab") resume(); },
     }));
     await import("./main");
+    expect(track.loop).toBe(true);
+    expect(track.play).toHaveBeenCalledOnce();
+    track.currentTime = 12;
     expect(draw).toHaveBeenCalledTimes(search ? 0 : 1);
     const game = factory.mock.results[0].value as ReturnType<typeof original>;
     expect("blacksiteTime" in window).toBe(false);
@@ -128,7 +133,9 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
       expect(game.loadout.bag.pack.slots.map(s => s.item.definition)).toEqual(expect.arrayContaining([
         "helmet", "vest", "boots", "optic", "phaseChip", "energyCore", "relay", "fieldKit", "scrap", "blade", "pistol",
       ]));
+      track.currentTime = 25;
       restart.dispatchEvent(new Event("click"));
+      expect(track.currentTime).toBe(0);
       expect(game.loadout.bag.pack.slots).toHaveLength(15);
       return;
     }
@@ -139,6 +146,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
       bag.equipped.set(0, bag.make("rifle"));
     }
     deploy.dispatchEvent(new Event("click"));
+    expect(track.currentTime).toBe(0);
     expect(game.state).toBe("Playing");
     expect(preparation.open).toBe(false);
     if (search === "?seed=3" || !search) {
@@ -223,6 +231,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
       expect(game.windingUp).toBe(true);
       expect(game.shots.size).toBe(1);
       const stats = game.stats;
+      track.currentTime = 43;
       key("KeyW");
       key("ShiftLeft");
       key("Space");
@@ -231,6 +240,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
       key("KeyE", true);
       key("KeyE");
       expect(factory).toHaveBeenCalledTimes(2);
+      expect(track.currentTime).toBe(43);
       expect(scene.isDisposed).toBe(true);
       expect(engine.scenes).toHaveLength(1);
       const next = current();

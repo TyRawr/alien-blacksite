@@ -2,7 +2,7 @@ import reticle from "./alien-extract/reticle.svg?raw";
 import type { combatAudio } from "./combat-audio";
 
 export const defaults = {
-  master: 100, muted: false, effects: 100, menu: 100, music: 100, ambience: 100,
+  master: 100, muted: false, effects: 100, menu: 100, menuMusic: 35, music: 35, ambience: 100,
   zoom: 1.1, follow: 10, scale: 1, size: 29, hints: true, reduced: false, enemyShadows: true,
 };
 type Settings = typeof defaults;
@@ -25,9 +25,10 @@ export function bindSettings(state: Settings, audio: ReturnType<typeof combatAud
       ${volume("effects", "Gameplay & VFX")}
       <small>Weapons, enemies and visual effects</small>
       ${volume("menu", "Menu sounds")}
-      ${volume("music", "Music")}
+      ${volume("menuMusic", "Menu music")}
+      ${volume("music", "Raid music")}
       ${volume("ambience", "Ambience")}
-      <small>Music and ambience have no tracks yet.</small>
+      <small>Ambience has no track yet.</small>
     </fieldset>
     <fieldset><legend>Camera</legend>
       <label>Zoom<select name="zoom"><option value="0.85">Wide</option><option value="${defaults.zoom}">Standard</option><option value="1.2">Close</option></select></label>

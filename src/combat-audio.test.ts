@@ -147,7 +147,7 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
     expect(start).toHaveBeenCalledTimes(36);
     expect(arrival.some(value => Math.abs(value) > .05)).toBe(true);
     expect(arrival.every(value => Math.abs(value) < .4)).toBe(true);
-    expect(arrival[0]).toBe(0);
+    expect(Math.abs(arrival[0])).toBe(0);
     expect(arrival.at(-1)).toBeCloseTo(0);
   } finally {
     vi.unstubAllGlobals();
@@ -168,15 +168,15 @@ test("master mute preserves separate gameplay/VFX, menu, music and ambience leve
     const audio = combatAudio(new EventTarget() as HTMLCanvasElement);
     audio.unlock();
     audio.unlock();
-    const levels = { master: 90, effects: 70, menu: 50, music: 30, ambience: 10, muted: false };
+    const levels = { master: 90, effects: 70, menu: 50, menuMusic: 20, music: 30, ambience: 10, muted: false };
     audio.mix(levels);
     const gains = () => nodes.map(node => node.gain.value);
-    expect(gains()).toEqual([.9, .7, .5, .3, .1]);
+    expect(gains()).toEqual([.9, .7, .5, .3, .1, .2]);
     for (const channel of nodes.slice(1)) expect(channel.connect).toHaveBeenCalledWith(nodes[0]);
     audio.mix({ ...levels, muted: true });
-    expect(gains()).toEqual([0, .7, .5, .3, .1]);
+    expect(gains()).toEqual([0, .7, .5, .3, .1, .2]);
     audio.mix({ ...levels, effects: 0 });
-    expect(gains()).toEqual([.9, 0, .5, .3, .1]);
+    expect(gains()).toEqual([.9, 0, .5, .3, .1, .2]);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -299,6 +299,49 @@ test("a sustained flamethrower uses one continuous loop and fades without retrig
       const energy = samples.subarray(i, i + 4800).reduce((sum, v) => sum + v*v, 0);
       expect(Math.sqrt(energy / 4800)).toBeGreaterThan(.025);
     }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("blocked autoplay retries on unlock and one music source follows menu and raid levels", async () => {
+  const source = { connect: vi.fn(), disconnect: vi.fn() };
+  const createMediaElementSource = vi.fn(() => source);
+  vi.stubGlobal("window", { AudioContext: class {
+    destination = {};
+    createGain() { return { gain: { value: 1 }, connect: vi.fn() }; }
+    createMediaElementSource = createMediaElementSource;
+  } });
+  try {
+    const track = { paused: true, currentTime: 0, volume: 1,
+      play: vi.fn(async () => { track.paused = false; }).mockRejectedValueOnce({ name: "NotAllowedError" }) };
+    const audio = combatAudio(new EventTarget() as HTMLCanvasElement, track as unknown as HTMLAudioElement);
+    const levels = { master: 80, effects: 70, menu: 50, menuMusic: 20, music: 30, ambience: 10, muted: false };
+    audio.mix(levels);
+    audio.music("menu");
+    await Promise.resolve();
+    expect(track.volume).toBeCloseTo(.16);
+    audio.unlock();
+    audio.unlock();
+    expect(track.play).toHaveBeenCalledTimes(2);
+    expect(createMediaElementSource).toHaveBeenCalledOnce();
+    expect(track.volume).toBe(1);
+    const menu = source.connect.mock.calls[0][0];
+    expect(menu.gain.value).toBe(.2);
+    track.currentTime = 12;
+    audio.music("raid");
+    expect(track.currentTime).toBe(0);
+    const raid = source.connect.mock.calls[1][0];
+    expect(raid.gain.value).toBe(.3);
+    audio.mix({ ...levels, music: 60 });
+    expect(raid.gain.value).toBe(.6);
+    expect(menu.gain.value).toBe(.2);
+    track.currentTime = 40;
+    audio.music("menu");
+    expect(source.connect).toHaveBeenLastCalledWith(menu);
+    expect(track.currentTime).toBe(40);
+    expect(source.disconnect).toHaveBeenCalledTimes(2);
+    expect(track.play).toHaveBeenCalledTimes(2);
   } finally {
     vi.unstubAllGlobals();
   }
