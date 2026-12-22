@@ -49,6 +49,9 @@ which techniques to reuse on subsequent floors.
 - **Readability** — Capture front, rear and gameplay views at normal zoom in
   both bright and dim lighting. Compare idle and anticipation side by side.
   Check the warning silhouette without glow, sound or color cues.
+- **Transition audio** — Mark the [sound cue](GAME_DESIGN.md#transition-audio)
+  for each entrance, phase change, transformation and exit on the animation
+  timeline. Check that attack warnings remain clear during each transition.
 - **Death audio** — Follow the [enemy character creation requirements](systems/ENEMY_AI.md#enemy-character-creation-requirements).
   Plan a distinct death sound with the character brief. For a layered
   sequence, mark each sound against the collapse, impact and final effects.

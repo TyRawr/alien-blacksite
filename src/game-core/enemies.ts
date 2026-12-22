@@ -35,7 +35,10 @@ export const rangedCrawler: Readonly<EnemyDefinition> = {
   projectile: { height: 0.45, speed: 6.5, lifetime: 2 },
 };
 
+export const materializeSeconds = .68;
+
 export interface Enemy {
+  materializeRemaining?: number;
   readonly id: number;
   readonly definition: Readonly<EnemyDefinition>;
   position: ActorPosition;

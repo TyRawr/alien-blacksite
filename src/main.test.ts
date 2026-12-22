@@ -1,3 +1,4 @@
+import { arrivalDelay } from "./game-core/waves";
 import { projectPointer } from "./renderer/aim";
 import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
@@ -154,6 +155,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
           run.advance(1 / 60, idle, no);
           for (const [i, wave] of target.encounter!.waves.entries()) {
             if (i) run.advance(target.encounter!.delay, idle, no);
+            run.advance(arrivalDelay, idle, no);
             expect(run.enemies.size).toBe(wave.quantity);
             for (const enemy of run.enemies) {
               run.shots.add({ position: { ...enemy.position }, previous: { ...enemy.position },
@@ -490,6 +492,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
     function clearWaves(counts: number[]) {
       for (const [index, amount] of counts.entries()) {
         if (index) game.advance(2, idle, no);
+        game.advance(arrivalDelay, idle, no);
         expect(game.enemies.size).toBe(amount);
         // Control target placement while exercising real firing, impact, reload and loot.
         game.player.aim = { x: -1, z: 0 };

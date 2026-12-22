@@ -42,10 +42,12 @@ test("a group takes one hit each, aggro and radial knockback even without ammo o
   game.energy.delay = 1;
   game.advance(8 * dt, idle, yes, no, no, yes);
   expect([...game.enemies].map(e => e.health)).toEqual([100, 100]);
+  expect(game.meleeSwing).toBe(false);
   expect(game.meleeHit).toBe(false);
   game.player.aim = { x: Math.SQRT1_2, z: -Math.SQRT1_2 };
   game.advance(dt, idle, yes);
   const [a, b] = game.enemies;
+  expect(game.meleeSwing).toBe(true);
   expect(game.meleeHit).toBe(true);
   expect(a.position.x).toBeCloseTo(8.75);
   expect(b.position.z).toBeCloseTo(-8.75);
@@ -165,6 +167,9 @@ test("a swing facing away from the enemy produces no impact", ({ onTestFinished 
   game.advance(9 * dt, idle, no, no, no, yes);
   expect(game.meleeArc).toBeDefined();
   expect(game.meleeHit).toBe(false);
+  expect(game.meleeSwing).toBe(true);
+  game.advance(dt, idle, no);
+  expect(game.meleeSwing).toBe(false);
 });
 
 test("melee reaches 52.5 degrees to either side of aim", () => {

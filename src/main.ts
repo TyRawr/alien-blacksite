@@ -291,6 +291,7 @@ engine.runRenderLoop(() => {
     if (encounter.impacts.surface !== surface) audio.impact("surface");
     if (encounter.impacts.enemy !== enemy) audio.impact("enemy");
     encounter.deathSounds.forEach(audio.enemyDeath);
+    if (encounter.meleeSwing) audio.meleeSwing();
     if (encounter.meleeHit) audio.impact("melee");
     if (encounter.spitterAttacked) audio.spitterAttack();
     if (encounter.crawlerAttacked) audio.crawlerAttack();
@@ -309,7 +310,8 @@ engine.runRenderLoop(() => {
     updatePickups(encounter.pickups);
     const target = encounter.gearTarget(projectPointer(camera, rect, cursor));
     active.updateGear(encounter.gear.active, player.position, target, movement.highlighting);
-    updateEnemies(encounter.enemies, seconds, alpha, encounter.solids, encounter.flames.burning);
+    const arrivals = updateEnemies(encounter.enemies, seconds, alpha, encounter.solids, encounter.flames.burning);
+    if (arrivals) audio.teleport();
     active.updateHitboxes?.(encounter, view.position, alpha, seconds);
     updateHud(encounter, target, movement.highlighting);
   }

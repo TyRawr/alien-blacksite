@@ -46,6 +46,14 @@ Depletion requires releasing and pressing Shift again. See [Energy](systems/ENER
 for balance, collision and recovery. The game remains single-player.
 Possible future multiplayer support is outside the current scope.
 
+## Transition audio
+
+Every player-facing gameplay transition needs a synchronized sound cue.
+Plan the cue alongside the visual effect for arrivals, departures, transformations,
+boss phase changes and room or floor transitions. Keep each transition readable
+with sound muted. Check timing and volume both alone and during combat.
+See [combat audio](systems/COMBAT.md#combat-audio) for the teleport example.
+
 ## Planned constrained 3D combat
 
 Keep the fixed isometric Babylon.js view and horizontal mouse aim.

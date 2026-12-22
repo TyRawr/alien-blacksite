@@ -1,3 +1,4 @@
+import { arrivalDelay } from "./waves";
 import { rifleEncounter } from "./test-kit";
 import { expect, test, vi } from "vitest";
 import { canOccupy, roomSolids } from "./collision";
@@ -47,7 +48,8 @@ test("entry is empty and a threshold retreat is safe before lockdown", () => {
   aimAt(game.player, { x: 6, z: 0 });
   game.advance(dt, idle, () => true);
   expect(game.shots.size).toBe(0);
-  expect(game.enemies.size).toBe(3);
+  expect(game.enemies.size).toBe(2);
+  expect(game.waveStatus?.remaining).toBe(3);
 });
 
 test("only the last kill starts the two-second delay, including pause and dashing", () => {
@@ -71,6 +73,8 @@ test("only the last kill starts the two-second delay, including pause and dashin
   game.advance(remaining - 0.5 - dt, idle, no);
   expect(game.enemies.size).toBe(0);
   game.advance(dt, idle, no);
+  expect(game.enemies.size).toBe(4);
+  game.advance(arrivalDelay, idle, no);
   expect(game.enemies.size).toBe(5);
 });
 
@@ -81,6 +85,8 @@ test("all five waves clear once, unlocking passage and preserving progress on re
     for (const [index, count] of counts.entries()) {
       if (index) game.advance(2, idle, no);
       expect(game.waveStatus).toMatchObject({ phase: "Active", wave: index + 1, remaining: count });
+      expect(game.enemies.size).toBe(count - Math.floor(count / 3));
+      game.advance(arrivalDelay, idle, no);
       expect(game.enemies.size).toBe(count);
       for (const enemy of game.enemies) {
         expect(canOccupy(enemy.position, enemy.definition.radius, roomSolids(room))).toBe(true);
@@ -108,17 +114,37 @@ test("blocked, duplicate and occupied slots defer spawns until clear", () => {
   enter(10);
   expect(game.enemies.size).toBe(2);
   expect(game.waveStatus?.remaining).toBe(3);
-  enter(11);
+  game.advance(arrivalDelay, idle, no);
+  enter(12.99);
+  game.advance(dt, { right: 1, up: -1 }, no);
+  expect(game.player.position.x).toBeGreaterThan(13);
+  expect(game.enemies.size).toBe(2);
+  enter(13);
   expect(game.enemies.size).toBe(3);
   for (const e of game.enemies) {
-    expect(distance(e.position, game.player.position)).toBeGreaterThanOrEqual(0.85);
+    expect(distance(e.previous, game.player.position)).toBeGreaterThanOrEqual(3);
     expect(canOccupy(e.position, e.definition.radius, roomSolids(combat))).toBe(true);
   }
+});
+
+test("a wave waits when every slot is too close and retries from the current player position", () => {
+  const { game, combat, enter } = setup();
+  combat.enemySpawns = [{ x: 10, z: 0 }, { x: 11, z: 0 }];
+  enter(12, 1);
+  expect(game.enemies.size).toBe(0);
+  expect(game.waveStatus).toMatchObject({ phase: "Active", remaining: 3 });
+  enter(13);
+  expect(game.enemies.size).toBe(1);
+  const [first] = game.enemies;
+  expect(first.definition.projectile).toBeDefined();
+  expect(first.previous.x).toBe(10);
+  expect(game.waveStatus?.remaining).toBe(3);
 });
 
 test("defeat blocks pending spawns and restart discards gates, visits and progress", () => {
   const { game, enter, defeat } = setup();
   enter(10);
+  game.advance(arrivalDelay, idle, no);
   defeat(3);
   damagePlayer(game.player, 100);
   game.advance(5, idle, no);
@@ -144,4 +170,35 @@ test("dash clears the interpolated doorway before lockdown and cannot cross a cl
   game.advance(1, { right: -1, up: 1 }, no);
   expect(game.player.position.x).toBeCloseTo(8.85);
   expect(game.energy.active).toBe(false);
+});
+
+test("a Crawler at the clearance boundary stays in place while materializing", ({ onTestFinished }) => {
+  const { game, combat, enter } = setup();
+  onTestFinished(game.dispose);
+  combat.enemySpawns = [{ x: 10, z: 0 }];
+  combat.encounter = { ...combat.encounter!, waves: [{ archetype: combat.encounter!.waves[0].archetype, quantity: 1 }] };
+  enter(13);
+  const [enemy] = game.enemies;
+  game.advance(40 * dt, idle, no);
+  expect(enemy.position.x).toBeCloseTo(10);
+  expect(enemy.state).toBe("Idle");
+  game.advance(dt, idle, no);
+  expect(enemy.position.x).toBeGreaterThan(10);
+});
+
+test("a third enemy waits 0.6 seconds even if both early arrivals die", ({ onTestFinished }) => {
+  const { game, enter } = setup();
+  onTestFinished(game.dispose);
+  enter(10);
+  expect(game.enemies.size).toBe(2);
+  expect(game.waveStatus?.remaining).toBe(3);
+  for (const enemy of game.enemies) {
+    game.shots.add({ position: { ...enemy.position }, previous: { ...enemy.position },
+      velocity: { x: 1, z: 0 }, height: .9, remaining: 1, damage: 100 });
+  }
+  game.advance(.6 - dt, idle, no);
+  expect(game.enemies.size).toBe(0);
+  expect(game.waveStatus).toMatchObject({ phase: "Active", remaining: 1 });
+  game.advance(dt, idle, no);
+  expect(game.enemies.size).toBe(1);
 });

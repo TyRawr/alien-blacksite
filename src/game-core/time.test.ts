@@ -95,7 +95,8 @@ test("vault, lockdown and a jump over the opening shot agree across frame rates"
 
       game.reset();
       game.player.position = { x: 9, z: 0 };
-      run(1, idle);
+      // Allow the wave to materialize before the Spitter begins its windup.
+      run(1 + 2 / 3, idle);
       expect(game.barriers).toHaveLength(2);
       expect(game.enemyShots.size).toBe(1);
       const shot = structuredClone([...game.enemyShots][0]);

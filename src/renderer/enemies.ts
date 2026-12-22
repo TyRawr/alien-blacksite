@@ -2,7 +2,7 @@ import { createSlash, slashMaterial } from "./slash";
 import { halfArc } from "../game-core/melee";
 import { tickSeconds } from "../game-core/time";
 import "@babylonjs/core/Rendering/outlineRenderer";
-import { createSpawnPools } from "./spawn-pool";
+import { createTeleports } from "./teleport";
 import { contactShadow } from "./shadow";
 import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
@@ -22,7 +22,6 @@ function ease(t: number) {
 
 export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?: Point) {
   slashMaterial(scene, "crawler-whoosh");
-  const spawnPool = createSpawnPools(scene);
   const blood = createBloodView(scene);
   const red = new StandardMaterial("crawler", scene);
   red.diffuseTexture = crawlerSkin(scene);
@@ -50,7 +49,8 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
   const flash = new StandardMaterial("crawler-hit", scene);
   flash.disableLighting = true;
   flash.emissiveColor = Color3.White();
-  const views = new Map<Enemy, { swipe?: Mesh; spawn?: ReturnType<typeof spawnPool>; mesh: Mesh; parts: Mesh[]; time: number; stride: number; health: number; remaining: number }>();
+  const teleport = createTeleports(scene, [red, membrane, glow, venom]);
+  const views = new Map<Enemy, { swipe?: Mesh; spawn?: ReturnType<typeof teleport>; mesh: Mesh; parts: Mesh[]; time: number; stride: number; health: number; remaining: number }>();
 
   const casters = beam?.getShadowGenerator()?.getShadowMap()?.renderList;
   let shadows = true;
@@ -71,6 +71,7 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
 
   function sync(active: ReadonlySet<Enemy>, seconds: number, alpha = 1, solids: readonly Block[] = [],
     burning?: ReadonlyMap<Enemy, unknown>) {
+    let arrivals = 0;
     for (const [enemy, view] of views) {
       if (!active.has(enemy)) {
         if (enemy.state === "Dead") blood.spray(enemy, playerPosition, solids);
@@ -83,6 +84,7 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
       const ranged = enemy.definition.projectile;
       let view = views.get(enemy);
       if (!view) {
+        arrivals++;
         const names = ranged
           ? ["", "spout", "eyes", "legs-a", "legs-b", "left-sac", "right-sac"]
           : ["", "mandible", "eyes", "legs-a", "legs-b", "guard-claw", "swipe-claw"];
@@ -97,9 +99,10 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
           return part;
         });
         const [mesh] = parts;
-        contactShadow(scene, "enemy-shadow", enemy.definition.radius).parent = mesh;
+        const shadow = contactShadow(scene, "enemy-shadow", enemy.definition.radius);
+        shadow.parent = mesh;
         for (const part of parts.slice(1)) part.parent = mesh;
-        view = { spawn: spawnPool(enemy, mesh), mesh, parts, time: enemy.id * 1.7, stride: 0, health: enemy.definition.maxHealth, remaining: 0 };
+        view = { spawn: teleport(enemy, parts, shadow), mesh, parts, time: enemy.id * 1.7, stride: 0, health: enemy.definition.maxHealth, remaining: 0 };
         views.set(enemy, view);
       }
       const { position, previous } = enemy;
@@ -182,6 +185,7 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
       }
     }
     blood.update(seconds);
+    return arrivals;
   }
   function reset() {
     for (const view of views.values()) {

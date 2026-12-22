@@ -36,6 +36,9 @@ interrupts windup. Shots already in flight continue independently.
 
 ## Enemy character creation requirements
 
+- Pair every visible arrival, departure and form change with a synchronized
+  [transition cue](../GAME_DESIGN.md#transition-audio). Test a single arrival,
+  a group and a delayed reinforcement. Keep attack warnings audible.
 - Give every new enemy archetype a distinct death sound. Set `deathSound`
   on its definition and provide a matching sound profile in `combat-audio.ts`.
 - Match the sound to the character. Use a wet splatter for fleshy creatures.
@@ -46,7 +49,7 @@ interrupts windup. Shots already in flight continue independently.
   & VFX and play it once per confirmed death, including damage over time.
 - Listen to a single kill and a group kill during combat. Check that the
   cue lines up with the death effect, respects mute and leaves attack
-  warnings audible. Despawning and restarting should be silent.
+  warnings audible. Silent cleanup during restart must not trigger death audio.
 
 ## Future Enemy Archetypes
 
@@ -84,8 +87,19 @@ aggression, pending attacks, recovery timers and hit flashes do not carry over.
 
 Entry is empty. Combat spawns 3 then 5 Crawlers and Final spawns
 4, 6 then 8. Slots must be inside the room, clear of closed geometry
-and reachable via the existing navigation grid. Occupied slots are
-skipped. Unplaced enemies remain pending and retry on later ticks. Death removes a Crawler from both its group and the global
+and reachable via the navigation grid. Waves skip occupied slots and require
+3 horizontal units of center-to-center clearance from both the previous and
+current player positions. Pending enemies retry each tick.
+
+For every three enemies in a wave, one arrives 0.6 seconds after the first
+successful spawn. These reinforcements count toward the wave total and
+recheck clearance when they arrive. They cannot interact before then.
+
+Wave enemies materialize in place over 0.68 seconds before pursuing
+or attacking. A player hit reveals and alerts them early. Players can approach
+the arrival beam during the reveal. Its light fades by 1.3 seconds.
+
+Death removes a Crawler from both its group and the global
 registry. Cleared encounters stay empty. Only the current room updates AI.
 On departure, pending windups enter recovery without damage. Movement
 and timers freeze until return. Surviving Crawlers remain visible and

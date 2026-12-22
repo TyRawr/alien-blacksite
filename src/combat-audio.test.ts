@@ -18,6 +18,8 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
   } });
   try {
     const audio = combatAudio(new EventTarget() as HTMLCanvasElement);
+    audio.teleport();
+    audio.meleeSwing();
     audio.jetpack();
     audio.launch();
     audio.detonate();
@@ -126,6 +128,27 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
     expect(whoosh.some(value => Math.abs(value) > .005)).toBe(true);
     expect(whoosh.every(value => Math.abs(value) < .04)).toBe(true);
     expect(whoosh.at(-1)).toBeCloseTo(0);
+
+    const blade = new Float32Array(48000 * .2);
+    createBuffer.mockReturnValueOnce({ getChannelData: () => blade });
+    audio.meleeSwing();
+    audio.meleeSwing();
+    expect(createBuffer).toHaveBeenCalledTimes(17);
+    expect(start).toHaveBeenCalledTimes(34);
+    expect(blade.some(value => Math.abs(value) > .05)).toBe(true);
+    expect(blade.every(value => Math.abs(value) <= .32)).toBe(true);
+    expect(blade.at(-1)).toBeCloseTo(0);
+
+    const arrival = new Float32Array(48000 * .68);
+    createBuffer.mockReturnValueOnce({ getChannelData: () => arrival });
+    audio.teleport();
+    audio.teleport();
+    expect(createBuffer).toHaveBeenCalledTimes(18);
+    expect(start).toHaveBeenCalledTimes(36);
+    expect(arrival.some(value => Math.abs(value) > .05)).toBe(true);
+    expect(arrival.every(value => Math.abs(value) < .4)).toBe(true);
+    expect(arrival[0]).toBe(0);
+    expect(arrival.at(-1)).toBeCloseTo(0);
   } finally {
     vi.unstubAllGlobals();
   }

@@ -17,11 +17,17 @@ Settings, secured gear and market balances last until reload.
   launcher with cursor-targeted arcs and radial knockback, and a flamethrower
   with up to three burn stacks. Reload progress circles the cursor. Damage
   numbers appear over targets.
-- Enemies emerge from pools and brighten before attacking. Crawlers step into
+- Enemies materialize in blue-green beams and brighten before attacking. Crawlers step into
   swipes. Knockback that moves a winding-up enemy restarts its attack timer.
-- New audio covers laser shots, sustained flame, melee hits, jetpack launches
+- New audio covers laser shots, sustained flame, melee swings and hits, jetpack launches
   and distinct enemy deaths. The [hitbox overlay](../README.md#playtest-options)
   shows bodies, cover and attacks.
+
+[SPAWN-001](tickets/in-progress/BLACKSITE-SPAWN-001.md) awaits playtesting of the 3-unit buffer and stationary teleport arrival.
+
+[VFX-007](tickets/in-progress/BLACKSITE-VFX-007.md) awaits playtesting of staggered arrivals and the simpler beam.
+
+[AUDIO-007](tickets/in-progress/BLACKSITE-AUDIO-007.md) awaits listening review of simultaneous and staggered teleports.
 
 ## Awaiting human validation
 
@@ -32,7 +38,7 @@ Start with `?fixed=1&cheat=1&hitboxes=1`, then repeat without overlays.
 | --- | --- |
 | Dash through enemies and shots, jump onto cabinets, check zoom and lighting | INPUT-001–002, PHYS-011, CAM-001, ART-006, ART-008–009, VFX-004–005 |
 | Compare attack outlines, swipe timing, knockback, burn, blasts and reload feedback | DEBUG-001, VFX-001–003, VFX-006, WPN-001, WPN-003, WPN-006, WPN-008–010, UI-001–002 |
-| Check equipment alignment, enemy facing, damage feedback and sound levels during group kills | ART-002–005, AUDIO-001–005, BAL-001–002 |
+| Check equipment alignment, enemy facing, damage feedback and sound levels during group kills | ART-002–005, AUDIO-001–006, BAL-001–002 |
 | Compare direct and optional routes on seeds 42 and 11, then verify rewards, kit restoration and restart | INV-012–013, INV-015, LOOT-001 |
 | Review the [Turtle-tops concept](TURTLE_TOPS.md) and portfolio deployment separately | ART-007, DEPLOY-001 |
 

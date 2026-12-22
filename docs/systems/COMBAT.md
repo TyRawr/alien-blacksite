@@ -208,9 +208,16 @@ damage taken and leave player firing statistics unchanged.
 
 ### Combat audio
 
+Follow the [transition audio requirement](../GAME_DESIGN.md#transition-audio).
+When a teleport beam appears, play a rising two-tone sweep with a soft rush
+of air through Gameplay & VFX. The cue lasts about 0.68 seconds. Beams that
+start together share one cue to keep volume steady. Staggered arrivals get
+a fresh cue. Continuing beams, pause, resume and cleanup never retrigger it.
+
 The pistol fires a bright laser sweep and the rifle uses a shorter, lower pulse.
 The effects slider previews the pistol. The flamethrower uses a continuous
 bass-heavy loop that fades with the stream. Dash adds a quiet jetpack whoosh.
+Each player blade swing adds a low 0.2-second whoosh at release. A hit layers the impact sound over it.
 Play one [archetype-specific death sound](ENEMY_AI.md#enemy-character-creation-requirements)
 per kill, including simultaneous kills and burn damage.
 

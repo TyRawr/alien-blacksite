@@ -13,6 +13,11 @@ export function pursue(
     if (enemy.state === "Dead") continue;
     const { position, definition: config } = enemy;
     Object.assign(enemy.previous, position);
+    // New wave arrivals stay in place until visible. Damage reveals them early.
+    if (enemy.materializeRemaining) {
+      enemy.materializeRemaining = Math.max(0, enemy.materializeRemaining - seconds);
+      if (enemy.state === "Idle") continue;
+    }
     if (enemy.state === "AttackWindup") continue;
     if (enemy.state === "AttackRecovery") {
       if (enemy.swipeStep) {

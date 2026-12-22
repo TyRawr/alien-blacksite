@@ -183,14 +183,14 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
   }
 
   let crawlerAttacked = false;
-  let meleeHit = false;
+  let meleeSwing = false, meleeHit = false;
   let spitterAttacked = false;
   function advance(
     seconds: number, movement: Movement, consumeFire: () => boolean,
     consumeReload?: () => boolean, consumeJump?: () => boolean, consumeMelee?: () => boolean,
     consumeSelection?: () => Selection | undefined,
   ) {
-    meleeHit = crawlerAttacked = spitterAttacked = false;
+    meleeSwing = meleeHit = crawlerAttacked = spitterAttacked = false;
     world.damageEvents.length = 0;
     world.deathSounds.length = 0;
     world.shots.bursts.length = 0;
@@ -229,7 +229,9 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       const ready = loadout.ranged && !loadout.switching;
       const hits = shots.stats.hits;
       shots.step(player, ready && firing && !busy, dt, ready && reload);
-      if (world.melee.resolve(player, shots.stats.hits !== hits)) meleeHit = true;
+      const strikeResult = world.melee.resolve(player, shots.stats.hits !== hits);
+      if (strikeResult !== undefined) meleeSwing = true;
+      if (strikeResult) meleeHit = true;
       waves?.afterDamage();
       if (waves) motion.setLocked(next, !!waves.barriers);
       const before = player.health;
@@ -323,6 +325,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get crawlerAttacked() { return crawlerAttacked; },
     get deathSounds() { return world.deathSounds; },
     get damageEvents() { return world.damageEvents; },
+    get meleeSwing() { return meleeSwing; },
     get meleeHit() { return meleeHit; },
     get flames() { return world.shots.flames; },
     get bursts() { return world.shots.bursts; },
@@ -340,7 +343,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     reset() {
       for (const r of rooms) motion.setLocked(r, false);
       carry = undefined;
-      meleeHit = crawlerAttacked = spitterAttacked = false;
+      meleeSwing = meleeHit = crawlerAttacked = spitterAttacked = false;
       world = initialState();
       state = "Playing";
     },

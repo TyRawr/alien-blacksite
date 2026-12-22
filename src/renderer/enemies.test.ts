@@ -48,6 +48,8 @@ test("three Crawlers render, flash individually and release their meshes on deat
     enemies.damage(first, 25);
     sync(enemies.active, 1 / 60);
     expect(mesh.material?.name).toBe("crawler-hit");
+    expect(mesh.visibility).toBe(1);
+    expect(scene.getMeshByName("crawler-1")!.visibility).toBeLessThan(1);
     expect(mesh.position.y).toBe(0);
     expect(scene.getMeshByName("crawler-1")!.material).toBe(red);
     sync(enemies.active, 0.1);
@@ -172,7 +174,7 @@ test("Spitter sacs fill and contract as the spout recoils independently of melee
   }
 });
 
-test("both species rise through liquid once and clear their splash at 1.3 seconds", ({ onTestFinished }) => {
+test("both species materialize in place and clear the beam at 1.3 seconds", ({ onTestFinished }) => {
   const engine = new NullEngine();
   onTestFinished(() => engine.dispose());
   const { scene } = createScene(engine);
@@ -180,32 +182,33 @@ test("both species rise through liquid once and clear their splash at 1.3 second
   const enemies = createEnemies([{ x: 1, z: 2 }]);
   enemies.spawnGroup([{ x: 4, z: 3 }], rangedCrawler);
   const original = structuredClone(enemies.active);
-  sync(enemies.active, 0);
-  const pools = scene.meshes.filter(m => m.name === "spawn-pool");
-  expect(pools.map(m => m.material?.name)).toEqual(["crawler-pool", "spitter-pool"]);
+  expect(sync(enemies.active, 0)).toBe(2);
+  const columns = scene.meshes.filter(m => m.name === "spawn-beam");
+  expect(columns).toHaveLength(2);
+  expect(columns[0].material).toBe(columns[1].material);
+  expect(columns.every(m => !m.isPickable)).toBe(true);
   const bodies = [0, 1].map(i => scene.getMeshByName("crawler-" + i)!);
-  for (const body of bodies) expect(body.position.y).toBeCloseTo(-1.2);
-  sync(enemies.active, .3);
+  for (const body of bodies) expect(body.visibility).toBe(0);
+  expect(sync(enemies.active, .3)).toBe(0);
   scene.render();
   for (const body of bodies) {
-    expect(body.position.y).toBeGreaterThan(-1.2);
-    expect(body.position.y).toBeLessThan(0);
+    expect(body.position.y).toBe(0);
+    expect(body.visibility).toBeCloseTo(.3 / .68);
+    expect(body.getChildMeshes().every(part => part.visibility === body.visibility)).toBe(true);
+    expect(body.material?.pluginManager?.getPlugin("ArrivalMask")).toBeTruthy();
   }
-  const effects = scene.meshes.filter(m => m.name.startsWith("spawn-"));
-  expect(effects.every(m => !m.isPickable)).toBe(true);
-  expect(effects.some(m => m.name === "spawn-drop" && m.position.y > .1)).toBe(true);
   sync(enemies.active, .4);
-  for (const body of bodies) expect(body.position.y).toBe(0);
+  for (const body of bodies) expect(body.visibility).toBe(1);
   sync(enemies.active, .59);
-  expect(pools.every(pool => !pool.isDisposed())).toBe(true);
+  expect(columns.every(column => !column.isDisposed())).toBe(true);
   sync(enemies.active, .02);
-  expect(effects.every(m => m.isDisposed())).toBe(true);
+  expect(columns.every(column => column.isDisposed())).toBe(true);
   sync(enemies.active, .1);
-  expect(scene.getMeshByName("spawn-pool")).toBeNull();
+  expect(scene.getMeshByName("spawn-beam")).toBeNull();
   expect(enemies.active).toEqual(original);
   enemies.spawnGroup([{ x: 0, z: 1 }]);
-  sync(enemies.active, .01);
-  expect(scene.getMeshByName("spawn-pool")).toBeTruthy();
+  expect(sync(enemies.active, .01)).toBe(1);
+  expect(scene.getMeshByName("spawn-beam")).toBeTruthy();
   sync.reset();
   expect(scene.meshes.some(m => m.name.startsWith("spawn-"))).toBe(false);
 });

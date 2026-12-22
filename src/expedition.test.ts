@@ -1,3 +1,4 @@
+import { arrivalDelay } from "./game-core/waves";
 import { expect, test, vi } from "vitest";
 import { generateFloor, previewExpedition } from "./expedition";
 import { createEncounter } from "./game-core/encounter";
@@ -56,6 +57,7 @@ test("seed 11 traverses repeated junctions, survives branch restart and extracts
   function clear() {
     for (const [i, wave] of game.currentRoom.encounter!.waves.entries()) {
       if (i) game.advance(game.currentRoom.encounter!.delay, idle, no);
+      game.advance(arrivalDelay, idle, no);
       expect(game.enemies.size).toBe(wave.quantity);
       for (const enemy of game.enemies) {
         game.shots.add({ position: { ...enemy.position }, previous: { ...enemy.position },

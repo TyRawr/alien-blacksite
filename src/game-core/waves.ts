@@ -1,8 +1,11 @@
 import { canOccupy } from "./collision";
-import type { createEnemies, Enemy, EnemyDefinition } from "./enemies";
+import { materializeSeconds, type createEnemies, type Enemy, type EnemyDefinition } from "./enemies";
 import { distance, type createNavigation } from "./navigation";
 import type { createPlayer } from "./player";
 import { lockdownBlocks, type Block, type Point, type Room } from "./room";
+
+const minimumPlayerDistance = 3;
+export const arrivalDelay = .6;
 
 export interface EncounterDefinition {
   id: string;
@@ -29,6 +32,7 @@ export function createWaves(
   let phase: "NotStarted" | "Active" | "BetweenWaves" | "Cleared" = "NotStarted";
   let wave = 0;
   let pending = 0;
+  let stagger = 0;
   let timer = 0;
 
   function step(player: ReturnType<typeof createPlayer>, previous: Point, seconds: number) {
@@ -45,13 +49,21 @@ export function createWaves(
       phase = "Active";
       pending = definition.waves[wave++].quantity;
     }
+    // Start the delay on the first successful arrival, even if all slots were blocked.
+    stagger = Math.max(0, stagger - seconds);
     const current = definition.waves[wave - 1];
+    const delayed = Math.floor(current.quantity / 3);
     for (const slot of slots) {
-      if (!pending) break;
+      if (!pending || (pending <= delayed && stagger > 1e-10)) break;
       const archetype = pending === current.quantity ? current.first ?? current.archetype : current.archetype;
-      if (distance(slot, player.position) < player.radius + archetype.radius ||
+      const clearance = Math.max(minimumPlayerDistance, player.radius + archetype.radius);
+      if (distance(slot, player.position) < clearance || distance(slot, previous) < clearance ||
           [...group].some(e => distance(slot, e.position) < e.definition.radius + archetype.radius)) continue;
-      for (const enemy of enemies.spawnGroup([slot], archetype)) group.add(enemy);
+      for (const enemy of enemies.spawnGroup([slot], archetype)) {
+        enemy.materializeRemaining = materializeSeconds;
+        group.add(enemy);
+      }
+      if (pending === current.quantity) stagger = arrivalDelay;
       pending--;
     }
   }

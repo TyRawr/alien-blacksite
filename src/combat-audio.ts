@@ -1,4 +1,4 @@
-import type { EnemyDefinition } from "./game-core/enemies";
+import { materializeSeconds, type EnemyDefinition } from "./game-core/enemies";
 
 type DeathSound = EnemyDefinition["deathSound"];
 type Gun = "pistol" | "rifle" | "shotgun" | "launcher" | "flamethrower";
@@ -12,6 +12,8 @@ export function combatAudio(canvas: HTMLCanvasElement) {
   let detonation: AudioBuffer | undefined;
   let roar: AudioBuffer | undefined;
   let torch: { source: AudioBufferSourceNode; gain: AudioParam; level: number } | undefined;
+  let teleportSound: AudioBuffer | undefined;
+  let blade: AudioBuffer | undefined;
   let whoosh: AudioBuffer | undefined;
   let blast: AudioBuffer | undefined;
   let rasp: AudioBuffer | undefined;
@@ -65,6 +67,12 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     volume.gain.value = .75;
     source.connect(volume).connect(channels!.effects);
     source.start();
+  }
+  function teleport() {
+    if (context?.state === "running") play(context, teleportSound ??= createTeleport(context));
+  }
+  function meleeSwing() {
+    if (context?.state === "running") play(context, blade ??= createBladeSweep(context));
   }
   function jetpack() {
     if (context?.state === "running") play(context, whoosh ??= createWhoosh(context));
@@ -141,7 +149,47 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     }
     play(context, buffer);
   }
-  return { unlock, mix, menuClick, reload, laser, jetpack, flame, launch, detonate, shotgunBlast, enemyDeath, crawlerAttack, spitterAttack, hurt, impact };
+  return { unlock, mix, menuClick, reload, laser, teleport, meleeSwing, jetpack, flame, launch, detonate, shotgunBlast, enemyDeath, crawlerAttack, spitterAttack, hurt, impact };
+}
+
+// Two rising tones settle into a fifth over a soft rush of air.
+function createTeleport(context: AudioContext) {
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(rate * materializeSeconds), rate);
+  const samples = buffer.getChannelData(0);
+  const turn = 2 * Math.PI / rate;
+  const cutoff = 1 - Math.exp(-turn * 1050);
+  let low = 0, high = 0, air = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / samples.length;
+    const rise = 1 - (1 - t) ** 3;
+    low += turn * (135 + 305 * rise);
+    high += turn * (345 + 315 * rise);
+    air += cutoff * (Math.random() * 2 - 1 - air);
+    const shimmer = Math.sin(high + .35 * Math.sin(2 * low));
+    const envelope = Math.min(1, t * 16) * (1 - t * t) ** 2;
+    samples[i] = envelope * (.085 * Math.sin(low) + .055 * shimmer + .24 * air);
+  }
+  return buffer;
+}
+
+// A short rush of air that drops into the low mids as the blade slows.
+function createBladeSweep(context: AudioContext) {
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(rate * .2), rate);
+  const samples = buffer.getChannelData(0);
+  const bass = 1 - Math.exp(-2 * Math.PI * 75 / rate);
+  let air = 0, body = 0, sub = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / samples.length;
+    const cutoff = 1 - Math.exp(-2 * Math.PI * (180 + 550 * (1 - t) ** 2) / rate);
+    air += cutoff * (Math.random() * 2 - 1 - air);
+    body += cutoff * (air - body);
+    sub += bass * (body - sub);
+    const envelope = Math.sin(Math.PI * Math.sqrt(t)) ** 2;
+    samples[i] = .32 * envelope * Math.tanh(4 * (body - sub));
+  }
+  return buffer;
 }
 
 // Two rising bubbles under a longer breath of escaping pressure.

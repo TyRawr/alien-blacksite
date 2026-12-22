@@ -1,3 +1,4 @@
+import { arrivalDelay } from "./waves";
 import { expect, test, vi } from "vitest";
 import { segmentBlocked } from "./collision";
 import { createEncounter } from "./encounter";
@@ -80,6 +81,7 @@ test("all mandatory waves clear with one slot occupied and optional rooms unvisi
     for (const [i, wave] of room.encounter!.waves.entries()) {
       if (i) advance(room.encounter!.delay);
       expect(game.barriers?.length).toBe(room.sockets.filter(s => s.open).length);
+      advance(arrivalDelay);
       expect(game.enemies.size).toBe(wave.quantity);
       // Resolve each live target through the real damage and wave callbacks.
       for (const enemy of game.enemies) {
@@ -108,6 +110,8 @@ test("optional rewards spawn on visit without using live drop rolls and reset in
   for (let run = 0; run < 2; run++) {
     game.player.position = { ...branch.playerSpawn };
     game.advance(2 * tickSeconds, { right: 0, up: 0 }, () => false);
+    expect(game.enemies.size).toBe(2);
+    game.advance(arrivalDelay, { right: 0, up: 0 }, () => false);
     expect(game.enemies.size).toBe(3);
     expect(game.pickups.size).toBe(1);
     const [pickup] = game.pickups;
