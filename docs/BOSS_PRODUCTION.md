@@ -49,6 +49,10 @@ which techniques to reuse on subsequent floors.
 - **Readability** — Capture front, rear and gameplay views at normal zoom in
   both bright and dim lighting. Compare idle and anticipation side by side.
   Check the warning silhouette without glow, sound or color cues.
+- **Death audio** — Follow the [enemy character creation requirements](systems/ENEMY_AI.md#enemy-character-creation-requirements).
+  Plan a distinct death sound with the character brief. For a layered
+  sequence, mark each sound against the collapse, impact and final effects.
+  Review the complete cue in combat and confirm it triggers only once.
 - **Art handoff** — Keep editable Blender sources, map names, external asset
   provenance and export instructions together. Record units, forward axis,
   bind pose, contact points, material slots and the runtime GLB path.

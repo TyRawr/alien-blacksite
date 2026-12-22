@@ -2,7 +2,7 @@ import { rifleEncounter } from "./test-kit";
 import { expect, test } from "vitest";
 import { strikeHits } from "../physics/hits";
 import { createMovement } from "../physics/movement";
-import { crawler, createEnemies } from "./enemies";
+import { crawler, createEnemies, rangedCrawler } from "./enemies";
 import { createFacility } from "./facility";
 import { createMelee, halfArc, melee } from "./melee";
 import { createPlayer, damagePlayer } from "./player";
@@ -176,4 +176,34 @@ test("melee reaches 52.5 degrees to either side of aim", () => {
   }), { ...crawler, radius: .001 });
   const [left, right] = enemies.active;
   expect([...strikeHits(player, enemies.active, clear, melee.range, halfArc)]).toEqual([left, right]);
+});
+
+test.each([crawler, rangedCrawler])("melee restarts only a displaced $deathSound windup", definition => {
+  const enemies = createEnemies([{ x: 1, z: 0 }], definition);
+  const [enemy] = enemies.active;
+  const player = createPlayer({ x: 0, z: 0 });
+  player.aim = { x: 1, z: 0 };
+  function strike(blocked: boolean) {
+    const attack = createMelee(enemies, clear, (target, delta) => {
+      if (!blocked) target.position.x += delta.x;
+    });
+    for (let i = 0; i < 9; i++) {
+      attack.beginTick(i === 0);
+      attack.resolve(player, false);
+    }
+  }
+  enemy.state = "AttackWindup";
+  enemy.attackRemaining = dt;
+  strike(true);
+  expect(enemy.attackRemaining).toBe(dt);
+  strike(false);
+  expect(enemy.position.x).toBeCloseTo(1.75);
+  expect(enemy.state).toBe("AttackWindup");
+  expect(enemy.attackRemaining).toBe(definition.windupSeconds);
+  enemy.health = 100;
+  enemy.state = "AttackRecovery";
+  enemy.attackRemaining = .12;
+  strike(false);
+  expect(enemy.position.x).toBeCloseTo(2.5);
+  expect(enemy.attackRemaining).toBe(.12);
 });

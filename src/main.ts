@@ -1,3 +1,4 @@
+import { createHitboxView } from "./renderer/hitboxes";
 import { createFlameView } from "./renderer/flames";
 /// <reference types="vite/client" />
 import { createDamageNumbers } from "./renderer/damage-numbers";
@@ -35,6 +36,7 @@ const audio = combatAudio(canvas);
 const settings = { ...defaults };
 const results = document.querySelector<HTMLDialogElement>("#results")!;
 const restart = document.querySelector<HTMLButtonElement>("#restart")!;
+const hitboxes = new URLSearchParams(window.location.search).get("hitboxes") === "1";
 const cheat = new URLSearchParams(window.location.search).get("cheat") === "1";
 const market = createMarket(cheat ? cheatBackpack() : undefined);
 market.preparation.deposit(market.bag.make("shotgun"));
@@ -66,6 +68,7 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
       ...world, floor, encounter, view,
       updateHud: createHud(document, floor.rooms.find(r => r.extraction)?.rotation),
       updateMelee: createMeleeView(scene),
+      updateHitboxes: hitboxes ? createHitboxView(scene, floor.rooms, encounter.player.radius) : undefined,
       updateEnemies,
       updatePickups: createPickupView(scene),
       updateGear: createGearView(scene),
@@ -74,6 +77,7 @@ function prepareFloor(floor: ExpeditionFloor, carry?: FloorCarry) {
       updateShots: createProjectileView(scene),
       updateEnemyShots: createProjectileView(scene, true),
     };
+    runtime.updateHitboxes?.(encounter, view.position, 1);
     scene.onDisposeObservable.addOnce(encounter.dispose);
     return runtime;
   } catch (error) {
@@ -93,6 +97,7 @@ const movement = bindMovement(window, held => active.encounter.setDash(held), in
 const pointer = bindPointer(canvas);
 
 function replaceFloor(next: typeof active) {
+  audio.flame(0);
   damageNumbers.reset();
   movement.clear();
   pointer.reset();
@@ -160,6 +165,7 @@ function syncFocus() {
   encounter.setPaused(paused);
   updateHud(encounter);
   if (paused) {
+    audio.flame(0);
     movement.clear();
     pointer.reset();
   }
@@ -213,6 +219,7 @@ function deploy() {
     movement.clear();
     pointer.reset();
     view.reset(encounter.player);
+    active.updateHitboxes?.(encounter, view.position, 1);
   }
   if (results.open) results.close();
   syncFocus();
@@ -251,11 +258,11 @@ engine.runRenderLoop(() => {
       }
     };
     const { surface, enemy } = encounter.impacts;
+    const dashesBefore = encounter.dashes;
     const damageBefore = encounter.damageTaken;
     const reloadBefore = encounter.ammo.reloadRemaining;
-    const shotsBefore = encounter.pistolFeedback.shots;
+    const { pistol, rifle } = encounter.laserShots;
     const launchesBefore = encounter.launches;
-    const flamesBefore = encounter.flames.pulses;
     const blastsBefore = encounter.shotgunShots;
     alpha = encounter.advance(seconds, movement.input, () => {
       // Each firing tick sees its own launch height, including a landing mid-frame.
@@ -274,14 +281,16 @@ engine.runRenderLoop(() => {
       if (!reloadBefore) audio.reload(gun, "release");
       if (reloadBefore > seat && remaining <= seat) audio.reload(gun, "seat");
     }
-    if (encounter.flames.pulses !== flamesBefore) audio.flame();
+    if (encounter.dashes !== dashesBefore) audio.jetpack();
     if (encounter.launches !== launchesBefore) audio.launch();
     encounter.bursts.forEach(() => audio.detonate());
     active.explosions.update(encounter.bursts, seconds, settings.reduced);
     if (encounter.shotgunShots !== blastsBefore) audio.shotgunBlast();
-    if (encounter.pistolFeedback.shots !== shotsBefore) audio.snap();
+    if (encounter.laserShots.pistol !== pistol) audio.laser("pistol");
+    if (encounter.laserShots.rifle !== rifle) audio.laser("rifle");
     if (encounter.impacts.surface !== surface) audio.impact("surface");
     if (encounter.impacts.enemy !== enemy) audio.impact("enemy");
+    encounter.deathSounds.forEach(audio.enemyDeath);
     if (encounter.meleeHit) audio.impact("melee");
     if (encounter.spitterAttacked) audio.spitterAttack();
     if (encounter.crawlerAttacked) audio.crawlerAttack();
@@ -301,8 +310,11 @@ engine.runRenderLoop(() => {
     const target = encounter.gearTarget(projectPointer(camera, rect, cursor));
     active.updateGear(encounter.gear.active, player.position, target, movement.highlighting);
     updateEnemies(encounter.enemies, seconds, alpha, encounter.solids, encounter.flames.burning);
+    active.updateHitboxes?.(encounter, view.position, alpha, seconds);
     updateHud(encounter, target, movement.highlighting);
   }
+  const stream = encounter.state === "Playing" ? encounter.flames.jet : undefined;
+  audio.flame(stream ? (.35 + .65 * stream.pressure) * (1 - stream.release) ** 2 : 0);
   view.setEquipment(encounter.loadout.bag.equipped, encounter.loadout.selected,
     encounter.windingUp ? "windup" : encounter.meleeArc ? "strike" : undefined);
   canvas.toggleAttribute("data-playing", encounter.state === "Playing");

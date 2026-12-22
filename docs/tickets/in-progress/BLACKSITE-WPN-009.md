@@ -35,3 +35,13 @@ Enemy burn revision in renderer/flames.ts and flames.test.ts replaces the
 spiral with independent flames that swell, rise and respawn at new points.
 All 14 flame tests, TypeScript and whitespace checks passed. Check multiple
 burning enemies for varied movement and visibility during play.
+
+Audio revision in combat-audio.ts and main.ts replaces fuel pulse sounds
+with a crossfaded three-second loop. Gain follows the stream buildup and
+release. Added a sustained playback test in combat-audio.test.ts.
+All 28 focused tests and TypeScript passed. A four-second preview covers
+the loop boundary. Check sustained fire, release and pause in the game.
+
+Removed the high-frequency layers in combat-audio.ts, applied three low-pass
+stages and reduced firing gain to 75%. Updated combat-audio.test.ts. All five
+audio tests and TypeScript passed. Check the revised roar against other weapons.

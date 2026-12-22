@@ -1,3 +1,4 @@
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { createPlayer } from "../game-core/player";
@@ -242,4 +243,79 @@ test("enemy shadows follow the beam and toggle independently of walls and gates"
   sync.setShadows(true);
   sync.reset();
   expect([...map.renderList!]).toEqual(environment);
+});
+
+test.each([false, true])("attack anticipation fades each enemy to white independently (ranged %s)", ranged => {
+  const engine = new NullEngine();
+  try {
+    const { scene } = createScene(engine);
+    const enemies = createEnemies([{ x: 0, z: 0 }, { x: 2, z: 0 }], ranged ? rangedCrawler : undefined);
+    const [enemy] = enemies.active;
+    const sync = createEnemyView(scene);
+    sync(enemies.active, 1.5);
+    const body = scene.getMeshByName("crawler-0") as Mesh;
+    const eyes = scene.getMeshByName("eyes") as Mesh;
+    const other = scene.getMeshByName("crawler-1") as Mesh;
+    enemy.state = "AttackWindup";
+    function pose(remaining: number) {
+      enemy.attackRemaining = remaining;
+      sync(enemies.active, 0);
+      scene.render();
+    }
+    pose(enemy.definition.windupSeconds);
+    expect(body.renderOverlay).toBe(false);
+    const duration = ranged ? .5 : .4;
+    pose(duration / 2);
+    expect(body.renderOverlay).toBe(true);
+    expect(body.overlayColor.asArray()).toEqual([1, 1, 1]);
+    const halfway = body.overlayAlpha;
+    expect(halfway).toBeGreaterThan(0);
+    expect(halfway).toBeLessThan(.15);
+    expect(eyes.overlayAlpha).toBe(halfway);
+    pose(duration / 4);
+    expect(body.overlayAlpha).toBeGreaterThan(halfway * 2);
+    expect(body.overlayAlpha).toBeLessThan(.45);
+    expect(other.renderOverlay).toBe(false);
+    pose(1 / 60);
+    expect(body.overlayAlpha).toBe(.9);
+    pose(0);
+    expect(body.overlayAlpha).toBe(.9);
+    enemy.state = "AttackRecovery";
+    pose(enemy.definition.recoverySeconds);
+    expect(body.renderOverlay).toBe(false);
+    expect(body.overlayAlpha).toBe(0);
+  } finally {
+    engine.dispose();
+  }
+});
+
+test("only the attacking Crawler trails a small slash from the swipe claw", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const { scene } = createScene(engine);
+  const enemies = createEnemies([{ x: 0, z: 0 }]);
+  const [crawler] = enemies.active;
+  const [spitter] = enemies.spawnGroup([{ x: 2, z: 0 }], rangedCrawler);
+  const sync = createEnemyView(scene);
+  crawler.state = spitter.state = "AttackWindup";
+  crawler.attackRemaining = .2;
+  spitter.attackRemaining = .03;
+  sync(enemies.active, 0);
+  expect(scene.getMeshByName("crawler-whoosh")).toBeNull();
+  crawler.attackRemaining = .03;
+  sync(enemies.active, 0);
+  const slash = scene.getMeshByName("crawler-whoosh")!;
+  expect(slash.parent).toBe(scene.getMeshByName("swipe-claw"));
+  expect(slash.isPickable).toBe(false);
+  expect(slash.visibility).toBeCloseTo(.5);
+  crawler.state = "AttackRecovery";
+  crawler.attackRemaining = crawler.definition.recoverySeconds;
+  sync(enemies.active, 0);
+  expect(slash.visibility).toBe(1);
+  expect(slash.getBoundingInfo().boundingBox.extendSize.x).toBe(1);
+  crawler.attackRemaining -= .12;
+  sync(enemies.active, 0);
+  expect(slash.isEnabled()).toBe(false);
+  sync.reset();
+  expect(slash.isDisposed()).toBe(true);
 });

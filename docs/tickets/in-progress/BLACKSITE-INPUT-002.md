@@ -44,3 +44,8 @@ Crawlers in open space and check for uninterrupted travel.
 Removed dash window glow and reduced-motion border from hud.css and
 settings.css. All 12 HUD and settings tests passed. Check that dashing
 highlights only the ability label in both display modes.
+
+Jetpack sound revision in combat-audio.ts, main.ts, encounter.ts and
+combat-audio.test.ts. A successful dash plays one soft 0.22-second whoosh.
+All 39 targeted tests and TypeScript passed. Check volume against gunfire
+and silence on blocked attempts.

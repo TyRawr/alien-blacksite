@@ -1,3 +1,4 @@
+import { swipe } from "./attacks";
 import type { Enemy } from "./enemies";
 import { distance, type createNavigation } from "./navigation";
 import type { Point } from "./room";
@@ -12,7 +13,19 @@ export function pursue(
     if (enemy.state === "Dead") continue;
     const { position, definition: config } = enemy;
     Object.assign(enemy.previous, position);
-    if (enemy.state === "AttackWindup" || enemy.state === "AttackRecovery") continue;
+    if (enemy.state === "AttackWindup") continue;
+    if (enemy.state === "AttackRecovery") {
+      if (enemy.swipeStep) {
+        const elapsed = config.recoverySeconds - enemy.attackRemaining;
+        const t = Math.min(1, Math.max(0, elapsed / swipe.duration));
+        const next = Math.min(1, t + seconds / swipe.duration);
+        const fraction = (next - t) * (2 - next - t);
+        const { x, z } = enemy.swipeStep;
+        moveEnemy(enemy, { x: x * fraction, z: z * fraction });
+        if (next >= 1 - 1e-10) enemy.swipeStep = undefined;
+      }
+      continue;
+    }
     const range = distance(position, player);
     if (enemy.state === "Idle" && range > config.detectionRadius) continue;
     enemy.state = "Pursue";

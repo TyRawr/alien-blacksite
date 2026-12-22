@@ -77,7 +77,7 @@ export function bindSettings(state: Settings, audio: ReturnType<typeof combatAud
     refresh();
   });
   dialog.addEventListener("change", event => {
-    if ((event.target as HTMLInputElement).name === "effects") audio.snap();
+    if ((event.target as HTMLInputElement).name === "effects") audio.laser("pistol");
     else if (["master", "menu", "muted"].includes((event.target as HTMLInputElement).name)) audio.menuClick();
   });
   dialog.querySelector("[autofocus]")!.addEventListener("click", () => dialog.close());

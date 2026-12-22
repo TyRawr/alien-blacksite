@@ -2,7 +2,7 @@ import { createFlames } from "./flames";
 import { grenadeArc } from "./grenade-arc";
 import { explosionHits, type Burst, type Explosion } from "../physics/explosion";
 import type { Player } from "./player";
-import type { createEnemies, Enemy } from "./enemies";
+import { knockBack, type createEnemies, type Enemy } from "./enemies";
 import { projectileHit, type Cover } from "../physics/hits";
 import type { ActorPosition, Point } from "./room";
 
@@ -111,7 +111,7 @@ export function createProjectiles(
   let shotgunShots = 0;
   let launches = 0;
   const bursts: Burst[] = [];
-  const pistolFeedback = { shots: 0 };
+  const laserShots = { pistol: 0, rifle: 0 };
   const stats = { shotsFired: 0, hits: 0 };
   const primary = weapon.pistol ? assaultRifle : weapon;
   function initialAmmo(config: Readonly<Weapon>) {
@@ -146,10 +146,7 @@ export function createProjectiles(
       for (const [enemy, { fraction, push }] of affected) {
         stats.hits++;
         enemies.damage(enemy, Math.round(damage * fraction * 2) / 2, "player", critical);
-        if (enemy.health && moveEnemy) {
-          moveEnemy(enemy, push);
-          enemy.repathIn = 0;
-        }
+        if (enemy.health && moveEnemy) knockBack(enemy, push, moveEnemy);
       }
       return point;
     }
@@ -248,7 +245,8 @@ export function createProjectiles(
     // A shot that hits during the spawn segment still counts.
     ammo.magazine--;
     stats.shotsFired++;
-    if (weapon.pistol) pistolFeedback.shots++;
+    if (weapon.pistol) laserShots.pistol++;
+    else if (!spread && !weapon.explosion && !weapon.flame) laserShots.rifle++;
     if (spread) shotgunShots++;
     if (weapon.explosion) launches++;
     cooldown = 60 / weapon.roundsPerMinute;
@@ -295,7 +293,7 @@ export function createProjectiles(
     }
   }
 
-  return { flames, active, stats, impacts, pistolFeedback, step, equip, cancelReload, primaryAmmo, pistolAmmo, primary,
+  return { flames, active, stats, impacts, laserShots, step, equip, cancelReload, primaryAmmo, pistolAmmo, primary,
     applyStats(stats: { damage: number; reloadSeconds: number; criticalChance: number }) {
       if (ammo.reloadRemaining && weapon.reloadSeconds !== stats.reloadSeconds)
         ammo.reloadRemaining *= stats.reloadSeconds / weapon.reloadSeconds;

@@ -1,6 +1,6 @@
 # Combat System
 
-The shared clock, Energy sprint, combat HUD and expedition revisions have human approval.
+The original Energy sprint was approved and has since been replaced by the jetpack dash.
 See [project status](../PROJECT_STATUS.md) for current implementation.
 
 ## Responsibilities
@@ -45,6 +45,12 @@ slightly down. Tune range, cone angle, falloff exponent and intensity
 in `src/renderer/player.ts`. The light reaches floors, walls, cover and Crawler bodies. Reduced
 global lighting and a faint red material keep Crawlers dim outside
 the beam. Gold windups and white hit flashes remain self-lit.
+Enemy models fade exponentially toward white during the last 0.5 seconds of windup or the
+full windup for shorter attacks. The overlay peaks at 90% opacity and clears at release or cancellation.
+A half-size slash trails the Crawler claw from 0.06 seconds before impact
+through 0.1 seconds afterward. See [Crawler timing](ENEMY_AI.md#crawler)
+for the moving hit window. Spitters stay planted.
+
 Each generated floor supplies a live 512×512 flashlight shadow map.
 Walls, closed gates, lockdown barriers, lab furniture and raised terrain
 block the beam. Open doorways let light through. Enemy models also cast shadows
@@ -84,8 +90,8 @@ The flamethrower sends ten pulses per second through a 30° cone with
 6.5 units of reach. Nine rays trace from the nozzle and stop at the first
 enemy or solid. A muzzle obstruction intercepts the pulse. Each exposed
 enemy takes 8 base damage at most once per pulse, with one critical roll
-per pulse. The visual stream uses those same endpoints. It builds over 0.3 seconds
-and dissipates over 0.4 seconds on release. The ramp and tail are cosmetic.
+per pulse. The visual stream builds over 0.3 seconds, trails turns and fades
+over 0.4 seconds on release. These effects leave damage timing and aim unchanged.
 
 Each hit ignites the target for 2 seconds. Every 0.5 seconds the burn
 deals 5, 6 or 7 damage at one, two or three stacks. Hits increase the
@@ -162,8 +168,8 @@ Death cancels pending transfer. Restart restores the initial counts.
 
 Press Shift to dash along movement or facing for 25 [Energy](ENERGY.md).
 The dash covers 3 units in 0.2 seconds. Keep aiming independent
-and preserve collision, firing cadence, reloads, enemy behavior,
-projectiles and environmental timers. Crossing a doorway preserves
+and preserve weapon and world timing. Walls still block movement.
+The player passes through enemies and evades melee and projectiles. Crossing a doorway preserves
 Energy, recovery and the release requirement.
 
 ### Static geometry
@@ -189,16 +195,24 @@ hits remove a full-health Crawler.
 
 Both spawn and travel impacts attribute damage to the player. The
 enemy damage handler resolves death first, then alerts a surviving
-idle victim. Hitting an attacking Crawler without killing it preserves
-its windup or recovery deadline. Range and sight checks still apply.
+idle victim. Melee or explosion knockback that moves an enemy during
+AttackWindup restarts its full windup. Damage alone, fully blocked pushes
+and knockback during recovery leave attack timing unchanged. Range and
+sight checks still apply.
 
-### Enemy projectile prototype
+### Enemy projectiles
 
-The first Crawler in Combat wave one charges violet and fires a pink
-shot. A hit costs 10 HP. A jump avoids it only while the player capsule
-clears its trajectory. Shots expire on first contact or after two seconds.
-Enemy shots count toward damage taken and leave player firing statistics
-unchanged. See [Enemy AI](ENEMY_AI.md) for timing.
+[Spitter shots](ENEMY_AI.md#spitter) expire on contact or after two seconds.
+Jump clear of the trajectory or dash through it. Enemy hits count toward
+damage taken and leave player firing statistics unchanged.
+
+### Combat audio
+
+The pistol fires a bright laser sweep and the rifle uses a shorter, lower pulse.
+The effects slider previews the pistol. The flamethrower uses a continuous
+bass-heavy loop that fades with the stream. Dash adds a quiet jetpack whoosh.
+Play one [archetype-specific death sound](ENEMY_AI.md#enemy-character-creation-requirements)
+per kill, including simultaneous kills and burn damage.
 
 ### Player damage
 

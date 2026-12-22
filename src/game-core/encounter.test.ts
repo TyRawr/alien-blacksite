@@ -146,3 +146,19 @@ test("a missed swipe signals once even with several simulation ticks per frame",
     game.dispose();
   }
 });
+
+test("each burn kill queues one splatter even across multiple ticks in a frame", ({ onTestFinished }) => {
+  const game = createEncounter(testRoom, () => {});
+  onTestFinished(game.dispose);
+  const [first, second, survivor] = game.enemies;
+  for (const enemy of [first, second, survivor]) {
+    enemy.health = enemy === survivor ? 100 : 1;
+    game.flames.burning.set(enemy, { stacks: 1, remaining: 2, next: enemy === first ? dt : 2*dt });
+  }
+  game.advance(3 * dt, idle, () => false);
+  expect(game.deathSounds).toEqual(["crawler", "crawler"]);
+  game.advance(dt, idle, () => false);
+  expect(game.deathSounds).toEqual([]);
+  game.reset();
+  expect(game.deathSounds).toEqual([]);
+});

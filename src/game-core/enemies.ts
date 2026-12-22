@@ -1,6 +1,7 @@
 import type { ActorPosition, Point } from "./room";
 
 export interface EnemyDefinition {
+  deathSound: "crawler" | "spitter";
   projectile?: Readonly<{ height: number; speed: number; lifetime: number }>;
   maxHealth: number;
   radius: number;
@@ -16,7 +17,7 @@ export interface EnemyDefinition {
 }
 
 export const crawler: Readonly<EnemyDefinition> = {
-  maxHealth: 100,
+  deathSound: "crawler", maxHealth: 100,
   radius: 0.4,
   height: 1.2,
   speed: 3.5,
@@ -30,7 +31,7 @@ export const crawler: Readonly<EnemyDefinition> = {
 };
 
 export const rangedCrawler: Readonly<EnemyDefinition> = {
-  ...crawler, attackDamage: 35, attackRange: 10, stopDistance: 5, windupSeconds: 0.75, recoverySeconds: 1.5,
+  ...crawler, deathSound: "spitter", attackDamage: 35, attackRange: 10, stopDistance: 5, windupSeconds: 0.75, recoverySeconds: 1.5,
   projectile: { height: 0.45, speed: 6.5, lifetime: 2 },
 };
 
@@ -41,9 +42,20 @@ export interface Enemy {
   health: number;
   state: "Idle" | "Pursue" | "AttackWindup" | "AttackRecovery" | "Dead";
   attackRemaining: number;
+  swipeStep?: Point & { canHit: boolean };
   previous: Point;
   path: Point[];
   repathIn: number;
+}
+
+export function knockBack(enemy: Enemy, push: Point, move: (enemy: Enemy, delta: Point) => void) {
+  const { x, z } = enemy.position;
+  move(enemy, push);
+  enemy.repathIn = 0;
+  // A completely blocked push leaves the pending attack on schedule.
+  if (enemy.state === "AttackWindup" && (enemy.position.x !== x || enemy.position.z !== z)) {
+    enemy.attackRemaining = enemy.definition.windupSeconds;
+  }
 }
 
 export interface DamageEvent {

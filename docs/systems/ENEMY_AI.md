@@ -1,22 +1,20 @@
 # Enemy AI
 
-Status: Pursuit and damage response approved. Melee attacks await human validation under BLACKSITE-010.
+Base attacks are approved under [BLACKSITE-010](../tickets/completed/BLACKSITE-010.md).
+The moving swipe and knockback revisions await playtesting.
 
-## Initial Enemy
+## Crawler
 
-Crawlers start Idle. Entering a 12-unit detection radius triggers Pursue,
-even across cover. They continue tracking after the player leaves that
-range. Pursuit has a 1.1-unit stopping distance. An unobstructed target
-within 1.2 units triggers AttackWindup. The Crawler stops and draws back a hooked
-forelimb during the 0.4-second windup. Its eyes and dorsal markings glow
-gold. The claw crosses the target line at the hit check, follows through
-and returns to guard during recovery. The animation does not change reach.
+A Crawler detects the player within 12 units, even through cover. It keeps
+pursuing beyond that range and stops at 1.1 units. A clear path within
+1.2 units triggers a 0.4-second windup. The Crawler draws back its claw
+and its eyes and dorsal markings glow gold.
 
-At windup completion, range and sight are checked again. A valid hit
-deals 20 damage before armor. Hit or miss, the Crawler stays still in AttackRecovery
-for 0.8 seconds before beginning another windup or returning to Pursue.
-Each Crawler has its own timer. Lethal damage cancels the pending
-attack and sets Dead before removal.
+At release, the Crawler checks 3D range and sight, then steps up to 0.5
+units toward the target over 0.1 seconds. Walls constrain the step. A miss
+can still connect on either of the first two movement ticks. Each swipe
+deals 20 damage before armor at most once. Recovery lasts 0.8 seconds
+from release, including the step. The next attack requires a fresh windup.
 
 ## Spitter
 
@@ -28,14 +26,27 @@ and low line of sight before charging and again at release. A 0.75-second windup
 A direct hit deals 35 damage before armor. Recovery takes 1.5 seconds. The pale green spit droplet travels at 6.5 units/s, stays
 at 0.45 units above the floor and never homes. Killing the shooter
 interrupts windup. Shots already in flight continue independently.
-The other Crawlers retain their gold melee windup.
 
 ## Constraints
 
 - Enemy movement must respect collision geometry.
 - Enemy attacks must respect cooldowns.
-- Use the shared fixed step. Sprint must leave AI timing unchanged.
+- Use the shared fixed step. Dashing leaves AI timing unchanged.
 - Avoid overlapping enemy entities where practical.
+
+## Enemy character creation requirements
+
+- Give every new enemy archetype a distinct death sound. Set `deathSound`
+  on its definition and provide a matching sound profile in `combat-audio.ts`.
+- Match the sound to the character. Use a wet splatter for fleshy creatures.
+  Crawlers have a short impact and scattered drops. Spitters add a second
+  burst and a longer bubbling tail. Larger creatures can layer several
+  sounds into one timed sequence.
+- Vary repeated kills in pitch and texture. Route the cue through Gameplay
+  & VFX and play it once per confirmed death, including damage over time.
+- Listen to a single kill and a group kill during combat. Check that the
+  cue lines up with the death effect, respects mute and leaves attack
+  warnings audible. Despawning and restarting should be silent.
 
 ## Future Enemy Archetypes
 
@@ -63,7 +74,9 @@ A surviving Idle Crawler enters Pursue immediately on positive player
 damage, even beyond 12 units. Only the victim responds. Detection range
 applies only to Idle, so retreating beyond it does not end pursuit.
 Environmental and unattributed damage do not trigger this transition.
-Lethal damage goes directly to Dead. Player defeat freezes combat.
+Damage alone preserves attack timers. Melee or blast knockback restarts
+the full windup only if the enemy moves during AttackWindup. A blocked
+push leaves the timer unchanged. Lethal damage goes directly to Dead. Player defeat freezes combat.
 Restart clears room visits and returns to empty Entry. Cached paths,
 aggression, pending attacks, recovery timers and hit flashes do not carry over.
 
@@ -78,13 +91,6 @@ On departure, pending windups enter recovery without damage. Movement
 and timers freeze until return. Surviving Crawlers remain visible and
 can take projectile damage through openings. Crawler navigation keeps
 the doorway barriers, preventing pursuit across thresholds.
-
-Pursuit, pathfinding, windup and recovery retain their existing states
-and timers on subsequent nonlethal hits. Movement begins on the next
-enemy update. Under the approved shared clock, movement, separation,
-route refreshes, windup and recovery advance on the same 60 Hz step.
-Sprinting can change range and line of sight. Windup still takes
-0.4 seconds and recovery 0.8 seconds.
 
 Blocked Crawlers search at most once per 0.4 seconds of active simulation time by
 default. They skip visible intermediate waypoints and retry unreachable

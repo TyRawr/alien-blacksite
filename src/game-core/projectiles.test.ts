@@ -2,7 +2,7 @@ import { createEnemies } from "./enemies";
 import { testCover, testMovement } from "../physics/test-movement";
 import { expect, test, vi } from "vitest";
 import { aimAt, createPlayer, createSimulation } from "./player";
-import { assaultRifle, sidearm, createProjectiles } from "./projectiles";
+import { assaultRifle, sidearm, createProjectiles, shotgun, grenadeLauncher, flamethrower } from "./projectiles";
 
 const dt = 1 / 60;
 
@@ -128,7 +128,7 @@ test.each([30, 60, 120])("pistol fires 12 times at 16-tick intervals at %i fps",
   for (let frame = 0; frame < fps * 3.2; frame++) {
     sim.advance(1 / fps, { up: 0, right: 0 }, seconds => {
       shots.step(player, true, seconds);
-      if (shots.pistolFeedback.shots > fired.length) {
+      if (shots.laserShots.pistol > fired.length) {
         fired.push(tick);
         expect([...shots.active].at(-1)?.damage).toBe(20);
       }
@@ -149,7 +149,7 @@ test.for([false, true])("a pistol hit retains its critical roll after switching 
   shots.equip(sidearm, 12);
   shots.applyStats({ ...sidearm, criticalChance: critical ? 100 : 0 });
   shots.step(player, true, dt);
-  expect(shots.pistolFeedback.shots).toBe(1);
+  expect(shots.laserShots.pistol).toBe(1);
   expect(report).not.toHaveBeenCalled();
   shots.equip(assaultRifle, 30);
   shots.step(player, false, dt);
@@ -213,4 +213,16 @@ test("the pistol exhausts ten magazines and cannot reload or fire a 121st round"
   shots.step(player, false, dt, true);
   expect(shots.stats.shotsFired).toBe(120);
   expect(shots.ammo).toEqual({ magazine: 0, reserve: 0, reloadRemaining: 0 });
+});
+
+test("only successful pistol and assault rifle shots trigger laser sounds", () => {
+  const player = createPlayer({ x: 0, z: 0 });
+  for (const weapon of [assaultRifle, sidearm, grenadeLauncher, shotgun, flamethrower]) {
+    const shots = createProjectiles(weapon);
+    shots.step(player, true, dt);
+    shots.step(player, true, dt);
+    expect(shots.laserShots).toEqual({
+      pistol: Number(weapon === sidearm), rifle: Number(weapon === assaultRifle),
+    });
+  }
 });

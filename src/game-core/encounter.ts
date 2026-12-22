@@ -68,7 +68,9 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     const player = createPlayer(room.playerSpawn);
     const visited = new Map<string, Set<Enemy>>();
     const damageEvents: DamageEvent[] = [];
+    const deathSounds: Enemy["definition"]["deathSound"][] = [];
     const enemies = createEnemies([], crawler, enemy => {
+      deathSounds.push(enemy.definition.deathSound);
       for (const owner of rooms) {
         if (visited.get(owner.instanceId)?.delete(enemy)) {
           stats.enemiesDefeated++;
@@ -139,7 +141,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
       simulation.dash.energy.current = carry.energy;
       simulation.dash.energy.delay = carry.regenDelay;
     }
-    return { damageEvents, run, resources, melee, loadout, gear, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, dash: simulation.dash };
+    return { damageEvents, deathSounds, run, resources, melee, loadout, gear, current: room, stats, loot, solids, waves, visit, visited, player, enemies, shots, enemyShots, simulation, dash: simulation.dash };
   }
 
   let world = initialState();
@@ -190,6 +192,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
   ) {
     meleeHit = crawlerAttacked = spitterAttacked = false;
     world.damageEvents.length = 0;
+    world.deathSounds.length = 0;
     world.shots.bursts.length = 0;
     if (state !== "Playing") return 1;
     const { player, enemies, shots, enemyShots, simulation } = world;
@@ -253,6 +256,7 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get rewardFeedback() { return world.resources.feedback; },
     get state() { return state; },
     get stats() { return stats(); },
+    get dashes() { return world.stats.dashes; },
     get damageTaken() { return world.stats.damageTaken; },
     get extraction() { return padStatus(destination?.extraction); },
     get transition() { return padStatus(destination?.transition); },
@@ -317,13 +321,14 @@ export function createEncounter(room: Room, onPlayerDeath: () => void, others: r
     get enemyShots() { return world.enemyShots.active; },
     get spitterAttacked() { return spitterAttacked; },
     get crawlerAttacked() { return crawlerAttacked; },
+    get deathSounds() { return world.deathSounds; },
     get damageEvents() { return world.damageEvents; },
     get meleeHit() { return meleeHit; },
     get flames() { return world.shots.flames; },
     get bursts() { return world.shots.bursts; },
     get launches() { return world.shots.launches; },
     get shotgunShots() { return world.shots.shotgunShots; },
-    get pistolFeedback() { return world.shots.pistolFeedback; },
+    get laserShots() { return world.shots.laserShots; },
     targetUnderPointer(top: Required<ActorPosition>, floor: Required<ActorPosition>) {
       return projectileHit(top, floor, top.y, motion.castCover, world.enemies.active, floor.y)?.point ?? floor;
     },

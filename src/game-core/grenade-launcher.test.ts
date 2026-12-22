@@ -43,6 +43,9 @@ test("direct and radial damage persist after switching and knockback stops at co
   const motion = testMovement({ ...testRoom, obstacles: [{ x: 3.8, z: 0, width: .2, depth: 1, height: 2 }] });
   const enemies = createEnemies([{ x: 3, z: 0 }, { x: 2.6, z: 1.65 }, { x: 2.6, z: -2.9 }, { x: 5, z: 0 }]);
   const [direct, middle, edge, behind] = enemies.active;
+  direct.state = behind.state = "AttackWindup";
+  middle.state = "AttackRecovery";
+  direct.attackRemaining = middle.attackRemaining = behind.attackRemaining = .05;
   const shots = createProjectiles(grenadeLauncher, 64, motion.castCover, enemies, Math.random, motion.moveEnemy);
   const player = createPlayer({ x: 0, z: 0 });
   player.aim = { x: 1, z: 0 };
@@ -52,6 +55,9 @@ test("direct and radial damage persist after switching and knockback stops at co
   expect(shots.bursts).toHaveLength(1);
   expect([direct.health, middle.health, edge.health, behind.health]).toEqual([20, 40, 60, 100]);
   expect(direct.position.x).toBeCloseTo(3.3, 2);
+  expect(direct.attackRemaining).toBe(direct.definition.windupSeconds);
+  expect(middle.attackRemaining).toBe(.05);
+  expect(behind.attackRemaining).toBe(.05);
   expect(middle.position.z).toBeCloseTo(2.775);
   expect(edge.position.z).toBeCloseTo(-3.65);
   expect(player.health).toBe(100);

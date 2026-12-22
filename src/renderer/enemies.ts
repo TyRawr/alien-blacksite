@@ -1,3 +1,7 @@
+import { createSlash, slashMaterial } from "./slash";
+import { halfArc } from "../game-core/melee";
+import { tickSeconds } from "../game-core/time";
+import "@babylonjs/core/Rendering/outlineRenderer";
 import { createSpawnPools } from "./spawn-pool";
 import { contactShadow } from "./shadow";
 import type { SpotLight } from "@babylonjs/core/Lights/spotLight";
@@ -17,6 +21,7 @@ function ease(t: number) {
 }
 
 export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?: Point) {
+  slashMaterial(scene, "crawler-whoosh");
   const spawnPool = createSpawnPools(scene);
   const blood = createBloodView(scene);
   const red = new StandardMaterial("crawler", scene);
@@ -45,7 +50,7 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
   const flash = new StandardMaterial("crawler-hit", scene);
   flash.disableLighting = true;
   flash.emissiveColor = Color3.White();
-  const views = new Map<Enemy, { spawn?: ReturnType<typeof spawnPool>; mesh: Mesh; parts: Mesh[]; time: number; stride: number; health: number; remaining: number }>();
+  const views = new Map<Enemy, { swipe?: Mesh; spawn?: ReturnType<typeof spawnPool>; mesh: Mesh; parts: Mesh[]; time: number; stride: number; health: number; remaining: number }>();
 
   const casters = beam?.getShadowGenerator()?.getShadowMap()?.renderList;
   let shadows = true;
@@ -85,6 +90,7 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
           const part = new Mesh(names[index] || `crawler-${enemy.id}`, scene);
           data.applyToMesh(part);
           part.receiveShadows = !!beam;
+          part.overlayColor = Color3.White();
           beam?.includedOnlyMeshes.push(part);
           // Babylon removes disposed parts from the light and shadow map.
           if (shadows) casters?.push(part);
@@ -141,6 +147,17 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
         guard.position.set(-.24, .75, .12);
         claw.rotation.y = .24 + 1.08 * coil - 1.46 * follow;
         claw.rotation.x = .39 + .04 * breath - .95 * coil - .12 * follow;
+        // The bright edge follows the hooked tip, with the streaks trailing to its right.
+        if (t > -.06 && t < .1) {
+          if (!view.swipe) {
+            view.swipe = createSlash(scene, "crawler-whoosh");
+            view.swipe.parent = claw;
+            view.swipe.position.set(.07, -.13, 0);
+            view.swipe.rotation.y = halfArc - .1;
+          }
+          view.swipe.setEnabled(true);
+          view.swipe.visibility = ease((t + .06) / .06) * (1 - ease(t / .1));
+        } else view.swipe?.setEnabled(false);
         guard.rotation.y = -.24 - .33 * coil - 1.05 * follow;
         guard.rotation.x = .39 - .04 * breath + .14 * coil - .28 * follow;
       }
@@ -151,7 +168,15 @@ export function createEnemyView(scene: Scene, beam?: SpotLight, playerPosition?:
       }
       const signal = windingUp ? warning : ranged ? venom : glow;
       const skin = ranged ? membrane : red;
+      // Recovery starts at zero, so peak on the last visible windup tick.
+      const fadeSeconds = Math.min(.5, enemy.definition.windupSeconds);
+      const fade = windingUp && fadeSeconds > 0
+        ? Math.max(0, Math.min(1, (fadeSeconds - enemy.attackRemaining) / Math.max(tickSeconds, fadeSeconds - tickSeconds)))
+        : 0;
+      const anticipation = .9 * ((2 ** (6 * fade) - 1) / 63);
       for (const part of view.parts) {
+        part.overlayAlpha = anticipation;
+        part.renderOverlay = anticipation > 0 && view.remaining === 0;
         part.useVertexColors = view.remaining === 0 && part !== eyes;
         part.material = view.remaining > 0 ? flash : part === eyes ? signal : skin;
       }

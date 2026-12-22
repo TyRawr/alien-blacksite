@@ -1,5 +1,5 @@
 import { strikeHits, type Cover } from "../physics/hits";
-import type { createEnemies, Enemy } from "./enemies";
+import { knockBack, type createEnemies, type Enemy } from "./enemies";
 import type { Player } from "./player";
 import type { ActorPosition, Point } from "./room";
 import { ticksPerSecond } from "./time";
@@ -60,8 +60,7 @@ export function createMelee(enemies: ReturnType<typeof createEnemies>, cover: Co
         const dz = enemy.position.z - player.position.z;
         const distance = Math.hypot(dx, dz);
         const away = distance ? { x: dx / distance, z: dz / distance } : player.aim;
-        move(enemy, { x: away.x * melee.knockback, z: away.z * melee.knockback });
-        enemy.repathIn = 0;
+        knockBack(enemy, { x: away.x * melee.knockback, z: away.z * melee.knockback }, move);
       }
       return hits.size > 0;
     },

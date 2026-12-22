@@ -1,3 +1,6 @@
+import type { EnemyDefinition } from "./game-core/enemies";
+
+type DeathSound = EnemyDefinition["deathSound"];
 type Gun = "pistol" | "rifle" | "shotgun" | "launcher" | "flamethrower";
 type ReloadStage = "release" | "seat";
 type ImpactKind = "surface" | "enemy" | "melee";
@@ -8,6 +11,8 @@ export function combatAudio(canvas: HTMLCanvasElement) {
   let launchSound: AudioBuffer | undefined;
   let detonation: AudioBuffer | undefined;
   let roar: AudioBuffer | undefined;
+  let torch: { source: AudioBufferSourceNode; gain: AudioParam; level: number } | undefined;
+  let whoosh: AudioBuffer | undefined;
   let blast: AudioBuffer | undefined;
   let rasp: AudioBuffer | undefined;
   let spit: AudioBuffer | undefined;
@@ -47,20 +52,9 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     tone.start();
     tone.stop(context.currentTime + .06);
   }
-  function snap() {
-    if (!context) return;
-    const now = context.currentTime;
-    const tone = context.createOscillator();
-    const envelope = context.createGain();
-    tone.type = "triangle";
-    tone.frequency.setValueAtTime(1900, now);
-    tone.frequency.exponentialRampToValueAtTime(105, now + .065);
-    envelope.gain.setValueAtTime(.001, now);
-    envelope.gain.linearRampToValueAtTime(.28, now + .002);
-    envelope.gain.exponentialRampToValueAtTime(.001, now + .095);
-    tone.connect(envelope).connect(channels!.effects);
-    tone.start(now);
-    tone.stop(now + .1);
+  const lasers: Partial<Record<"pistol" | "rifle", AudioBuffer>> = {};
+  function laser(gun: "pistol" | "rifle") {
+    if (context?.state === "running") play(context, lasers[gun] ??= createLaser(context, gun));
   }
 
   function play(context: AudioContext, buffer: AudioBuffer) {
@@ -72,8 +66,35 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     source.connect(volume).connect(channels!.effects);
     source.start();
   }
-  function flame() {
-    if (context?.state === "running") play(context, roar ??= createRoar(context));
+  function jetpack() {
+    if (context?.state === "running") play(context, whoosh ??= createWhoosh(context));
+  }
+  function flame(level: number) {
+    if (!context || !channels) return;
+    const now = context.currentTime;
+    if (level <= 0) {
+      if (torch) {
+        torch.gain.setTargetAtTime(0, now, .006);
+        torch.source.stop(now + .04);
+        torch = undefined;
+      }
+      return;
+    }
+    if (context.state !== "running") return;
+    if (!torch) {
+      const source = context.createBufferSource();
+      source.buffer = roar ??= createRoar(context);
+      source.loop = true;
+      const volume = context.createGain();
+      volume.gain.value = 0;
+      source.connect(volume).connect(channels.effects);
+      source.start();
+      torch = { source, gain: volume.gain, level: 0 };
+    }
+    if (torch.level !== level) {
+      torch.gain.setTargetAtTime(.75 * level, context.currentTime, .024);
+      torch.level = level;
+    }
   }
   function launch() {
     if (context?.state === "running") play(context, launchSound ??= createLauncherSound(context, false));
@@ -83,6 +104,18 @@ export function combatAudio(canvas: HTMLCanvasElement) {
   }
   function shotgunBlast() {
     if (context?.state === "running") play(context, blast ??= createBlast(context));
+  }
+  const deaths = new Map<DeathSound, { clips: AudioBuffer[]; next: number }>();
+  function enemyDeath(kind: DeathSound) {
+    if (context?.state !== "running") return;
+    let bank = deaths.get(kind);
+    if (!bank) {
+      bank = { clips: [], next: 0 };
+      deaths.set(kind, bank);
+    }
+    const clip = bank.clips[bank.next] ??= createSplatter(context, kind);
+    bank.next = (bank.next + 1) % 3;
+    play(context, clip);
   }
   function crawlerAttack() {
     if (context?.state === "running") play(context, rasp ??= createRasp(context));
@@ -108,7 +141,7 @@ export function combatAudio(canvas: HTMLCanvasElement) {
     }
     play(context, buffer);
   }
-  return { unlock, mix, menuClick, reload, snap, flame, launch, detonate, shotgunBlast, crawlerAttack, spitterAttack, hurt, impact };
+  return { unlock, mix, menuClick, reload, laser, jetpack, flame, launch, detonate, shotgunBlast, enemyDeath, crawlerAttack, spitterAttack, hurt, impact };
 }
 
 // Two rising bubbles under a longer breath of escaping pressure.
@@ -287,20 +320,117 @@ function createLauncherSound(context: AudioContext, burst: boolean) {
   return buffer;
 }
 
-// Overlap short pressure bursts at the fuel cadence so releasing leaves only a soft tail.
+// Crossfade the extra tail into the head so turbulence flows across the loop seam.
 function createRoar(context: AudioContext) {
   const rate = context.sampleRate;
-  const buffer = context.createBuffer(1, Math.ceil(rate * .24), rate);
+  const buffer = context.createBuffer(1, 3 * rate, rate);
   const samples = buffer.getChannelData(0);
-  let low = 0, mid = 0;
+  const overlap = Math.round(.15 * rate);
+  const filter = (hz: number) => 1 - Math.exp(-2 * Math.PI * hz / rate);
+  const bass = filter(175), rumble = filter(38), cutoff = filter(800);
+  let low = 0, sub = 0, stage1 = 0, stage2 = 0, sample = 0;
+  for (let i = 0; i < samples.length + overlap; i++) {
+    const noise = Math.random() * 2 - 1;
+    low += bass * (noise - low);
+    sub += rumble * (low - sub);
+    // Filter after saturation to remove its upper harmonics as well as the hiss.
+    const body = .47 * Math.tanh(2.5 * (low - sub));
+    stage1 += cutoff * (body - stage1);
+    stage2 += cutoff * (stage1 - stage2);
+    sample += cutoff * (stage2 - sample);
+    if (i < samples.length) samples[i] = sample;
+    else {
+      const j = i - samples.length;
+      const angle = Math.PI * .5 * j / overlap;
+      samples[j] = sample * Math.cos(angle) + samples[j] * Math.sin(angle);
+    }
+  }
+  return buffer;
+}
+
+// A soft band of air that rises quickly and darkens as the thrusters cut out.
+function createWhoosh(context: AudioContext) {
+  const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * .22), context.sampleRate);
+  const samples = buffer.getChannelData(0);
+  let air = 0, low = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / (samples.length - 1);
+    const envelope = Math.min(1, t * 5) * (1 - t) ** 2;
+    air += (.32 - .23 * t) * (Math.random() * 2 - 1 - air);
+    low += .055 * (air - low);
+    samples[i] = .045 * (air - low) * envelope;
+  }
+  return buffer;
+}
+
+// A descending carrier, a detuned overtone and a short electronic reflection.
+// Keep the rifle tail within the 100 ms interval between automatic shots.
+function createLaser(context: AudioContext, gun: "pistol" | "rifle") {
+  const pistol = gun === "pistol";
+  const rate = context.sampleRate;
+  const duration = pistol ? .19 : .098;
+  const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
+  const samples = buffer.getChannelData(0);
+  const delay = Math.round(rate * (pistol ? .042 : .022));
+  let phase = 0;
   for (let i = 0; i < samples.length; i++) {
     const t = i / rate;
-    const noise = Math.random() * 2 - 1;
-    low += .024 * (noise - low);
-    mid += .15 * (noise - mid);
-    const pressure = Math.min(1, t * 130) * (1 - t / .24) ** 1.3;
-    const spark = noise * .16 * Math.exp(-120 * t);
-    samples[i] = pressure * Math.tanh(2.3 * low + .46 * mid + .045 * noise + spark);
+    const pitch = pistol ? 220 + 1870 * Math.exp(-29*t) : 145 + 1230 * Math.exp(-47*t);
+    phase += 2 * Math.PI * pitch / rate;
+    const beam = Math.sin(phase) + .27 * Math.sin(phase * 2.018)
+      + (pistol ? .12 : .52) * Math.sin(phase * .5);
+    const echo = i >= delay ? samples[i - delay] * .21 : 0;
+    const attack = Math.min(1, t / .002);
+    const tail = Math.min(1, (duration - t) / .012);
+    samples[i] = tail * (attack * .22 * beam * Math.exp(-t * (pistol ? 17 : 27)) + echo);
+  }
+  return buffer;
+}
+
+const splatters = {
+  crawler: { duration: .4, pitch: 156, drops: 23, secondBurst: 0 },
+  spitter: { duration: .66, pitch: 105, drops: 36, secondBurst: .135 },
+} satisfies Record<DeathSound, { duration: number; pitch: number; drops: number; secondBurst: number }>;
+
+function createSplatter(context: AudioContext, kind: DeathSound) {
+  const { duration, pitch, drops, secondBurst } = splatters[kind];
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
+  const samples = buffer.getChannelData(0);
+  // A soft low impact under a ragged burst of filtered noise.
+  function rupture(at: number, gain: number) {
+    let wet = 0, low = 0;
+    const start = Math.floor(at * rate);
+    for (let i = start; i < samples.length; i++) {
+      const t = (i - start) / rate;
+      const noise = Math.random() * 2 - 1;
+      wet += (.3 + .16 * Math.sin(180*t)) * (noise - wet);
+      low += .055 * (noise - low);
+      const body = Math.sin(2*Math.PI * pitch * (.42*t + .018*(1 - Math.exp(-52*t))));
+      const splash = (wet - low) * (.8 + .25*Math.sin(273*t)) + .7*low;
+      samples[i] += gain * Math.min(1, t*500) *
+        (.28*body*Math.exp(-32*t) + splash*Math.exp(-16*t));
+    }
+  }
+  rupture(0, .9);
+  if (secondBurst) rupture(secondBurst, .56);
+
+  // Stagger small liquid pops. The Spitter's larger bubbles break later.
+  for (let n = 0; n < drops; n++) {
+    const start = Math.floor(rate * (.012 + (duration - .11) * Math.random() ** 2));
+    const hz = pitch * (1.4 + 6 * Math.random() ** 2);
+    const life = .02 + .05 * Math.random();
+    const gain = (.075 + .1 * Math.random()) * (1 - start / samples.length);
+    const count = Math.floor(rate * life);
+    for (let j = 0; j < count; j++) {
+      const u = j / count;
+      const phase = 2*Math.PI*hz*(j / rate)*(1 + .65*u);
+      samples[start + j] += gain * Math.sin(Math.PI*u) * (1-u) * Math.sin(phase);
+    }
+  }
+  for (let i = 0; i < samples.length; i++) {
+    const fade = Math.min(1, (samples.length - 1 - i) / (.04 * rate));
+    samples[i] = .56 * Math.tanh(samples[i] * 1.45) * fade;
   }
   return buffer;
 }

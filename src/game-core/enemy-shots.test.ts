@@ -79,6 +79,7 @@ test("a lethal player hit cancels a pending ranged shot", ({ onTestFinished }) =
   game.player.aim = { x: 1, z: 0 };
   game.advance(tickSeconds, idle, () => true);
   expect(shooter.state).toBe("Dead");
+  expect(game.deathSounds).toEqual(["spitter"]);
   expect(game.enemyShots.size).toBe(0);
 });
 

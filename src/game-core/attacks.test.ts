@@ -131,3 +131,66 @@ test("a ranged windup signals release only while the target is reachable", () =>
     expect(step(rangedCrawler.windupSeconds, testCover(blocked ? [wall] : []))).toEqual({ swipe: false, spit: !blocked });
   }
 });
+
+test("a swipe steps half a unit along the committed direction without tracking a sidestep", () => {
+  const { enemy, enemies, player, step, motion, hit } = setup();
+  const nav = createNavigation(testRoom, [], crawler.radius);
+  step();
+  player.position.x = -1;
+  step(crawler.windupSeconds);
+  expect(hit).not.toHaveBeenCalled();
+  player.position.z = 2;
+  for (let i = 0; i < 10; i++) {
+    pursue(enemies.active, player.position, dt, nav, motion.moveEnemy);
+    step();
+    if (i === 0) expect(enemy.position.x).toBeGreaterThan(.5);
+  }
+  expect(enemy.position.x).toBeCloseTo(.5);
+  expect(enemy.position.z).toBeCloseTo(0);
+  expect(enemy.swipeStep).toBeUndefined();
+});
+
+test("cover stops the swipe step and ranged attacks stay planted", () => {
+  const nav = createNavigation(testRoom, [], crawler.radius);
+  const blocked = testMovement({ ...testRoom, obstacles: [wall] });
+  for (const config of [crawler, rangedCrawler]) {
+    const { enemy, enemies, player, step } = setup(config);
+    step();
+    step(config.windupSeconds, blocked.castCover);
+    pursue(enemies.active, player.position, .1, nav, blocked.moveEnemy);
+    expect(enemy.position.x).toBeCloseTo(config.projectile ? 1 : .95, 2);
+  }
+});
+
+test.each([
+  [1, 0], [1.3, 1], [1.45, 2], [1.53, -1],
+])("swipe at distance %s hits only on the expected tick (%s)", (distance, contact) => {
+  const { enemy, enemies, player, step, motion, hit } = setup();
+  const nav = createNavigation(testRoom, [], crawler.radius);
+  step();
+  player.position.x = 1 - distance;
+  expect(step(crawler.windupSeconds).swipe).toBe(true);
+  for (let i = 0; i <= 6; i++) {
+    if (i) {
+      pursue(enemies.active, player.position, dt, nav, motion.moveEnemy);
+      expect(step().swipe).toBe(false);
+    }
+    expect(hit).toHaveBeenCalledTimes(contact >= 0 && i >= contact ? 1 : 0);
+  }
+  expect(enemy.state).toBe("AttackRecovery");
+});
+
+test.each(["cover", "dash"])("a moving swipe respects %s", defense => {
+  const { enemies, player, step, motion, hit } = setup();
+  const nav = createNavigation(testRoom, [], crawler.radius);
+  step();
+  player.position.x = -.3;
+  step(crawler.windupSeconds);
+  const cover = defense === "cover" ? testCover([wall]) : motion.castCover;
+  for (let i = 0; i < 2; i++) {
+    player.invulnerable = defense === "dash" && i === 0;
+    pursue(enemies.active, player.position, dt, nav, motion.moveEnemy);
+    step(dt, cover);
+  }
+  expect(hit).not.toHaveBeenCalled();
+});

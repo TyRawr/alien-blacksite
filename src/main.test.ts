@@ -4,7 +4,7 @@ import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { expect, test, vi } from "vitest";
 
-test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])("the client boots and restarts with one scene and loop %s", async search => {
+test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "?seed=3"])("the client boots and restarts with one scene and loop %s", async search => {
   vi.resetModules();
   const engine = new NullEngine();
   const loop = vi.spyOn(engine, "runRenderLoop").mockImplementation(() => {});
@@ -106,6 +106,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
     expect("blacksiteTime" in window).toBe(false);
     const frame = loop.mock.calls[0][0];
     const scene = engine.scenes[0];
+    expect(!!scene.getMeshByName("hitbox-player")).toBe(search.includes("hitboxes=1"));
     expect(preparation.open).toBe(true);
     expect(prepList.innerHTML).toContain("Stash · 30/168");
     expect(factory.mock.calls[0][7]!.preparation.stash.slots.some(s => s.item.definition === "shotgun")).toBe(true);
@@ -292,7 +293,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1", "?seed=3"])(
       expect(keys.mock.calls.filter(([name]) => name === "keydown")).toHaveLength(1);
       return;
     }
-    if (search === "?seed=11&floors=1") {
+    if (search === "?seed=11&floors=1&hitboxes=1") {
       const press = (code: string) => window.dispatchEvent(Object.assign(new Event("keydown"), { code }));
       const position = { ...game.player.position };
       const elapsed = game.stats.elapsed;

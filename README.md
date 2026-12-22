@@ -16,17 +16,35 @@ in development and production. Select your gear and press **Deploy**.
 Clear the required fights, stand on the blue lift ring and press E.
 On floor two, clear the route and Final, then press E on the green ring.
 
-- `?cheat=1` fills the backpack before preparation with weapons, armor, attachments
-  and supplies. Equip gear to free space. Combine with other options using
-  `&cheat=1`, for example `?fixed=1&cheat=1`. Reload without it for a normal kit.
-- `?seed=3` has a short first floor with one required fight.
-- `?seed=11&floors=1` replays the six-room single-floor expedition.
-- `?seed=42` and `?seed=12345` load different expeditions.
-- `?seed=random` draws a new seed on page load. Copy the HUD number
-  into `?seed=NUMBER` to replay with matching G and C versions. Include
-  `&floors=1` for a single-floor replay. Live combat and drops can vary.
-- `?fixed=1` selects the original three-room facility and overrides the seed.
-- `?room=entry&rotation=90` overrides both options in development only.
+Move with WASD or arrow keys. Aim with the mouse, fire with left click and
+reload with R. Shift dashes along movement or facing. Space jumps. Use 1–4
+to switch weapons, F for a blade strike, Tab for inventory and Escape for settings.
+
+## Playtest options
+
+Append options to the game URL, for example `?fixed=1&cheat=1&hitboxes=1`.
+
+| Option | Effect |
+| --- | --- |
+| `?fixed=1` | Load the original three-room facility, overriding the seed. |
+| `?cheat=1` | Fill the backpack before preparation. Equip gear to free space. |
+| `?hitboxes=1` | Draw collision shapes and attack traces during play. |
+| `?seed=3` | Try a short first floor with one required fight. |
+| `?seed=11&floors=1` | Replay the six-room single-floor expedition. |
+| `?seed=random` | Draw a fresh seed. Use the HUD number with `?seed=NUMBER` to replay. |
+| `?room=entry&rotation=90` | Preview a rotated room in development, overriding map selection. |
+
+Match generator and content versions (G and C) and floor count for replays.
+Combat and drops can vary. Try seeds 42 and 12345 for different layouts.
+
+**Hitbox colors** — Cyan marks the player, magenta marks enemies and green
+marks solids. Red shows enemy projectile segments and Crawler reach, dim
+during windup and bright during the swipe. Yellow shows player melee,
+projectile segments and grenade blasts. Orange traces the last active flame
+pulse. Melee and blast outlines show maximum reach before cover checks and
+can briefly outlast damage.
+
+## Restart and recovery
 
 From the report, choose **Prepare Expedition** to edit gear or **Restart Expedition**
 to reuse the current kit. Both keep the seed and return to floor one. The stash,
@@ -74,8 +92,7 @@ comment describing the defect.
 
 The [robot](docs/previews/robot.webp) is the default player. Its animated
 mounts show the current weapon, installed optic and phase chip, helmet,
-vest, boots, core and relays. Switch weapons with 1–4 or use F for quick
-melee. Tab opens the backpack. See the [equipped robot](docs/previews/robot-rifle.png).
+vest, boots, core and relays. See the [equipped robot](docs/previews/robot-rifle.png).
 
 Use `?robot=0` for the original Meshy comparison model with pistol support.
 This option loads `src/alien-extract/player.glb` on demand. This runtime copy keeps

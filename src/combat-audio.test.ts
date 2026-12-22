@@ -18,6 +18,7 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
   } });
   try {
     const audio = combatAudio(new EventTarget() as HTMLCanvasElement);
+    audio.jetpack();
     audio.launch();
     audio.detonate();
     audio.shotgunBlast();
@@ -102,7 +103,7 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
     expect(blast.some(value => Math.abs(value) > .2)).toBe(true);
     expect(blast.subarray(16500).some(value => Math.abs(value) > .05)).toBe(true);
     expect(blast.at(-1)).toBeCloseTo(0);
-    for (const [play, duration] of [[audio.flame, .24],
+    for (const [play, duration] of [
       [() => audio.reload("flamethrower", "seat"), .22 + .12], [audio.launch, .28], [audio.detonate, .72],
       [() => audio.reload("launcher", "seat"), .31]] as const) {
       const sound = new Float32Array(Math.ceil(48000 * duration));
@@ -114,8 +115,17 @@ test("combat sounds are bounded, reusable and gated by audio unlock", () => {
       expect(sound.every(value => Math.abs(value) < 1)).toBe(true);
       expect(sound.at(-1)).toBeCloseTo(0);
     }
+    expect(createBuffer).toHaveBeenCalledTimes(15);
+    expect(start).toHaveBeenCalledTimes(30);
+    const whoosh = new Float32Array(48000 * .22);
+    createBuffer.mockReturnValueOnce({ getChannelData: () => whoosh });
+    audio.jetpack();
+    audio.jetpack();
     expect(createBuffer).toHaveBeenCalledTimes(16);
     expect(start).toHaveBeenCalledTimes(32);
+    expect(whoosh.some(value => Math.abs(value) > .005)).toBe(true);
+    expect(whoosh.every(value => Math.abs(value) < .04)).toBe(true);
+    expect(whoosh.at(-1)).toBeCloseTo(0);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -144,6 +154,128 @@ test("master mute preserves separate gameplay/VFX, menu, music and ambience leve
     expect(gains()).toEqual([0, .7, .5, .3, .1]);
     audio.mix({ ...levels, effects: 0 });
     expect(gains()).toEqual([.9, 0, .5, .3, .1]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("laser shots sweep down, fade to silence and reuse one buffer per gun", () => {
+  const buffers: Float32Array[] = [];
+  const start = vi.fn();
+  vi.stubGlobal("window", { AudioContext: class {
+    state = "running";
+    sampleRate = 48000;
+    createGain() { return { gain: {}, connect: vi.fn() }; }
+    createBufferSource() { return { playbackRate: {}, connect: () => this.createGain(), start }; }
+    createBuffer(_: number, length: number) {
+      const samples = new Float32Array(length);
+      buffers.push(samples);
+      return { getChannelData: () => samples };
+    }
+  } });
+  try {
+    const audio = combatAudio(new EventTarget() as HTMLCanvasElement);
+    audio.laser("pistol");
+    expect(start).not.toHaveBeenCalled();
+    audio.unlock();
+    for (const gun of ["pistol", "rifle"] as const) {
+      audio.laser(gun);
+      audio.laser(gun);
+    }
+    expect(start).toHaveBeenCalledTimes(4);
+    expect(buffers.map(b => b.length)).toEqual([9120, 4704]);
+    for (const b of buffers) {
+      const crossings = (offset: number) => b.subarray(offset, offset + 960)
+        .filter((v, i) => v > 0 && b[offset + i - 1] <= 0).length;
+      expect(crossings(0)).toBeGreaterThan(crossings(2880));
+      expect(b.every(v => Math.abs(v) < .5)).toBe(true);
+      expect(b.at(-1)).toBeCloseTo(0);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("death audio varies per kill, reuses clips and gives Spitters a longer splash", () => {
+  const buffers: Float32Array[] = [];
+  const start = vi.fn();
+  vi.stubGlobal("window", { AudioContext: class {
+    state = "running";
+    sampleRate = 48000;
+    createGain() { return { gain: {}, connect: vi.fn() }; }
+    createBufferSource() { return { playbackRate: {}, connect: () => this.createGain(), start }; }
+    createBuffer(_: number, length: number) {
+      const samples = new Float32Array(length);
+      buffers.push(samples);
+      return { getChannelData: () => samples };
+    }
+  } });
+  try {
+    const audio = combatAudio(new EventTarget() as HTMLCanvasElement);
+    audio.enemyDeath("crawler");
+    expect(start).not.toHaveBeenCalled();
+    audio.unlock();
+    for (const kind of ["crawler", "spitter"] as const) {
+      for (let i = 0; i < 4; i++) audio.enemyDeath(kind);
+    }
+    expect(start).toHaveBeenCalledTimes(8);
+    expect(buffers).toHaveLength(6);
+    expect(buffers[3].length).toBeGreaterThan(buffers[0].length);
+    expect(buffers[0].some((value, i) => value !== buffers[1][i])).toBe(true);
+    for (const clip of buffers) {
+      expect(clip[0]).toBeCloseTo(0);
+      expect(clip.at(-1)).toBeCloseTo(0);
+      expect(clip.some(value => Math.abs(value) > .1)).toBe(true);
+      expect(clip.every(value => Math.abs(value) < .6)).toBe(true);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("a sustained flamethrower uses one continuous loop and fades without retriggering", () => {
+  const samples = new Float32Array(48000 * 3);
+  const createBuffer = vi.fn(() => ({ getChannelData: () => samples }));
+  const setTargetAtTime = vi.fn();
+  const start = vi.fn(), stop = vi.fn();
+  const volume = () => ({ gain: { value: 1, setTargetAtTime }, connect: vi.fn() });
+  const createBufferSource = vi.fn(() => ({ start, stop, loop: false, connect: volume }));
+  vi.stubGlobal("window", { AudioContext: class {
+    state = "running";
+    currentTime = 0;
+    sampleRate = 48000;
+    createGain = volume;
+    createBufferSource = createBufferSource;
+    createBuffer = createBuffer;
+  } });
+  try {
+    const audio = combatAudio(new EventTarget() as HTMLCanvasElement);
+    audio.flame(1);
+    expect(start).not.toHaveBeenCalled();
+    audio.unlock();
+    audio.flame(.35);
+    for (let i = 0; i < 300; i++) audio.flame(1);
+    audio.flame(.2);
+    expect(createBufferSource).toHaveBeenCalledTimes(1);
+    expect(createBufferSource.mock.results[0].value.loop).toBe(true);
+    expect(setTargetAtTime.mock.calls.map(c => c[0])).toEqual([.35 * .75, .75, .2 * .75]);
+    expect(stop).not.toHaveBeenCalled();
+    audio.flame(0);
+    audio.flame(0);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(setTargetAtTime.mock.calls.at(-1)?.[0]).toBe(0);
+    audio.flame(1);
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(createBuffer).toHaveBeenCalledTimes(1);
+    expect(samples.every(x => Math.abs(x) < .7)).toBe(true);
+    // Rapid sample changes would indicate high-frequency hiss.
+    const difference = samples.reduce((sum, v, i) => sum + (v - samples[i ? i - 1 : samples.length - 1]) ** 2, 0);
+    expect(difference / samples.reduce((sum, v) => sum + v*v, 0)).toBeLessThan(.003);
+    // Check every 100 ms interval, including both sides of the loop seam.
+    for (let i = 0; i < samples.length; i += 4800) {
+      const energy = samples.subarray(i, i + 4800).reduce((sum, v) => sum + v*v, 0);
+      expect(Math.sqrt(energy / 4800)).toBeGreaterThan(.025);
+    }
   } finally {
     vi.unstubAllGlobals();
   }
