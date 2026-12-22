@@ -8,7 +8,7 @@ import type { ActorPosition } from "../game-core/room";
 import { robotEquipment } from "./robot-equipment";
 import { robotArmor } from "./robot-armor";
 
-export function createRobot(anchor: Mesh, grounded = () => true, dashing = () => false) {
+export function createRobot(anchor: Mesh, grounded = () => true, dashing = () => false, rising = () => false) {
   const scene = anchor.getScene();
   const plate = robotArmor(scene);
   function joint(parent: TransformNode, name: string, x = 0, y = 0, z = 0) {
@@ -167,9 +167,10 @@ export function createRobot(anchor: Mesh, grounded = () => true, dashing = () =>
   function pose() {
     const boosting = dashing();
     root.position.y = -playerHeight / 2 + (boosting ? .064 : 0);
+    const thrust = boosting || rising();
     jets.forEach((jet, i) => {
-      jet.setEnabled(boosting);
-      if (boosting) jet.scaling.y = jet.scaling.x * (1 + .16*Math.sin(clock*92 + i*2));
+      jet.setEnabled(thrust);
+      if (thrust) jet.scaling.y = jet.scaling.x * (1 + .16*Math.sin(clock*92 + i*2));
     });
     if (boosting) weight = airborne = 0;
     const sin = Math.sin(anchor.rotation.y), cos = Math.cos(anchor.rotation.y);

@@ -29,7 +29,7 @@ export function createPlayerView(camera: ArcRotateCamera, player: Player,
 
   // The capsule remains the shared pivot and the legacy model's loading fallback.
   const legacy = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("robot") === "0";
-  const robot = legacy ? undefined : createRobot(mesh, () => player.grounded, dashing);
+  const robot = legacy ? undefined : createRobot(mesh, () => player.grounded, dashing, () => player.verticalSpeed > 0);
   const bindHighlight = addPlayerHighlight(mesh);
   let model: Awaited<ReturnType<typeof import("./player-model").loadPlayerModel>>;
   if (legacy && scene.getEngine().getRenderingCanvas()) {

@@ -216,7 +216,7 @@ a fresh cue. Continuing beams, pause, resume and cleanup never retrigger it.
 
 The pistol fires a bright laser sweep and the rifle uses a shorter, lower pulse.
 The effects slider previews the pistol. The flamethrower uses a continuous
-bass-heavy loop that fades with the stream. Dash adds a quiet jetpack whoosh.
+bass-heavy loop that fades with the stream. Dash and jump takeoff share a quiet jetpack whoosh.
 Each player blade swing adds a low 0.2-second whoosh at release. A hit layers the impact sound over it.
 Play one [archetype-specific death sound](ENEMY_AI.md#enemy-character-creation-requirements)
 per kill, including simultaneous kills and burn damage.

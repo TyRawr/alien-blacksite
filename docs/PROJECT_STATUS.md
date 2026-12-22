@@ -31,6 +31,10 @@ Settings, secured gear and market balances last until reload.
 
 [AUDIO-008](tickets/in-progress/BLACKSITE-AUDIO-008.md) awaits listening review of preparation and raid music.
 
+[INPUT-003](tickets/in-progress/BLACKSITE-INPUT-003.md) awaits review of jump thrusters and the takeoff sound.
+
+[UI-003](tickets/in-progress/BLACKSITE-UI-003.md) awaits visual review of the FPS display.
+
 ## Awaiting human validation
 
 Use the [active tickets](tickets/in-progress/) for individual checks and history.

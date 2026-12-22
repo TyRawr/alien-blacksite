@@ -33,6 +33,8 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
   };
   const energy = { value: "" };
   const ability = { value: "" };
+  const fps = { value: "" };
+  vi.spyOn(engine, "getFps").mockReturnValue(93.6);
   const magazine = { value: "" };
   const reserve = { value: "" };
   const bar = () => ({ value: 0, hasAttribute: () => true });
@@ -68,7 +70,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
     "#trade": trade, "#market": market,
     "#reward": { value: "" }, "#earnings": {},
     "#loot-action": { value: "" }, "#loot-nearby": { value: "" }, "#loadout": { value: "" }, "#seed": { value: "" }, "#pickup": { value: "" }, "#waves": waves, "#room": room, "#hud": hud, "#weapon": {}, "#magazine": magazine, "#reserve": reserve,
-    "#ability": ability, "#health-bar": bar(), "#energy-bar": bar(), "#reload-bar": bar(),
+    "#ability": ability, "#fps": fps, "#health-bar": bar(), "#energy-bar": bar(), "#reload-bar": bar(),
     "#energy": energy, "#ammo-status": ammo, "#viewport": canvas, "#results": dialog, "#restart": restart, "#health": health,
   };
   const outcome = { textContent: "" };
@@ -87,6 +89,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
     hidden: false, hasFocus: () => true, querySelector: (selector: string) => elements[selector],
   });
   vi.stubGlobal("document", page);
+  const audioFactory = vi.spyOn(await import("./combat-audio"), "combatAudio");
   const core = await import("./game-core/encounter");
   const original = core.createEncounter;
   const factory = vi.spyOn(core, "createEncounter").mockImplementation(
@@ -137,6 +140,19 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
       restart.dispatchEvent(new Event("click"));
       expect(track.currentTime).toBe(0);
       expect(game.loadout.bag.pack.slots).toHaveLength(15);
+
+      const whoosh = vi.spyOn(audioFactory.mock.results[0].value, "jetpack");
+      const jets = scene.transformNodes.filter(node => node.name === "robot-jet");
+      expect(jets).toHaveLength(2);
+      frame();
+      expect(fps.value).toBe("94 FPS");
+      window.dispatchEvent(Object.assign(new Event("keydown"), { code: "Space" }));
+      frame();
+      expect(jets.every(jet => jet.isEnabled())).toBe(true);
+      for (let i = 0; i < 32; i++) frame();
+      expect(game.player.grounded).toBe(false);
+      expect(jets.every(jet => !jet.isEnabled())).toBe(true);
+      expect(whoosh).toHaveBeenCalledOnce();
       return;
     }
     if (search === "?fixed=1") {
@@ -613,6 +629,7 @@ test.each(["?fixed=1", "?fixed=1&cheat=1", "", "?seed=11&floors=1&hitboxes=1", "
   } finally {
     draw.mockRestore();
     vi.mocked((await import("./backpack-panel")).createBackpackPanel).mockRestore();
+    audioFactory.mockRestore();
     factory.mockRestore();
     vi.unstubAllGlobals();
     vi.doUnmock("@babylonjs/core/Engines/engine");

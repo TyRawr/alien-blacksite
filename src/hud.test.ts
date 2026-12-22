@@ -1,3 +1,4 @@
+import { arrivalDelay } from "./game-core/waves";
 import { rifleEncounter } from "./game-core/test-kit";
 import { createFacility } from "./game-core/facility";
 import { expect, test } from "vitest";
@@ -98,7 +99,7 @@ test("HUD shows the intermission and clears its completion message", () => {
   const { game, sync, get } = setup(room);
   game.player.aim = { x: 0, z: 1 };
   for (const count of [3, 5]) {
-    game.advance(tick, idle, () => false);
+    game.advance(tick + arrivalDelay, idle, () => false);
     for (const enemy of game.enemies) {
       enemy.state = "AttackRecovery";
       enemy.attackRemaining = 1;

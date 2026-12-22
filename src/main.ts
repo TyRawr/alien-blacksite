@@ -238,7 +238,14 @@ openPreparation();
 audio.music("menu");
 syncFocus();
 
+const fps = document.querySelector<HTMLOutputElement>("#fps")!;
+let nextFpsUpdate = 0;
 engine.runRenderLoop(() => {
+  const now = performance.now();
+  if (now >= nextFpsUpdate) {
+    fps.value = Math.round(engine.getFps()) + " FPS";
+    nextFpsUpdate = now + 500;
+  }
   const { encounter, view, camera, scene, updateMelee, updateHud, updateShots,
     updateEnemyShots, updateBarriers, updateExtraction, updatePickups, updateEnemies } = active;
   let seconds = 0, alpha = 1;
@@ -268,6 +275,7 @@ engine.runRenderLoop(() => {
     };
     const { surface, enemy } = encounter.impacts;
     const dashesBefore = encounter.dashes;
+    const risingBefore = player.verticalSpeed > 0;
     const damageBefore = encounter.damageTaken;
     const reloadBefore = encounter.ammo.reloadRemaining;
     const { pistol, rifle } = encounter.laserShots;
@@ -290,7 +298,7 @@ engine.runRenderLoop(() => {
       if (!reloadBefore) audio.reload(gun, "release");
       if (reloadBefore > seat && remaining <= seat) audio.reload(gun, "seat");
     }
-    if (encounter.dashes !== dashesBefore) audio.jetpack();
+    if (encounter.dashes !== dashesBefore || (!risingBefore && player.verticalSpeed > 0)) audio.jetpack();
     if (encounter.launches !== launchesBefore) audio.launch();
     encounter.bursts.forEach(() => audio.detonate());
     active.explosions.update(encounter.bursts, seconds, settings.reduced);

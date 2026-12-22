@@ -75,6 +75,7 @@ progress::-moz-progress-bar { background: currentColor; }
 #reload-bar { --fill: var(--amber); height: 5px; }
 .controls { grid-area: 3 / 2; align-self: end; justify-self: end; --accent: var(--ice); }
 #ability { margin-left: auto; }
+#fps { min-width: 8ch; text-align: right; white-space: nowrap; color: var(--mint); font-size: 12px; font-variant-numeric: tabular-nums; }
 #hud::before {
   content: "";
   position: absolute;
