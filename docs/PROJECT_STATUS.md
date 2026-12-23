@@ -1,11 +1,17 @@
 # BLACKSITE — Project status
 
-**Phase 3 · Inventory and weapon customization** · Updated 2026-12-21
+**Phase 3 · Inventory and weapon customization** · Updated 2026-12-23
 
 The playable combat prototype runs a generated two-floor expedition at 60 Hz.
 Phase 2 is complete. Phase 3 has approval through [INV-011](tickets/completed/BLACKSITE-INV-011.md).
 The latest approved ticket is [SET-001](tickets/completed/BLACKSITE-SET-001.md).
 Settings, secured gear and market balances last until reload.
+
+[VFX-008](tickets/in-progress/BLACKSITE-VFX-008.md) awaits visual review of steam vents on `?fixed=1`.
+
+[ART-011](tickets/in-progress/BLACKSITE-ART-011.md) awaits review of light side-route panels in the first enemy room on seed 1234.
+
+[ART-010](tickets/in-progress/BLACKSITE-ART-010.md) awaits visual review of recessed wall panels.
 
 ## December 21 changes
 

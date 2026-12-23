@@ -9,6 +9,57 @@ import type { Block } from "../game-core/room";
 const ink = "#192939", steel = "#537889", porcelain = "#DAF1F2";
 const teal = "#148B98", mint = "#54FFE4", violet = "#DB83FF", gold = "#FFBB52";
 
+// Sample more densely around the stamped border and the two lower grooves.
+// Each depth step recesses the face by 2% of the panel thickness.
+const panelU = [0, .045, .07, .09, .12, .88, .91, .93, .955, 1];
+const panelV = [0, .27, .3, .34, .38, .42, .46, .5, .54, .88, .92, .96, 1];
+const panelDepth = [
+  "0000000000",
+  "0000000000",
+  "0022222200",
+  "0021111200",
+  "0021331200",
+  "0021111200",
+  "0021331200",
+  "0021111200",
+  "0021001200",
+  "0021001200",
+  "0022222200",
+  "0000000000",
+  "0000000000",
+];
+
+function wallPanel(width: number, height: number, depth: number) {
+  const panel = CreateBoxVertexData({ width, height, depth });
+  const positions = Array.from(panel.positions!);
+  const uvs = Array.from(panel.uvs!);
+  // Keep the four narrow edges and replace the two broad faces with displaced grids.
+  const indices = Array.from(panel.indices!).filter(i => panel.normals![3 * i + 2] === 0);
+  const stride = panelU.length;
+  for (const side of [-1, 1]) {
+    panelV.forEach((v, row) => {
+      panelU.forEach((u, col) => {
+        const i = positions.length / 3;
+        const inset = Number(panelDepth[row][col]) * .02;
+        positions.push(side * (u - .5) * width, (v - .5) * height, side * (.5 - inset) * depth);
+        uvs.push(u, v);
+        if (row && col) {
+          const a = i - stride - 1;
+          indices.push(a, i - 1, i, a, i, a + 1);
+        }
+      });
+    });
+  }
+  panel.positions = positions;
+  panel.indices = indices;
+  panel.uvs = uvs;
+  panel.normals = [];
+  VertexData.ComputeNormals(positions, indices, panel.normals);
+  return panel;
+}
+
+export const panelCount = (length: number) => Math.max(1, Math.round(length / 2.6));
+
 // Build along the long axis, with the front facing the camera on either orientation.
 // Batch colored parts into a single mesh per solid and one per tabletop.
 export function furnish(mesh: Mesh, block: Block & { vaultable?: boolean }, wall: boolean, office: boolean) {
@@ -41,11 +92,11 @@ export function furnish(mesh: Mesh, block: Block & { vaultable?: boolean }, wall
     // Recess the core below the cap and the cap behind its light strip to avoid z-fighting.
     const coreHeight = h * .98;
     box(ink, 0, coreHeight / 2, 0, length, coreHeight, span * .76);
-    const bays = Math.max(1, Math.round(length / 2.6));
+    const bays = panelCount(length);
     const pitch = length / bays;
     for (let i = 0; i < bays; i++) {
       const x = (i + .5) * pitch - length / 2;
-      box("#819EAF", x, h * .56, 0, pitch * .96, h * .72, span * .92);
+      part(wallPanel(pitch * .96, h * .72, span * .92), "#819EAF", x, h * .56, 0);
       box(steel, x, h * .1, 0, pitch * .96, h * .16, span);
       box(teal, x, h * .33, 0, pitch * .96, h * .085, span);
       box(steel, x, h * .97, 0, pitch * .94, h * .06, span * .96);

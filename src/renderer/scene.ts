@@ -1,3 +1,5 @@
+import { finishDeck, panelDeck } from "./deck";
+import { floorTrails, hideSecretRooms } from "./trails";
 import { furnish } from "./laboratory";
 import { markWall } from "./player-highlight";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
@@ -47,11 +49,13 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
   const receivers: Mesh[] = [];
   const casters: Mesh[] = [];
   const floor = new StandardMaterial("floor", scene);
-  floor.diffuseColor = new Color3(0.17, 0.23, 0.28);
+  const { main, branches } = floorTrails(rooms);
+  finishDeck(floor);
   for (const r of rooms) {
     const ground = CreateGround("ground", { width: r.width, height: r.depth }, scene);
     ground.position.set(r.origin.x, 0, r.origin.z);
     ground.material = floor;
+    panelDeck(ground, r, main.get(r), branches.get(r));
     receivers.push(ground);
     addAtmosphere(r, ground);
   }
@@ -162,5 +166,5 @@ export function createScene(engine: AbstractEngine, room: Room = testRoom, other
   function updateExtraction(unlocked = false) {
     signal.emissiveColor = unlocked ? ready : locked;
   }
-  return { scene, camera, flashlightSurfaces: { receivers, casters }, updateBarriers, updateExtraction };
+  return { updateSecrets: hideSecretRooms(scene, rooms), scene, camera, flashlightSurfaces: { receivers, casters }, updateBarriers, updateExtraction };
 }

@@ -323,6 +323,7 @@ engine.runRenderLoop(() => {
     updateShots(encounter.shots, alpha, encounter.impact);
     updateEnemyShots(encounter.enemyShots, alpha);
     updateBarriers(encounter.barriers);
+    active.updateSecrets(player.position, encounter.currentRoom);
     updateExtraction((encounter.transition ?? encounter.extraction)?.unlocked);
     updatePickups(encounter.pickups);
     const target = encounter.gearTarget(projectPointer(camera, rect, cursor));

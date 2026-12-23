@@ -442,3 +442,24 @@ test("wall caps and upper trim each expose only one material at their outer plan
     expect(trimColors.size).toBe(1);
   });
 });
+
+test("wall panels have recessed, outward-lit relief on both faces in either orientation", ({ onTestFinished }) => {
+  const engine = new NullEngine();
+  onTestFinished(() => engine.dispose());
+  const room = { ...testRoom, sockets: [] };
+  const { scene } = createScene(engine, room);
+  perimeter(room).forEach(({ width, depth }, index) => {
+    const wall = scene.getMeshByName("wall-" + index)!;
+    const positions = wall.getVerticesData("position")!;
+    const normals = wall.getVerticesData("normal")!;
+    const axis = width > depth ? 2 : 0;
+    for (const side of [-1, 1]) {
+      const levels = new Set<number>();
+      for (let i = axis; i < positions.length; i += 3) {
+        const distance = positions[i] * side / Math.min(width, depth);
+        if (distance > .39 && distance < .45 && normals[i] * side > .5) levels.add(distance);
+      }
+      expect(levels.size).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
